@@ -21,9 +21,23 @@ jobs:
         run: node tools/security/check-php-versions.mjs
       - name: Secret scan
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --no-banner --redact -s /repo
+      # Maven Central answers Trivy's own POM lookups with 429, so let Maven resolve
+      # parents/BOMs into ~/.m2 and have Trivy read them from there (--offline-scan).
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Resolve Maven dependencies for the scan
+        run: |
+          for pom in $(git ls-files '*pom.xml'); do
+            mvn -q -B -f "$pom" dependency:resolve
+          done
       - name: Dependency scan (HIGH/CRITICAL with a fix available block the build)
         run: |
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest fs /src             --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1             --skip-dirs node_modules --skip-dirs .git
+          docker run --rm -v "$PWD:/src:ro" -v "$HOME/.m2:/root/.m2:ro" aquasec/trivy:latest fs /src \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --offline-scan --timeout 15m \
+            --skip-dirs node_modules --skip-dirs .git
       # Informational until the lab containers drop root (bind-mounted caches such as /root/.m2 need a migration first).
       - name: Dockerfile hardening report (non-blocking)
         run: |

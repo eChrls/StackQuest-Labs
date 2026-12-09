@@ -19,7 +19,9 @@ jobs:
         run: |
           set -euo pipefail
           forbidden='(^|/)(\.env|target|node_modules|__pycache__)(/|$)|\.(log|dump|bak)$|(^|/)[^/]*(backup|solution|solved|answer)[^/]*(/|$)'
-          matches="$(git ls-files | grep -Ei "$forbidden" || true)"
+          # Lab 10 ships its reference material on purpose (see its README: "Nothing is technically hidden").
+          allowed='^lab-10-leetcode-interview/(algorithms-java/(reference|src/main/java)/com/stackquest/lab10/Solutions\.java|exercises/sql/[^/]+/solution\.sql|track-python/reference/[^/]+\.py)$'
+          matches="$(git ls-files | grep -Ei "$forbidden" | grep -Ev "$allowed" || true)"
           if [[ -n "$matches" ]]; then
             echo "Forbidden tracked paths:"
             echo "$matches"
