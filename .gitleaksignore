@@ -1,0 +1,2 @@
+# False positive: prose "Eloquent/SQL" in lab-05 README matched generic-api-key (no secret).
+f5134eea026f123b1a498ab6e8228c3db5a51190:lab-05-vue-laravel-php/README.md:generic-api-key:31
