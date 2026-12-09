@@ -40,5 +40,8 @@ jobs:
             --skip-dirs node_modules --skip-dirs .git
       # Informational until the lab containers drop root (bind-mounted caches such as /root/.m2 need a migration first).
       - name: Dockerfile hardening report (non-blocking)
+        continue-on-error: true
         run: |
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:latest fs /src             --scanners misconfig --misconfig-scanners dockerfile --severity HIGH,CRITICAL --exit-code 0             --skip-dirs node_modules --skip-dirs .git
+          docker run --rm -v "$PWD:/src:ro" -v "$HOME/.m2:/root/.m2:ro" aquasec/trivy:latest fs /src \
+            --scanners misconfig --misconfig-scanners dockerfile --severity HIGH,CRITICAL --exit-code 0 --offline-scan \
+            --skip-dirs node_modules --skip-dirs .git
