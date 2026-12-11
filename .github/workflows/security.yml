@@ -23,7 +23,7 @@ jobs:
         run: docker run --rm -v "$PWD:/repo:ro" zricethezav/gitleaks:latest detect --no-banner --redact -s /repo
       # Maven Central answers Trivy's own POM lookups with 429, so let Maven resolve
       # parents/BOMs into ~/.m2 and have Trivy read them from there (--offline-scan).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
