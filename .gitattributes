@@ -1,1 +1,5 @@
+*.sh text eol=lf
+*.patch text eol=lf
+*.cmd text eol=crlf
+lab-10-leetcode-interview/lab text eol=lf
 .githooks/* text eol=lf

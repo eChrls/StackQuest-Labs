@@ -1,0 +1,38 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -1,6 +1,7 @@
+ package com.stackquest.lab10;
+ 
+ import java.math.BigDecimal;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ 
+@@ -8,17 +9,18 @@
+ public final class Solutions {
+     private Solutions() { }
+     public static int[] pairTransactions(double[] values, double target) {
+-        // El primer bucle elige una transacción; el segundo, todas las que van después.
+-        for (int i = 0; i < values.length; i++) {
+-            // Empezar en i + 1 evita usar la misma transacción dos veces
+-            // y deja los índices ordenados de menor a mayor.
+-            for (int j = i + 1; j < values.length; j++) {
+-                if (values[i] + values[j] == target) {
+-                    return new int[] {i, j};
+-                }
++        // Importe ya visto -> posición en la que apareció por primera vez.
++        Map<Double, Integer> seen = new HashMap<>();
++        for (int index = 0; index < values.length; index++) {
++            // La pareja que buscamos es un número concreto, no una cualquiera.
++            Integer previous = seen.get(target - values[index]);
++            if (previous != null) {
++                // Lo vimos antes, así que su índice es menor que el actual.
++                return new int[] {previous, index};
+             }
++            // Se guarda después de comprobar: así no se empareja consigo misma.
++            seen.putIfAbsent(values[index], index);
+         }
+-        // Hemos probado todas las parejas y ninguna suma el objetivo.
+         return null;
+     }
+     public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }

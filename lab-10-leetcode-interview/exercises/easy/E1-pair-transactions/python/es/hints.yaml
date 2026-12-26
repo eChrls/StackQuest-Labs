@@ -1,0 +1,21 @@
+- file: app/pair_transactions.py
+  anchor: def find_pair(
+  text: >-
+    Empieza por algo que funcione, aunque sea lento. ¿Cómo comprobarías a mano todas las parejas de
+    una lista de cuatro importes?
+- file: app/pair_transactions.py
+  anchor: raise NotImplementedError
+  text: >-
+    Cuando miras un importe, ya sabes cuánto le falta para llegar al objetivo. En lugar de buscar una
+    pareja cualquiera, buscas un número concreto.
+- file: app/pair_transactions.py
+  anchor: raise NotImplementedError
+  text: >-
+    Volver a recorrer la lista para buscar ese número es lo que lo hace lento. ¿Qué estructura de
+    Python te dice al instante si ya has visto un valor, y en qué posición?
+- file: app/pair_transactions.py
+  anchor: raise NotImplementedError
+  text: >-
+    Recorre la lista una vez con un diccionario de importe a índice. Comprueba primero si lo que falta
+    ya está guardado y guarda el importe actual después. Ese orden evita emparejar una transacción
+    consigo misma.

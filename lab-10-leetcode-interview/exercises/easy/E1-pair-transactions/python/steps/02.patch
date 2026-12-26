@@ -1,0 +1,25 @@
+--- a/app/pair_transactions.py
++++ b/app/pair_transactions.py
+@@ -13,12 +13,14 @@
+     Return None if no such pair exists. If more than one pair sums to the
+     target, returning any one valid pair is acceptable.
+     """
+-    # El primer bucle elige una transacción; el segundo, todas las que van después.
+-    for i in range(len(amounts)):
+-        # Empezar en i + 1 evita usar la misma transacción dos veces
+-        # y deja los índices ordenados de menor a mayor.
+-        for j in range(i + 1, len(amounts)):
+-            if amounts[i] + amounts[j] == target:
+-                return i, j
+-    # Hemos probado todas las parejas y ninguna suma el objetivo.
++    # Importe ya visto -> posición en la que apareció por primera vez.
++    seen: dict[float, int] = {}
++    for index, amount in enumerate(amounts):
++        # La pareja que buscamos es un número concreto, no una cualquiera.
++        missing = target - amount
++        if missing in seen:
++            # Lo vimos antes, así que su índice es menor que el actual.
++            return seen[missing], index
++        # Se guarda después de comprobar: así no se empareja consigo misma.
++        seen.setdefault(amount, index)
+     return None

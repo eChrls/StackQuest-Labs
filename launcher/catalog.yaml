@@ -1,0 +1,110 @@
+# Catálogo de StackQuest: todos los ejercicios de todos los labs.
+# `path` indica que el ejercicio ya se puede jugar en la web.
+labs:
+  - id: lab-01
+    dir: lab-01-java-spring-debugging
+    title: Java y Spring · Depuración
+    exercises:
+      - { id: E1, level: easy, title: El total cobrado no cuadra, path: exercises/E1-captured-total }
+      - { id: E2, level: easy, title: Una referencia nula rompe la respuesta }
+      - { id: E3, level: easy, title: El importe debe ser positivo }
+      - { id: I1, level: intermediate, title: El filtro por estado se ignora }
+      - { id: I2, level: intermediate, title: Resumen del comercio }
+      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL }
+      - { id: A2, level: advanced, title: Cobros concurrentes idempotentes }
+  - id: lab-02
+    dir: lab-02-java-legacy-refactoring
+    title: Java legacy · Refactorización
+    exercises:
+      - { id: T1, level: easy, title: Un pago capturado no se reconoce }
+      - { id: T2, level: easy, title: Notificación duplicada }
+      - { id: T3, level: easy, title: Auditoría fallida }
+      - { id: T4, level: easy, title: Comercio inactivo }
+      - { id: T5, level: intermediate, title: Caracterizar y refactorizar }
+      - { id: T6, level: advanced, title: Reembolso parcial y concurrencia }
+  - id: lab-03
+    dir: lab-03-react-spring-fullstack
+    title: React + Spring · Full-stack
+    exercises:
+      - { id: T1, level: easy, title: La paginación no coincide }
+      - { id: T2, level: easy, title: Una actualización correcta muestra error }
+      - { id: T3, level: easy, title: El detalle no refleja el cambio de estado }
+      - { id: T4, level: easy, title: Nombre de comercio incorrecto }
+      - { id: T5, level: intermediate, title: Pago y auditoría no son atómicos }
+      - { id: T6, level: intermediate, title: Se aceptan transiciones inválidas }
+      - { id: T7, level: intermediate, title: Resumen del comercio }
+      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL }
+      - { id: A2, level: advanced, title: Cobros concurrentes idempotentes }
+  - id: lab-04
+    dir: lab-04-angular-spring-enterprise
+    title: Angular + Spring · Empresa
+    exercises:
+      - { id: E1, level: easy, title: Una petición de prioridad alta no se cierra }
+      - { id: E2, level: easy, title: Validación del formulario reactivo }
+      - { id: I1, level: intermediate, title: Estado HTTP con RxJS }
+      - { id: I2, level: intermediate, title: Validación y autorización }
+  - id: lab-05
+    dir: lab-05-vue-laravel-php
+    title: Vue + PHP · Full-stack
+    exercises:
+      - { id: E1, level: easy, title: Completar una tarea no actualiza la lista }
+      - { id: E2, level: easy, title: Un título en blanco pasa la validación }
+      - { id: I1, level: intermediate, title: La consulta incluye tareas terminadas }
+      - { id: I2, level: intermediate, title: Un cliente inactivo completa tareas }
+  - id: lab-06
+    dir: lab-06-python-data-engineering
+    title: Python · Ingeniería de datos
+    exercises:
+      - { id: E1, level: easy, title: Validación de datos de entrada }
+      - { id: E2, level: easy, title: Ingesta duplicada }
+      - { id: E3, level: easy, title: Agregación incorrecta }
+      - { id: I1, level: intermediate, title: ETL incremental y repetición }
+      - { id: I2, level: intermediate, title: Conciliación de datos }
+      - { id: I3, level: intermediate, title: Sincronización con Elasticsearch }
+      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL }
+      - { id: A2, level: advanced, title: Recuperación y consistencia ante fallos }
+  - id: lab-07
+    dir: lab-07-applied-ai-engineering
+    title: IA aplicada
+    exercises:
+      - { id: E1, level: easy, title: Salida estructurada }
+      - { id: E2, level: easy, title: Calidad de la extracción }
+      - { id: E3, level: easy, title: Métrica de evaluación }
+      - { id: I1, level: intermediate, title: 'Recuperación, fundamento y citas' }
+      - { id: I2, level: intermediate, title: Text-to-SQL seguro }
+      - { id: I3, level: intermediate, title: Inyección de prompts y permisos }
+  - id: lab-08
+    dir: lab-08-aws-cloud-devops
+    title: AWS y DevOps
+    exercises:
+      - { id: E1, level: easy, title: 'Contenedor, puerto y salud' }
+      - { id: E2, level: easy, title: Configuración en ejecución }
+      - { id: E3, level: easy, title: Exposición en Terraform }
+      - { id: I1, level: intermediate, title: Identidad de la imagen en CI/CD }
+      - { id: I2, level: intermediate, title: 'Terraform, ECR y RDS privado' }
+      - { id: I3, level: intermediate, title: Observabilidad y detección de incidentes }
+  - id: lab-09
+    dir: lab-09-frontend-experience-engineering
+    title: Experiencia de frontend
+    exercises:
+      - { id: E1, level: easy, title: Landing en Vue }
+      - { id: I1, level: intermediate, title: Catálogo en Angular }
+      - { id: A1, level: advanced, title: Ficha de producto en Vue }
+  - id: lab-10
+    dir: lab-10-leetcode-interview
+    title: Simulación de entrevista
+    exercises:
+      - { id: E1, level: easy, title: Pareja de transacciones, path: exercises/easy/E1-pair-transactions }
+      - { id: E2, level: easy, title: Resumen de transacciones }
+      - { id: E3, level: easy, title: Eventos equilibrados }
+      - { id: I1, level: intermediate, title: Racha de crecimiento }
+      - { id: I2, level: intermediate, title: Subida y bajada }
+      - { id: I3, level: intermediate, title: Combinación de recompensas }
+      - { id: I4, level: intermediate, title: Grupos de fraude }
+      - { id: I5, level: intermediate, title: Planificación de ventanas }
+      - { id: I6, level: intermediate, title: Recomendación de contenido }
+      - { id: I7, level: intermediate, title: Mezclar una lista de canciones }
+      - { id: A1, level: advanced, title: Transferencia duplicada }
+      - { id: A2, level: advanced, title: Transición de estado inválida }
+      - { id: S1, level: sql, title: Resumen de listas de deseos }
+      - { id: S2, level: sql, title: Retrasos de entrega de alto impacto }
