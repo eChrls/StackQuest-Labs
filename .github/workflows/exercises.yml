@@ -1,0 +1,33 @@
+name: Exercises
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+        working-directory: launcher
+      - run: npm test
+        working-directory: launcher
+  exercises:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Red at the start, green after the guide
+        run: |
+          docker compose build
+          docker compose run --rm launcher node bin/verify.js

@@ -49,3 +49,4 @@ compose.override.yml
 
 # StackQuest Web: intentos guardados por cada usuario
 /intentos/
+.interview-state.txt

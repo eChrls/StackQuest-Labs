@@ -75,7 +75,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
     const copied = [...source.matchAll(/^COPY (?:--\S+ )*(.+) \S+$/gm)].flatMap((m) => m[1].split(/\s+/));
     const files = (await Promise.all(copied.map((c) => filesUnder(path.join(repoRoot, c))))).flat().sort();
     const hash = createHash('sha256').update(source);
-    for (const f of files) hash.update(path.relative(repoRoot, f)).update((await readFile(f, 'latin1')).replace(/\r\n/g, '\n'));
+    for (const f of files) hash.update(path.relative(repoRoot, f).split(path.sep).join('/')).update((await readFile(f, 'latin1')).replace(/\r\n/g, '\n'));
     const tag = `stackquest/workbench-${image}:${hash.digest('hex').slice(0, 12)}`;
     if ((await run(['image', 'inspect', tag])).code !== 0) {
       await must(['build', '--progress', 'plain', ...LABEL, '-t', tag, '-f', dockerfile, repoRoot], { onLine });

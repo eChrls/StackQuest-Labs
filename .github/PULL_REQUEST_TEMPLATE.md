@@ -17,6 +17,7 @@ Related issue:
 - [ ] Relevant README/documentation was updated.
 - [ ] No secrets or personal data are included.
 - [ ] No generated artifacts are included.
-- [ ] No challenge solution, root cause, or corrected code is exposed.
-- [ ] The documented challenge baseline is preserved.
+- [ ] No solution, root cause or corrected code appears outside an exercise's `hints.yaml`, `walkthrough.md` and `steps/`.
+- [ ] The documented challenge baseline is preserved; my own attempt at a challenge is not included.
+- [ ] For web exercises: `docker compose run --rm launcher node bin/verify.js` passes.
 - [ ] Intentionally failing tests are documented without spoilers.
