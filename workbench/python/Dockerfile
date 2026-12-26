@@ -9,11 +9,11 @@ RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /tm
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
       --install-extension ms-python.python --install-extension ms-python.debugpy \
-    && rm -rf /tmp/setup /usr/lib/code-server/lib/vscode/extensions/copilot
-COPY workbench/common/settings.json /opt/stackquest/data/Machine/settings.json
+    && rm -rf /tmp/setup && chown -R coder:coder /opt/stackquest
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
-RUN mkdir -p /workspace && chown -R coder:coder /opt/stackquest /workspace
+COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
+RUN sh /tmp/setup.sh
 USER coder
 WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
+ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
 CMD ["/workspace"]

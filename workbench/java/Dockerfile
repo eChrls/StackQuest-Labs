@@ -6,8 +6,7 @@ RUN apt-get update \
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
       --install-extension redhat.java --install-extension vscjava.vscode-java-debug \
       --install-extension vscjava.vscode-java-test --install-extension vscjava.vscode-maven \
-    && rm -rf /tmp/setup /usr/lib/code-server/lib/vscode/extensions/copilot
-RUN mkdir -p /workspace /opt/stackquest/data && chown -R coder:coder /opt/stackquest /workspace
+    && rm -rf /tmp/setup && chown -R coder:coder /opt/stackquest
 USER coder
 # Dependencias de los ejercicios convertidos: las sesiones trabajan con Maven sin conexión.
 # Se ejecuta un test real porque Surefire descarga su motor de JUnit al usarlo.
@@ -16,8 +15,11 @@ COPY --chown=coder:coder lab-01-java-spring-debugging/pom.xml /tmp/lab-01/pom.xm
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-10/src/test/java/WarmupTest.java
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-01/src/test/java/WarmupTest.java
 RUN for lab in lab-10 lab-01; do (cd /tmp/$lab && mvn -B -ntp -q test dependency:go-offline) || exit 1; done; rm -rf /tmp/lab-*
-COPY --chown=coder:coder workbench/common/settings.json /opt/stackquest/data/Machine/settings.json
+USER root
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
+COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
+RUN sh /tmp/setup.sh
+USER coder
 WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
+ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
 CMD ["/workspace"]

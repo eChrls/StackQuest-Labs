@@ -3,7 +3,7 @@
 labs:
   - id: lab-01
     dir: lab-01-java-spring-debugging
-    title: Java y Spring · Depuración
+    title: "Java y Spring: depuración"
     exercises:
       - { id: E1, level: easy, title: El total cobrado no cuadra, path: exercises/E1-captured-total }
       - { id: E2, level: easy, title: Una referencia nula rompe la respuesta }
@@ -14,7 +14,7 @@ labs:
       - { id: A2, level: advanced, title: Cobros concurrentes idempotentes }
   - id: lab-02
     dir: lab-02-java-legacy-refactoring
-    title: Java legacy · Refactorización
+    title: "Java legacy: refactorización"
     exercises:
       - { id: T1, level: easy, title: Un pago capturado no se reconoce }
       - { id: T2, level: easy, title: Notificación duplicada }
@@ -24,7 +24,7 @@ labs:
       - { id: T6, level: advanced, title: Reembolso parcial y concurrencia }
   - id: lab-03
     dir: lab-03-react-spring-fullstack
-    title: React + Spring · Full-stack
+    title: "React + Spring: full-stack"
     exercises:
       - { id: T1, level: easy, title: La paginación no coincide }
       - { id: T2, level: easy, title: Una actualización correcta muestra error }
@@ -37,7 +37,7 @@ labs:
       - { id: A2, level: advanced, title: Cobros concurrentes idempotentes }
   - id: lab-04
     dir: lab-04-angular-spring-enterprise
-    title: Angular + Spring · Empresa
+    title: "Angular + Spring: empresa"
     exercises:
       - { id: E1, level: easy, title: Una petición de prioridad alta no se cierra }
       - { id: E2, level: easy, title: Validación del formulario reactivo }
@@ -45,7 +45,7 @@ labs:
       - { id: I2, level: intermediate, title: Validación y autorización }
   - id: lab-05
     dir: lab-05-vue-laravel-php
-    title: Vue + PHP · Full-stack
+    title: "Vue + PHP: full-stack"
     exercises:
       - { id: E1, level: easy, title: Completar una tarea no actualiza la lista }
       - { id: E2, level: easy, title: Un título en blanco pasa la validación }
@@ -53,7 +53,7 @@ labs:
       - { id: I2, level: intermediate, title: Un cliente inactivo completa tareas }
   - id: lab-06
     dir: lab-06-python-data-engineering
-    title: Python · Ingeniería de datos
+    title: "Python: ingeniería de datos"
     exercises:
       - { id: E1, level: easy, title: Validación de datos de entrada }
       - { id: E2, level: easy, title: Ingesta duplicada }

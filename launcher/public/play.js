@@ -11,6 +11,7 @@ let seenAt = 0;
 let editorReady = false;
 let entered = false;
 let busy = false;
+let testing = false;
 
 async function api(action, body) {
   const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {});
@@ -148,7 +149,7 @@ function drawCover() {
 }
 
 function render(next) {
-  view = next;
+  view = { ...next, testing: testing || next.testing };
   seenAt = Date.now();
   document.title = `${view.title} - StackQuest`;
   $('#title').textContent = view.title;
@@ -177,15 +178,20 @@ async function openEditor() {
   drawCover();
 }
 
-async function act(action, body, button) {
-  if (busy) return null;
+/** Ejecuta una acción. Con `fresh`, espera antes a que el editor guarde lo último que se ha escrito. */
+async function act(action, body, button, fresh) {
+  if (busy) { toast(testing ? 'Espera a que terminen los tests.' : 'Espera a que termine la acción anterior.'); return null; }
   busy = true;
+  testing = action === 'test';
   if (button) button.disabled = true;
+  if (testing) render(view);
   try {
+    if (fresh) await autosaved();
     const next = await api(action, body);
+    testing = false;
     if (next.id) render(next);
     return next;
-  } catch (e) { toast(e.message); return null; } finally { busy = false; if (button?.isConnected) button.disabled = false; if (view) render(view); }
+  } catch (e) { toast(e.message); return null; } finally { busy = false; testing = false; if (button?.isConnected) button.disabled = false; if (view) render({ ...view, testing: false }); }
 }
 
 $('#enter').addEventListener('click', async () => {
@@ -206,22 +212,17 @@ $('#enter').addEventListener('click', async () => {
   $('#editor').focus();
 });
 $('#test').addEventListener('click', async () => {
-  if (busy) return;
-  show('result');
-  render({ ...view, testing: true });
-  await autosaved();
-  if (!await act('test')) render({ ...view, testing: false });
+  if (!busy) show('result');
+  await act('test', undefined, undefined, true);
 });
 $('#hint').addEventListener('click', async () => { if (await act('hint')) show('hints'); });
 $('#give-up').addEventListener('click', async () => {
   if (await ask('¿Ver la solución explicada?', 'Verás la guía completa y podrás aplicar cada paso. Tu versión se guarda y puedes volver a ella.', [['yes', 'Me rindo']])) {
-    await autosaved();
-    if (await act('give-up')) show('guide');
+    if (await act('give-up', undefined, undefined, true)) show('guide');
   }
 });
 async function save() {
-  await autosaved();
-  const r = await act('save');
+  const r = await act('save', undefined, undefined, true);
   if (r) toast(r.saved ? `Copia guardada en intentos/${r.saved}` : 'Aún no has cambiado nada: no hay nada que guardar.');
   return r;
 }
@@ -254,7 +255,7 @@ let opening = false;
 async function poll() {
   try {
     const next = await api('');
-    if (!busy || (view?.testing && next.testing)) render(next);
+    if (!busy || (testing && next.testing)) render(next);
     if (view.status === 'running' && !editorReady && !opening) { opening = true; await openEditor(); opening = false; }
     if (view.status === 'stopped') { entered = false; drawCover(); }
   } catch (e) {
