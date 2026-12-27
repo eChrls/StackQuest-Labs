@@ -1,6 +1,6 @@
 FROM codercom/code-server:4.151.0
 USER root
-RUN apt-get update \
+RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven \
     && rm -rf /var/lib/apt/lists/*
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \

@@ -1,5 +1,5 @@
 FROM node:24-alpine
-RUN apk add --no-cache docker-cli docker-cli-buildx git tar
+RUN apk upgrade --no-cache && apk add --no-cache docker-cli docker-cli-buildx git tar
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev

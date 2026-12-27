@@ -17,6 +17,6 @@
     "qa:all": "npm run test:all --workspace qa/playwright"
   },
   "overrides": {
-    "vite": "8.3.5"
+    "vite": "8.3.7"
   }
 }

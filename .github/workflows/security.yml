@@ -33,10 +33,11 @@ jobs:
           for pom in $(git ls-files '*pom.xml'); do
             mvn -q -B -f "$pom" dependency:resolve
           done
+      # Dev dependencies count too: the dev servers (Vite, ng serve) are what the labs run.
       - name: Dependency scan (HIGH/CRITICAL with a fix available block the build)
         run: |
           docker run --rm -v "$PWD:/src:ro" -v "$HOME/.m2:/root/.m2:ro" aquasec/trivy:latest fs /src \
-            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --offline-scan --timeout 15m \
+            --scanners vuln --severity HIGH,CRITICAL --include-dev-deps --ignore-unfixed --exit-code 1 --offline-scan --timeout 15m \
             --skip-dirs node_modules --skip-dirs .git
       # Informational until the lab containers drop root (bind-mounted caches such as /root/.m2 need a migration first).
       - name: Dockerfile hardening report (non-blocking)

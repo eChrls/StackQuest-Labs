@@ -1,6 +1,6 @@
 FROM codercom/code-server:4.151.0
 USER root
-RUN apt-get update \
+RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
 # Dependencias de los ejercicios convertidos: las sesiones no descargan nada.
