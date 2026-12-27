@@ -12,7 +12,7 @@ const MEMORY = { java: '3g', python: '2g' };
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
-export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000 }) {
+export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, autosaveMs = 2000 }) {
   const all = new Map();
   const editors = new Map();
   const testing = new Map();
@@ -67,7 +67,11 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   /** Pide al editor que escriba lo pendiente y espera a que lo confirme. */
   async function flush(id) {
     const e = editors.get(id);
-    if (!e || Date.now() - e.seen >= editorTtlMs) return;
+    if (!e || Date.now() - e.seen >= editorTtlMs) {
+      // La extensión aún no ha arrancado: el editor guarda solo a los 400 ms.
+      await new Promise((r) => setTimeout(r, autosaveMs));
+      return;
+    }
     const target = e.wanted += 1;
     let timer;
     const saved = await new Promise((resolve) => {

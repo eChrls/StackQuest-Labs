@@ -10,7 +10,7 @@ const temp = () => mkdtemp(path.join(tmpdir(), 'sq-'));
 const FILE = 'app/pair_transactions.py';
 
 /** Docker simulado: la carpeta `ws` de cada sesión hace de volumen. */
-async function setup(over = {}, options = { editorTtlMs: 0 }) {
+async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
   const calls = []; const ws = {}; const alive = new Set(); const pruned = new Set();
   const docker = {
     ensureNetwork: async () => {}, preflight: async () => ({ ok: true, problems: [] }),
@@ -202,9 +202,11 @@ test('si el editor no confirma, avisa en vez de usar código viejo', async () =>
   assert.equal((await s.sessions.get(id)).testing, false);
 });
 
-test('con el editor cerrado no hay nada que esperar', async () => {
-  const s = await setup({}, {}); const id = await s.begin();
-  assert.equal((await s.sessions.save(id)).saved, null);
+test('si la extensión aún no ha arrancado, da margen al autoguardado', async () => {
+  const s = await setup({}, { autosaveMs: 150 }); const id = await s.begin();
+  const saving = s.sessions.save(id);
+  await soon(); await writeFile(path.join(s.ws[id], FILE), '# tarde\n');
+  assert.ok((await saving).saved);
 });
 
 test('continuar recrea los contenedores si se han limpiado', async () => {

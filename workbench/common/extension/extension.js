@@ -52,6 +52,16 @@ function activate(context) {
     }
   }
 
+  /** Guarda hasta que no quede nada pendiente: un guardado en curso puede no incluir lo último. */
+  async function saveEverything() {
+    for (let i = 0; i < 40; i += 1) {
+      await vscode.workspace.saveAll(false);
+      if (!vscode.workspace.textDocuments.some((d) => d.isDirty && d.uri.scheme === 'file')) return true;
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  }
+
   async function sync() {
     if (busy) return;
     busy = true;
@@ -59,7 +69,7 @@ function activate(context) {
       const state = await ask('state');
       if (state.flush !== flushed) {
         // El lanzador va a leer o cambiar ficheros: antes se escribe todo lo pendiente.
-        await vscode.workspace.saveAll(false);
+        if (!await saveEverything()) return;
         flushed = state.flush;
         await ask(`saved?seq=${flushed}`);
       }
