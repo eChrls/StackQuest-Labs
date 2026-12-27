@@ -47,6 +47,7 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
       const token = req.headers['x-stackquest-token'];
       if (!token) return send(res, 403, { error: 'Falta el token' });
       if (url.pathname === '/internal/state') return send(res, 200, await sessions.internalState(token));
+      if (url.pathname === '/internal/saved') return send(res, 200, sessions.internalSaved(token, Number(url.searchParams.get('seq'))));
       if (url.pathname === '/internal/file') {
         return send(res, 200, { text: await sessions.internalFile(token, Number(url.searchParams.get('step')), url.searchParams.get('path')) });
       }

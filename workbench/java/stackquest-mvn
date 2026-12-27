@@ -1,0 +1,9 @@
+#!/bin/sh
+# Pasa los tests en una copia limpia: el servicio de Java del editor también escribe en target/ y se pisarían.
+set -eu
+copy=/tmp/stackquest/build
+rm -rf "$copy"
+mkdir -p "$copy"
+tar -C /workspace --exclude=./target -cf - . | tar -C "$copy" -xf -
+cd "$copy"
+exec mvn -o -B -ntp test "$@"

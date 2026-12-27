@@ -18,7 +18,8 @@ RUN for lab in lab-10 lab-01; do (cd /tmp/$lab && mvn -B -ntp -q test dependency
 USER root
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
 COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
-RUN sh /tmp/setup.sh
+COPY workbench/java/stackquest-mvn /usr/local/bin/stackquest-mvn
+RUN sh /tmp/setup.sh && chmod 755 /usr/local/bin/stackquest-mvn
 USER coder
 WORKDIR /workspace
 ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]

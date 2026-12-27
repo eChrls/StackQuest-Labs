@@ -83,3 +83,13 @@ test('exec corta en el límite y conserva la salida', async () => {
   assert.deepEqual(r, { code: 124, output: 'algo', timedOut: true });
   assert.ok(f.calls[0].includes('timeout') && f.calls[0].includes('180'));
 });
+
+test('los ficheros escritos llevan fecha actual para que Maven los recompile', async () => {
+  const f = fake(() => null);
+  const dir = path.resolve(import.meta.dirname);
+  await f.docker.writeFiles('ab12', dir, ['docker.test.js']);
+  await f.docker.writeWorkspace('ab12', path.join(dir, '../bin'), 'img');
+  const extract = f.calls.filter((a) => a.join(' ').includes('-C /workspace'));
+  assert.equal(extract.length, 2);
+  for (const a of extract) assert.match(a.join(' '), /-C \/workspace -xmf -/);
+});

@@ -12,15 +12,23 @@ const MEMORY = { java: '3g', python: '2g' };
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
-export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
+export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000 }) {
   const all = new Map();
+  const editors = new Map();
   const testing = new Map();
   let queue = Promise.resolve();
   /** Las operaciones que cambian contenedores van de una en una. */
   const serial = (work) => { const next = queue.then(work); queue = next.catch(() => {}); return next; };
 
   const dirOf = (id) => path.join(stateDir, id);
-  async function persist(s) {
+  const writes = new Map();
+  /** Escribe el estado en orden y nunca después de terminar la sesión. */
+  function persist(s) {
+    const next = (writes.get(s.id) ?? Promise.resolve()).then(() => (all.get(s.id) === s ? write(s) : null));
+    writes.set(s.id, next.catch(() => {}));
+    return next;
+  }
+  async function write(s) {
     await mkdir(dirOf(s.id), { recursive: true });
     const file = path.join(dirOf(s.id), 'state.json');
     const tmp = `${file}.${randomBytes(3).toString('hex')}`;
@@ -56,6 +64,20 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
     };
   }
 
+  /** Pide al editor que escriba lo pendiente y espera a que lo confirme. */
+  async function flush(id) {
+    const e = editors.get(id);
+    if (!e || Date.now() - e.seen >= editorTtlMs) return;
+    const target = e.wanted += 1;
+    let timer;
+    const saved = await new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), saveLimitMs);
+      e.waiting.push({ target, resolve });
+    });
+    clearTimeout(timer);
+    if (!saved) throw fail('El editor no ha guardado tus cambios a tiempo. Vuelve a intentarlo.');
+  }
+
   async function stopOthers(id) {
     for (const s of all.values()) {
       if (s.id !== id && s.status === 'running') {
@@ -65,6 +87,9 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
       }
     }
   }
+
+  const openWorkbench = (s, variant, image) =>
+    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g' });
 
   async function prepare(s) {
     const note = (line) => { s.log = [...s.log, line].slice(-40); };
@@ -87,7 +112,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
         await docker.startService(s.id, service);
       }
       note('Abriendo el editor');
-      await docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g' });
+      await openWorkbench(s, variant, image);
       Object.assign(s, { image, status: 'running' });
     } catch (error) {
       Object.assign(s, { status: 'failed', error: error.message });
@@ -170,7 +195,18 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
       const { variant } = await load(s);
       await stopOthers(id);
       await docker.ensureNetwork();
-      await docker.resume(id, variant.services);
+      // Una limpieza de Docker puede haber borrado los contenedores parados; el código sigue en su volumen.
+      const services = [];
+      for (const x of variant.services) {
+        if (await docker.exists(id, x.name)) services.push(x);
+        else await docker.startService(id, x);
+      }
+      const kept = await docker.exists(id, 'work');
+      if (kept || services.length) await docker.resume(id, services, kept);
+      if (!kept) {
+        s.image = await docker.buildImage(variant.image, () => {});
+        await openWorkbench(s, variant, s.image);
+      }
       Object.assign(s, { status: 'running', seen: 0 });
       await persist(s);
       return get(id);
@@ -190,6 +226,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
       if (testing.has(id)) throw fail('Ya hay una prueba en marcha');
       testing.set(id, true);
       try {
+        await flush(id);
         const { variant } = await load(s);
         for (const x of variant.services) if (x.reset) await docker.execService(id, x.name, x.reset);
         const run = await docker.exec(id, `rm -f ${variant.report}; ${variant.test}`, TEST_LIMIT_MS);
@@ -211,6 +248,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
     async giveUp(id) {
       const s = active(id);
       if (!s.gaveUp) {
+        await flush(id);
         const mine = path.join(dirOf(id), 'mine');
         await rm(mine, { recursive: true, force: true });
         await withCopy(s, (dir) => cp(dir, mine, { recursive: true }));
@@ -231,6 +269,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
     async applyStep(id, n) {
       const s = surrendered(active(id));
       const { dir, files } = await stepDir(s, n);
+      await flush(id);
       await docker.writeFiles(id, dir, files);
       s.applied = n;
       await persist(s);
@@ -244,6 +283,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
       const mine = path.join(dirOf(id), 'mine');
       const present = [];
       for (const f of files) if (await stat(path.join(mine, f)).catch(() => null)) present.push(f);
+      await flush(id);
       await docker.writeFiles(id, mine, present);
       s.applied = 0;
       await persist(s);
@@ -252,6 +292,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
 
     async save(id) {
       const s = active(id);
+      await flush(id);
       return withCopy(s, async (dir) => {
         const files = await changedFiles(path.join(dirOf(id), 'base'), dir);
         if (!files.length) return { saved: null };
@@ -274,6 +315,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
 
     reset: (id) => serial(async () => {
       const s = active(id);
+      await flush(id);
       await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image);
       Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
       await persist(s);
@@ -284,6 +326,9 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
       find(id);
       await docker.remove(id);
       all.delete(id);
+      editors.delete(id);
+      await writes.get(id);
+      writes.delete(id);
       await rm(dirOf(id), { recursive: true, force: true });
       return { finished: true };
     }),
@@ -293,8 +338,20 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir }) {
 
     async internalState(token) {
       const s = byToken(token);
+      const e = editors.get(s.id) ?? { wanted: 0, waiting: [] };
+      e.seen = Date.now();
+      editors.set(s.id, e);
       const { exercise, variant } = await load(s);
-      return { title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
+      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
+    },
+
+    /** El editor confirma que ha guardado todo lo pedido hasta `seq`. */
+    internalSaved(token, seq) {
+      const e = editors.get(byToken(token).id);
+      if (!e) return {};
+      e.waiting.filter((w) => w.target <= seq).forEach((w) => w.resolve(true));
+      e.waiting = e.waiting.filter((w) => w.target > seq);
+      return {};
     },
 
     async internalFile(token, step, file) {

@@ -34,7 +34,7 @@ Eliges un ejercicio y se abre un VS Code sin IA a pantalla completa, con el cód
 
 Por ahora se juegan así Lab 01 E1 (Java) y Lab 10 E1 (Python y Java). Los demás siguen disponibles desde su README.
 
-La primera vez se descargan unos gigabytes. Los ejercicios de Java necesitan unos 4 GB de memoria para Docker. El lanzador usa el socket de Docker, lo que le da control sobre Docker en tu equipo; por eso solo escucha en `127.0.0.1` y monta el repositorio en modo lectura. Si el puerto está ocupado, define `STACKQUEST_PORT`.
+La primera vez se descargan unos gigabytes. Los ejercicios de Java necesitan unos 4 GB de memoria para Docker. El lanzador usa el socket de Docker, lo que le da control sobre Docker en tu equipo; por eso solo escucha en `127.0.0.1` y monta el repositorio en modo lectura. Si el puerto está ocupado, define `STACKQUEST_PORT`. Con Docker sin root, define `DOCKER_SOCKET` con la ruta de tu socket.
 
 ## Cómo usar un Lab
 

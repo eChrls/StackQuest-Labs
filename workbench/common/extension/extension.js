@@ -17,15 +17,20 @@ function activate(context) {
   const threads = [];
   let seenView = null;
   let busy = false;
+  let flushed = 0;
 
   context.subscriptions.push(comments, vscode.workspace.registerTextDocumentContentProvider(SCHEME, {
     provideTextDocumentContent: async (uri) => (await ask(`file?${uri.query}`)).text,
   }));
 
+  /** Pliega las pistas ya vistas para que no tapen el código. */
+  const fold = () => threads.forEach((t) => { t.collapsibleState = vscode.CommentThreadCollapsibleState.Collapsed; });
+
   async function showHint(hint, number, total) {
     const uri = vscode.Uri.file(path.join(ROOT, hint.file));
     const document = await vscode.workspace.openTextDocument(uri);
     const line = findAnchor(document.getText(), hint.anchor);
+    fold();
     const thread = comments.createCommentThread(uri, new vscode.Range(line, 0, line, 0), [{
       author: { name: 'Pista' }, body: new vscode.MarkdownString(hint.text), mode: vscode.CommentMode.Preview,
     }]);
@@ -38,6 +43,7 @@ function activate(context) {
   }
 
   async function showStep(view) {
+    fold();
     for (const file of view.files) {
       const query = new URLSearchParams({ step: String(view.step), path: file }).toString();
       const guide = vscode.Uri.from({ scheme: SCHEME, path: `/${file}`, query });
@@ -51,17 +57,21 @@ function activate(context) {
     busy = true;
     try {
       const state = await ask('state');
+      if (state.flush !== flushed) {
+        // El lanzador va a leer o cambiar ficheros: antes se escribe todo lo pendiente.
+        await vscode.workspace.saveAll(false);
+        flushed = state.flush;
+        await ask(`saved?seq=${flushed}`);
+      }
       if (state.hints.length < threads.length) threads.splice(0).forEach((t) => t.dispose());
-      const fresh = threads.length === 0 && state.hints.length > 1;
       for (let i = threads.length; i < state.hints.length; i += 1) await showHint(state.hints[i], i + 1, state.hintsTotal);
-      if (fresh) threads.slice(0, -1).forEach((t) => { t.collapsibleState = vscode.CommentThreadCollapsibleState.Collapsed; });
       const seq = state.view?.seq ?? 0;
       if (seenView !== null && seq > seenView) await showStep(state.view);
       seenView = seq;
-    } catch { /* el lanzador puede estar reiniciándose: se reintenta en un segundo */ } finally { busy = false; }
+    } catch { /* el lanzador puede estar reiniciándose: se vuelve a intentar enseguida */ } finally { busy = false; }
   }
 
-  const timer = setInterval(sync, 1000);
+  const timer = setInterval(sync, 500);
   context.subscriptions.push({ dispose: () => clearInterval(timer) });
   sync();
 }

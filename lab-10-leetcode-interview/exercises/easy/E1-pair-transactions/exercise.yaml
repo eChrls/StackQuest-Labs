@@ -20,6 +20,6 @@ variants:
     image: java
     source: lab-10-leetcode-interview/algorithms-java
     open: src/main/java/com/stackquest/lab10/Solutions.java
-    test: mvn -o -B -ntp test -Dgroups=E1
-    suite: mvn -o -B -ntp test
-    report: target/surefire-reports/*.xml
+    test: stackquest-mvn -Dgroups=E1
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

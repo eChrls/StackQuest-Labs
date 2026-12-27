@@ -3,8 +3,6 @@ const el = (tag, props = {}, ...children) => { const n = Object.assign(document.
 const id = location.pathname.split('/')[2];
 const TABS = ['statement', 'result', 'hints', 'guide'];
 const BULB = 'M8 1a5 5 0 0 0-3 9c.6.5 1 1.2 1 2v.5h4V12c0-.8.4-1.5 1-2a5 5 0 0 0-3-9ZM6.2 15.2h3.6';
-// El editor guarda solo a los 400 ms: se espera a que el último cambio llegue al disco.
-const autosaved = () => new Promise((r) => setTimeout(r, 700));
 
 let view = null;
 let seenAt = 0;
@@ -16,7 +14,7 @@ let testing = false;
 async function api(action, body) {
   const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {});
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error);
+  if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status });
   return data;
 }
 
@@ -178,15 +176,13 @@ async function openEditor() {
   drawCover();
 }
 
-/** Ejecuta una acción. Con `fresh`, espera antes a que el editor guarde lo último que se ha escrito. */
-async function act(action, body, button, fresh) {
+async function act(action, body, button) {
   if (busy) { toast(testing ? 'Espera a que terminen los tests.' : 'Espera a que termine la acción anterior.'); return null; }
   busy = true;
   testing = action === 'test';
   if (button) button.disabled = true;
   if (testing) render(view);
   try {
-    if (fresh) await autosaved();
     const next = await api(action, body);
     testing = false;
     if (next.id) render(next);
@@ -213,16 +209,16 @@ $('#enter').addEventListener('click', async () => {
 });
 $('#test').addEventListener('click', async () => {
   if (!busy) show('result');
-  await act('test', undefined, undefined, true);
+  await act('test');
 });
 $('#hint').addEventListener('click', async () => { if (await act('hint')) show('hints'); });
 $('#give-up').addEventListener('click', async () => {
   if (await ask('¿Ver la solución explicada?', 'Verás la guía completa y podrás aplicar cada paso. Tu versión se guarda y puedes volver a ella.', [['yes', 'Me rindo']])) {
-    if (await act('give-up', undefined, undefined, true)) show('guide');
+    if (await act('give-up')) show('guide');
   }
 });
 async function save() {
-  const r = await act('save', undefined, undefined, true);
+  const r = await act('save');
   if (r) toast(r.saved ? `Copia guardada en intentos/${r.saved}` : 'Aún no has cambiado nada: no hay nada que guardar.');
   return r;
 }
@@ -260,8 +256,10 @@ async function poll() {
     if (view.status === 'stopped') { entered = false; drawCover(); }
   } catch (e) {
     opening = false;
-    if (/no existe/.test(e.message)) { location.replace('/'); return; }
-    toast('Sin conexión con StackQuest. Comprueba que Docker sigue en marcha.');
+    // El lanzador se ha reiniciado: al pedir la página se renueva el permiso.
+    if (e.status === 403) await fetch(location.pathname).catch(() => {});
+    else if (e.status === 404) { location.replace('/'); return; }
+    else toast('Sin conexión con StackQuest. Comprueba que Docker sigue en marcha.');
   }
   setTimeout(poll, 2000);
 }

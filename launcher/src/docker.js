@@ -126,14 +126,14 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       if (tar.code !== 0) throw new Error(tar.stderr);
       await must(['run', '--rm', '-i', '--name', name(sid, 'copy'), ...session(sid), '--network', 'none', '--memory', '512m', '--user', '0',
         '-v', `${workspace(sid)}:/workspace`, '--entrypoint', 'sh', image, '-c',
-        'find /workspace -mindepth 1 -delete && tar -C /workspace -xf - && chown -R 1000:1000 /workspace'], { input: tar.stdout });
+        'find /workspace -mindepth 1 -delete && tar -C /workspace -xmf - && chown -R 1000:1000 /workspace'], { input: tar.stdout });
     },
 
-    /** Escribe ficheros sueltos en la sesión en marcha. */
+    /** Escribe ficheros sueltos con fecha actual: si no, Maven no los recompila. */
     async writeFiles(sid, dir, files) {
       const tar = await runProcess('tar', ['-C', dir, '--owner=1000', '--group=1000', '-cf', '-', ...files]);
       if (tar.code !== 0) throw new Error(tar.stderr);
-      await must(['exec', '-i', work(sid), 'tar', '-C', '/workspace', '-xf', '-'], { input: tar.stdout });
+      await must(['exec', '-i', work(sid), 'tar', '-C', '/workspace', '-xmf', '-'], { input: tar.stdout });
     },
 
     async readWorkspace(sid, destDir) {
@@ -160,8 +160,10 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       if (ids.length) await must(['stop', '-t', '5', ...ids]);
     },
 
-    async resume(sid, services) {
-      await must(['start', ...services.map((s) => name(sid, s.name)), work(sid)]);
+    exists: async (sid, part) => (await run(['container', 'inspect', name(sid, part)])).code === 0,
+
+    async resume(sid, services, withWork = true) {
+      await must(['start', ...services.map((s) => name(sid, s.name)), ...(withWork ? [work(sid)] : [])]);
       for (const s of services) await waitReady(sid, s);
     },
 
