@@ -26,10 +26,12 @@ ENV DOTNET_ROOT=/usr/share/dotnet \
     VSTEST_ARTIFACTS_DIRECTORY=/tmp/stackquest/testresults
 USER coder
 # Packages of the exercises: sessions restore from this folder and download nothing.
-COPY --chown=coder:coder lab-15-dotnet-backend/src/Library.Api/Library.Api.csproj lab-15-dotnet-backend/src/Library.Api/packages.lock.json /tmp/lab-15/src/Library.Api/
-COPY --chown=coder:coder lab-15-dotnet-backend/tests/Library.Tests/Library.Tests.csproj lab-15-dotnet-backend/tests/Library.Tests/packages.lock.json /tmp/lab-15/tests/Library.Tests/
-RUN dotnet restore --locked-mode /tmp/lab-15/tests/Library.Tests \
-    && rm -rf /tmp/lab-15 /tmp/stackquest /tmp/NuGetScratch* ~/.local/share/NuGet
+# The restore is done on the same paths as in a session and its result (in ArtifactsPath) stays in the image,
+# so that the editor understands the project as soon as it opens, before anything is built.
+COPY --chown=coder:coder lab-15-dotnet-backend/src/Library.Api/Library.Api.csproj lab-15-dotnet-backend/src/Library.Api/packages.lock.json /workspace/src/Library.Api/
+COPY --chown=coder:coder lab-15-dotnet-backend/tests/Library.Tests/Library.Tests.csproj lab-15-dotnet-backend/tests/Library.Tests/packages.lock.json /workspace/tests/Library.Tests/
+RUN dotnet restore --locked-mode /workspace/tests/Library.Tests \
+    && find /workspace -mindepth 1 -delete && rm -rf /tmp/NuGetScratch* ~/.local/share/NuGet
 # C# in the editor: the open build of the C# extension (MIT) with the OmniSharp server (MIT) and the netcoredbg debugger (MIT).
 # Microsoft's C# Dev Kit is only licensed for Visual Studio Code. The extension would download OmniSharp on first use, so it
 # goes in here; the Microsoft components that it also ships (their Roslyn server, XAML and Blazor tools) are removed.
@@ -52,9 +54,15 @@ RUN set -eu; \
     mkdir -p "$csharp/.omnisharp/2.0.0"; \
     unzip -q "/tmp/omnisharp-$platform.zip" -d "$csharp/.omnisharp/2.0.0"; \
     touch "$csharp/.omnisharp/2.0.0/install.Lock"; \
+    # There are no Razor pages, and without its server the extension warns on every start.
+    grep -q 'Cannot load Razor OmniSharp' "$csharp/dist/extension.js"; \
+    sed -i -E "s/la\(fC,fC\.l10n\.t\(\"Cannot load Razor OmniSharp[^\"]*\",o\)\)/void 0/" "$csharp/dist/extension.js"; \
+    ! grep -q 'Cannot load Razor OmniSharp' "$csharp/dist/extension.js"; \
     rm -rf /tmp/setup /tmp/*.vsix /tmp/*.zip
 USER root
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
 COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
 RUN sh /tmp/setup.sh
+# The project is already restored: the extension does not have to offer it, nor to add debug files to the workspace.
+RUN node -e 'const fs = require("fs"); for (const file of ["Machine", "User"].map((d) => `/opt/stackquest/data/${d}/settings.json`)) fs.writeFileSync(file, JSON.stringify({ ...JSON.parse(fs.readFileSync(file)), "csharp.suppressDotnetRestoreNotification": true, "csharp.suppressBuildAssetsNotification": true }, null, 2))'
 USER coder
