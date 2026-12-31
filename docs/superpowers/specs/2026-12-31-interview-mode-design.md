@@ -88,6 +88,7 @@ preparing -> ready -> running -> submitting -> questions -> done
 - Some files of lab 10 carry the identifier of the exercise in their name (`test_easy_e1_...`). Hiding it means changing the exercises.
 - The estimated minutes are those of learn mode.
 - Nothing stops somebody from opening the guide on GitHub.
+- The next editor loads behind the page while the clock is stopped, so somebody who opens its address by hand sees the files early. The page itself shows nothing and keeps the keyboard out of it.
 - Discarding an interview does not give back its exercises: their task has been seen.
 
 ## Checks

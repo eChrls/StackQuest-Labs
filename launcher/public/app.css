@@ -125,7 +125,7 @@ pre { background: #101a2d; border-radius: 6px; padding: .7rem; overflow: auto; w
 #clock.low { color: var(--bulb); font-weight: 650; }
 #debrief { position: fixed; inset: 0; overflow: auto; background: var(--ink); padding: clamp(1.5rem, 6vh, 4rem) 1.5rem 4rem; }
 #debrief > div { width: min(46rem, 100%); margin: 0 auto; }
-#debrief:focus-visible { outline: none; }
+#debrief:focus-visible, #cover:focus-visible { outline: none; }
 #debrief h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 0 0 .5rem; }
 #debrief .actions { justify-content: flex-start; }
 .questions { list-style: none; padding: 0; margin: 1.5rem 0 0; }
