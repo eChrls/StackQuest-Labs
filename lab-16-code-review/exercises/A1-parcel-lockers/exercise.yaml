@@ -5,7 +5,7 @@ format: review
 minutes: 60
 variants:
   java:
-    label: Java (Spring)
+    label: Java
     image: java
     source: lab-16-code-review/locker-network
     open: src/main/java/com/example/lockers/DeliveryService.java

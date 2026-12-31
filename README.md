@@ -50,6 +50,7 @@ Then open <http://localhost:17300> and pick an exercise. The first time, each la
 - **Hint** adds a comment next to the code, from vague to concrete.
 - **View app** opens the application next to the editor, in labs that have one.
 - **Give up** opens the solution, explained step by step. Your version is kept.
+- **Send review** replaces **Test** in the code reviews: it compares your comments with the real problems of the change.
 
 You do not need to install VS Code, and your settings are not touched.
 
