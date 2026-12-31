@@ -20,20 +20,10 @@ fresh_digest() {
   return 1
 }
 
-describe() {
-  case $1 in
-    "$launcher") echo "StackQuest Labs: practise coding interviews with real projects, in a full VS Code in your browser" ;;
-    *) echo "Editor and tools for the exercises of StackQuest Labs. StackQuest downloads it when it needs it" ;;
-  esac
-}
-
 entries=()
 while read -r tag; do
   if ! found=$(digest "$tag"); then
-    # The page of the package on GitHub shows this description.
-    docker buildx imagetools create --annotation "index:org.opencontainers.image.source=https://github.com/eChrls/StackQuest-Labs" \
-      --annotation "index:org.opencontainers.image.licenses=MIT" \
-      --annotation "index:org.opencontainers.image.description=$(describe "$tag")" --tag "$tag" "$tag-amd64" "$tag-arm64" >&2
+    docker buildx imagetools create --tag "$tag" "$tag-amd64" "$tag-arm64" >&2
     found=$(fresh_digest "$tag")
   fi
   # The signature is stored next to the image, under its digest. The launcher always goes in: "latest" waits for this list.
