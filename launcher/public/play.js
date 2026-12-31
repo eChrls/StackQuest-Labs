@@ -67,7 +67,8 @@ async function fullscreen() {
 
 function drawClock() {
   if (!view) return;
-  if (interview) { interview.clock(Date.now() - seenAt); keepOut(); return; }
+  keepOut();
+  if (interview) { interview.clock(Date.now() - seenAt); return; }
   const ms = view.elapsedMs + (view.status === 'running' ? Math.min(Date.now() - seenAt, 5000) : 0);
   const s = Math.floor(ms / 1000);
   const two = (n) => String(n).padStart(2, '0');
@@ -303,7 +304,9 @@ async function act(action, body, button) {
  * change code that nobody sees, and Tab would never reach the button that starts the clock.
  */
 function keepOut() {
-  if (interview && !entered && !$('#cover').hidden && document.activeElement === $('#editor')) $('#cover').focus();
+  if (entered || $('#cover').hidden || document.activeElement !== $('#editor')) return;
+  // An interview does not start by pressing a key by accident.
+  (interview || $('#enter').hidden ? $('#cover') : $('#enter')).focus();
 }
 window.addEventListener('blur', () => setTimeout(keepOut));
 
