@@ -65,6 +65,7 @@ docker volume rm stackquest-state
 | Git Bash on Windows changes the paths | Use PowerShell, or write `MSYS_NO_PATHCONV=1` before the command |
 | Linux with rootless Docker | Replace the first `/var/run/docker.sock` with `$XDG_RUNTIME_DIR/docker.sock` |
 | Fedora, RHEL: `permission denied` on the socket | Add `--security-opt label=disable` |
+| The command answers `denied` | The images are not public yet. Clone the repository and use `start.cmd` or `start.sh`: it builds them on your computer |
 | The application view does not open | Use Chrome, Edge or Firefox, and allow `*.localhost` in your VPN or DNS filter |
 
 Java exercises need about 4 GB of memory for Docker, and React or Angular with Spring about 5 GB.
