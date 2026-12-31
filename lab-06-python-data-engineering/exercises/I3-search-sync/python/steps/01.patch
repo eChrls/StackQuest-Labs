@@ -1,0 +1,12 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -171,7 +171,8 @@
+ 
+ @app.post("/api/sync", response_model=ElasticsearchSyncResponse)
+ def sync_to_elasticsearch(db: Session = Depends(get_db)):
+-    payments = db.scalars(select(Payment).where(Payment.status == "CAPTURED")).all()
++    # The search copy mirrors the whole table; filtering belongs to the queries.
++    payments = db.scalars(select(Payment)).all()
+     synced = 0
+     for payment in payments:
+         response = httpx.put(

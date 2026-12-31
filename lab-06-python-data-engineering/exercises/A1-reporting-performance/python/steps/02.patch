@@ -1,0 +1,23 @@
+--- /dev/null
++++ b/alembic/versions/0002_leaderboard_index.py
+@@ -0,0 +1,20 @@
++"""index for reports by status and date
++
++Revision ID: 0002
++Revises: 0001
++"""
++from alembic import op
++
++revision = "0002"
++down_revision = "0001"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    # Equality first, range second: the matching rows are contiguous in the index.
++    op.create_index("ix_payments_status_created_at", "payments", ["status", "created_at"])
++
++
++def downgrade() -> None:
++    op.drop_index("ix_payments_status_created_at", table_name="payments")

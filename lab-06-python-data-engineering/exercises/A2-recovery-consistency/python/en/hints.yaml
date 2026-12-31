@@ -1,0 +1,16 @@
+- file: app/main.py
+  anchor: "def reconcile_elasticsearch_state"
+  text: >-
+    Set up one outdated document and see which list of the report it appears in.
+- file: app/main.py
+  anchor: "stale: list[str] = []"
+  text: >-
+    Find every line that writes into this list.
+- file: app/main.py
+  anchor: "if doc is None:"
+  text: >-
+    A document that exists is not necessarily correct. What would you compare it with?
+- file: app/main.py
+  anchor: "missing.append(payment.source_event_id)"
+  text: >-
+    Compare the stored document with payment_document(payment), the same function used to write it.

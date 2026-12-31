@@ -1,0 +1,18 @@
+- file: app/main.py
+  anchor: "def ingest(records"
+  text: >-
+    What identifies an event, and at what point does the code check whether it has seen it before?
+- file: app/main.py
+  anchor: "db.add(payment)"
+  text: >-
+    Every valid record is added without any check. Looking first and inserting afterwards would
+    still race between two workers.
+- file: alembic/versions/0001_create_payments.py
+  anchor: "def upgrade"
+  text: >-
+    Which database feature makes a duplicate impossible, however many processes are writing?
+- file: app/main.py
+  anchor: "db.add(payment)"
+  text: >-
+    Add a unique constraint in a new migration, then insert with PostgreSQL ON CONFLICT DO NOTHING
+    and count only the rows that were really created.

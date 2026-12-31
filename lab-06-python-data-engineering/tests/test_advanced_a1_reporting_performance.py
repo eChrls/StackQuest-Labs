@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from sqlalchemy import event, text
 
@@ -66,6 +67,18 @@ def test_a1_leaderboard_report_scales_with_index_and_single_query(client, db):
     )
 
     sql_params = {"status": "CAPTURED", "date_from": DATE_FROM, "date_to": DATE_TO}
+    expected = {merchant: (count, total) for merchant, count, total in db.execute(text(
+        """
+        SELECT merchant_id, count(*), sum(amount)
+        FROM payments
+        WHERE status = :status AND created_at >= :date_from AND created_at < :date_to
+        GROUP BY merchant_id
+        """
+    ), sql_params)}
+    entries = response.json()["entries"]
+    assert [Decimal(e["total"]) for e in entries] == sorted((t for _, t in expected.values()), reverse=True)[:10]
+    for entry in entries:
+        assert (entry["count"], Decimal(entry["total"])) == expected[entry["merchant_id"]]
     plan = db.execute(text(
         """
         EXPLAIN (ANALYZE, FORMAT JSON)

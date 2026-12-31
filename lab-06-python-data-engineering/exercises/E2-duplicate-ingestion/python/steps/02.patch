@@ -1,0 +1,44 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -7,6 +7,7 @@
+ import httpx
+ from fastapi import Depends, FastAPI, HTTPException, Query
+ from sqlalchemy import func, select
++from sqlalchemy.dialects.postgresql import insert
+ from sqlalchemy.orm import Session
+ 
+ from app.db import SessionLocal
+--- a/app/main.py
++++ b/app/main.py
+@@ -75,16 +75,22 @@
+             rejected += 1
+             continue
+         accepted += 1
+-        payment = Payment(
+-            source_event_id=record.source_event_id,
+-            merchant_id=record.merchant_id,
+-            amount=record.amount if record.amount is not None else Decimal("0.00"),
+-            currency=record.currency,
+-            status=record.status,
+-            created_at=record.created_at,
++        # A known event is skipped by the database; RETURNING tells us whether a row was created.
++        statement = (
++            insert(Payment)
++            .values(
++                source_event_id=record.source_event_id,
++                merchant_id=record.merchant_id,
++                amount=record.amount if record.amount is not None else Decimal("0.00"),
++                currency=record.currency,
++                status=record.status,
++                created_at=record.created_at,
++            )
++            .on_conflict_do_nothing(index_elements=["source_event_id"])
++            .returning(Payment.id)
+         )
+-        db.add(payment)
+-        inserted += 1
++        if db.scalar(statement) is not None:
++            inserted += 1
+     db.commit()
+     return IngestionResponse(accepted=accepted, rejected=rejected, inserted=inserted)
+ 

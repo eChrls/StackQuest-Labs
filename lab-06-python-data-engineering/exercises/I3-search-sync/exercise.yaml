@@ -1,0 +1,37 @@
+id: I3
+level: intermediate
+minutes: 50
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-06-python-data-engineering
+    open: app/main.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_intermediate_i3_elasticsearch.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+    env:
+      DATABASE_URL: postgresql+psycopg://lab6:lab6_test@postgres:5432/lab6_test
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lab6_test, POSTGRES_USER: lab6, POSTGRES_PASSWORD: lab6_test}
+        ready: pg_isready -h 127.0.0.1 -U lab6 -d lab6_test
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab6 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab6_test WITH (FORCE)'
+          -c 'CREATE DATABASE lab6_test'
+
+      - name: elasticsearch
+        image: docker.elastic.co/elasticsearch/elasticsearch:9.5.9
+        memory: 1g
+        env:
+          discovery.type: single-node
+          xpack.security.enabled: "false"
+          xpack.ml.enabled: "false"
+          cluster.routing.allocation.disk.threshold_enabled: "false"
+          ES_JAVA_OPTS: "-Xms256m -Xmx256m"
+        ready: curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow'
+        reset: curl -s -X DELETE 'http://localhost:9200/lab6-payments'

@@ -1,9 +1,17 @@
 import pytest
+from alembic import command
+from alembic.config import Config
 from fastapi.testclient import TestClient
 
 from app.db import SessionLocal
 from app.main import app
 from app.models import Payment
+
+
+@pytest.fixture(scope="session", autouse=True)
+def schema():
+    """Bring the database up to date, so that plain `pytest` works."""
+    command.upgrade(Config("alembic.ini"), "head")
 
 
 @pytest.fixture()

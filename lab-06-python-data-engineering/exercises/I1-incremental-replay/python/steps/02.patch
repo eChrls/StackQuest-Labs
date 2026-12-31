@@ -1,0 +1,11 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -114,6 +114,8 @@
+             status=record.status,
+             created_at=record.created_at,
+         ))
++        # Send it now (without committing) so a repeat later in this batch finds it.
++        db.flush()
+         inserted += 1
+     db.commit()
+     return IncrementalIngestionResponse(

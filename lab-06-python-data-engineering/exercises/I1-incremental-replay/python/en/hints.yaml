@@ -1,0 +1,18 @@
+- file: app/main.py
+  anchor: "def ingest_incremental"
+  text: >-
+    Separate two numbers: how many valid records arrived and how many rows were created.
+- file: app/main.py
+  anchor: "inserted=len(valid_records)"
+  text: >-
+    Look at where each counter of the response comes from. One of them ignores the decision made
+    inside the loop.
+- file: app/main.py
+  anchor: "if db.scalar(select(Payment.id)"
+  text: >-
+    Now think of the same event twice in one batch. When does a pending row become visible to this
+    SELECT? Check the autoflush setting in app/db.py.
+- file: app/main.py
+  anchor: "inserted += 1"
+  text: >-
+    Return the counter you already keep, and flush after adding so the next lookup can see the row.

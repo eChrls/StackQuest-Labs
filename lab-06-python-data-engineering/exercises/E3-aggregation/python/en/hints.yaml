@@ -1,0 +1,13 @@
+- file: app/main.py
+  anchor: "def merchant_report"
+  text: >-
+    Compare the parameters of the request with what the query really uses.
+- file: app/main.py
+  anchor: "select(func.count(Payment.id), func.coalesce(func.sum(Payment.amount), 0))"
+  text: >-
+    Read the where clause of this query. The status in the response does not prove the status was
+    used to add up.
+- file: app/main.py
+  anchor: ".where(Payment.merchant_id == merchant_id)"
+  text: >-
+    Add a second condition to the where clause.

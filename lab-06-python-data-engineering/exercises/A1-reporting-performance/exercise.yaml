@@ -1,0 +1,25 @@
+id: A1
+level: advanced
+minutes: 75
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-06-python-data-engineering
+    open: app/main.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_advanced_a1_reporting_performance.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+    env:
+      DATABASE_URL: postgresql+psycopg://lab6:lab6_test@postgres:5432/lab6_test
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lab6_test, POSTGRES_USER: lab6, POSTGRES_PASSWORD: lab6_test}
+        ready: pg_isready -h 127.0.0.1 -U lab6 -d lab6_test
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab6 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab6_test WITH (FORCE)'
+          -c 'CREATE DATABASE lab6_test'

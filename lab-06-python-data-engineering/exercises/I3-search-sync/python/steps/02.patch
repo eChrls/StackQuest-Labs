@@ -1,0 +1,11 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -178,6 +178,8 @@
+         response = httpx.put(
+             f"{elasticsearch_url()}/{ELASTICSEARCH_INDEX}/_doc/{payment.source_event_id}",
+             json=payment_document(payment),
++            # Return once the next refresh has made the document searchable.
++            params={"refresh": "wait_for"},
+             timeout=5,
+         )
+         response.raise_for_status()
