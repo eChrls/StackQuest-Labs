@@ -12,7 +12,7 @@ You only need [Docker](https://docs.docker.com/get-docker/), open and running. P
 docker run --rm --name stackquest -p 127.0.0.1:17300:17300 -v /var/run/docker.sock:/var/run/docker.sock -v stackquest-state:/state -v "$HOME/StackQuest:/attempts" ghcr.io/echrls/stackquest-labs
 ```
 
-Then open <http://localhost:17300> and pick an exercise. The first time, each language downloads its own tools: between 230 and 590 MB, plus the database if the exercise has one. After that it takes seconds and works without internet.
+Then open <http://localhost:17300> and pick an exercise. The first time, each language downloads its own tools: between 230 and 670 MB, plus the database if the exercise has one. After that it takes seconds and works without internet.
 
 > [!WARNING]
 > The command gives StackQuest control over Docker on your computer (`docker.sock`), because it opens each exercise in a container. In practice that is almost as much as administrator access, so only run it if you trust this repository. Nobody else on your network can open it: it only answers on `127.0.0.1`. [What it does with that access](docs/HOW-IT-WORKS.md#docker-access).

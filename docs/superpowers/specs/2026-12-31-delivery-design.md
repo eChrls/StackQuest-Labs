@@ -34,6 +34,7 @@ A tag is published once and never replaced. To pick up system updates, change th
 ```text
 base (Debian, VS Code without Copilot, Node, npm, git, psql)
  ├─ jvm (JDK, Maven, Java extensions) ── java, web-java
+ ├─ node
  ├─ python
  ├─ web
  └─ devops
