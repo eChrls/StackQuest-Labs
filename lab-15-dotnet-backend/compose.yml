@@ -1,0 +1,36 @@
+services:
+  api:
+    build: .
+    command: dotnet run --project src/Library.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      ConnectionStrings__Library: Host=postgres;Database=lab15;Username=lab15;Password=lab15_dev
+    ports:
+      - "127.0.0.1:18115:8080"
+    volumes:
+      - .:/lab
+    depends_on:
+      postgres:
+        condition: service_healthy
+  test:
+    build: .
+    profiles: [test]
+    command: dotnet test tests/Library.Tests
+    environment:
+      ConnectionStrings__Library: Host=postgres;Database=lab15_test;Username=lab15;Password=lab15_dev
+    volumes:
+      - .:/lab
+    depends_on:
+      postgres:
+        condition: service_healthy
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lab15
+      POSTGRES_USER: lab15
+      POSTGRES_PASSWORD: lab15_dev
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U lab15 -d lab15
+      interval: 2s
+      retries: 30
