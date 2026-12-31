@@ -39,3 +39,4 @@ The comparison `currentStatus == CAPTURED` is also suspicious, but it is another
 
 - **What if someone relied on that old route?** Ask before deleting it. The log writes "old merchant route" every time it is used, so it can be checked in production.
 - **What if the merchant is deactivated while the payment is being processed?** The read does not lock it, so it could slip through. If that matters, lock the merchant row or check again at commit.
+- **Would a rollback not undo the half-made changes?** Those in the database, yes, if the exception makes the transaction roll back. A notification that has already gone out does not come back. Validating first does not depend on that.

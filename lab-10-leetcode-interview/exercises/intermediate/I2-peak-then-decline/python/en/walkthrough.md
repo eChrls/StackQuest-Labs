@@ -36,3 +36,4 @@ Each side can be calculated in O(n log n) with the binary search from the second
 
 - **What if both a rise and a fall were mandatory?** Only peaks with both sides greater than one count.
 - **What if equal values were allowed?** The comparison changes from `<` to `<=` on both sides.
+- **How would you return the days and not only the length?** Store for each day which one comes before it in its rise and which one comes after it in its fall. From the best peak, follow one chain backwards and the other forwards.

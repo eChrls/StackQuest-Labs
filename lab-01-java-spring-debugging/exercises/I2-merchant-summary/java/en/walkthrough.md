@@ -43,3 +43,4 @@ Let PostgreSQL add up with `COUNT` and `SUM`. With many payments that is the rig
 
 - **What happens with a merchant that has a million payments?** All of them are loaded into memory to return three numbers. It is the weak point of this version.
 - **What if there are several currencies?** They cannot be added together: the summary would have one total per currency.
+- **What does the extra query to check the merchant cost?** One lookup by primary key, which is cheap. It could be done only when there are no payments, but always checking first is easier to read.

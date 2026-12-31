@@ -31,3 +31,4 @@ Both comparisons become `CAPTURED.equals(currentStatus)`. With the constant firs
 
 - **How could you have caught it earlier?** With a test that reads from the database, or with the warning from tools such as SpotBugs or the editor itself.
 - **Does the same happen with `Integer`?** Yes, and it is more deceptive: Java reuses the values from -128 to 127, so `==` seems to work with small numbers.
+- **Why did the hand-made tests not catch it?** They used the same constant as the code, so both sides were the same object. Creating the status at run time in the test, as the database does, reveals the bug.

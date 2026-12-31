@@ -30,3 +30,4 @@ Resist reorganising the line now. A small fix is reviewed in seconds; mixed with
 
 - **What if the process is repeated by a retry?** The payment is already marked as processed and is rejected, so there is no second notification.
 - **What if the notification goes out but the transaction rolls back?** The merchant would know about a payment that is not recorded as processed. It is usually solved by saving the pending notification in the same transaction and sending it afterwards. This is known as the *outbox* pattern.
+- **What does a mock not tell you here?** It counts the calls to the service, not the messages that reach the merchant. If the network fails and the sender retries, the merchant can still get two. That is why notifications usually carry an identifier that the receiver can use to discard repeats.

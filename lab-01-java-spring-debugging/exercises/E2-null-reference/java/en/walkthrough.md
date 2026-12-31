@@ -31,3 +31,4 @@ The check belongs in the mapper because the mapper assumes there is always text.
 
 - **`null`, or omit the field?** This project omits nulls in the JSON. What matters is that it is the same across the whole API and is documented.
 - **How would you stop it happening again?** With annotations such as `@Nullable` and static analysis that warns at compile time.
+- **Should the `Payment` getter return an `Optional`?** It makes the missing value visible to whoever calls it. In a JPA entity the field itself must stay a plain `String`, because `Optional` is not a type that can be persisted.

@@ -41,3 +41,4 @@ The O(n²) version is easier to adapt, for instance if the chosen days have to b
 
 - **How would you return the streak and not only its length?** By storing for each day which one comes before it in its best streak and walking them backwards.
 - **What if the days had to be consecutive?** Much easier: a counter that goes back to one when the value does not rise.
+- **What if new days keep arriving?** The O(n log n) version is ready for it: each new value updates `tails` with one binary search, without going through the earlier days again.

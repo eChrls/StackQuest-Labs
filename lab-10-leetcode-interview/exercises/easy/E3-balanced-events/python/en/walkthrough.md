@@ -38,3 +38,4 @@ With a single type of symbol no stack is needed: a counter that never goes below
 
 - **What if you have to say where the error is?** Store the position on the stack along with the symbol.
 - **What if `<` can also mean "less than"?** Symbols are no longer enough: you have to understand the grammar of the line.
+- **What if the text does not fit in memory?** It can be read in pieces, because only the stack has to be kept between one and the next. What can still grow is the stack, so a limit on the depth is reasonable with data from outside.

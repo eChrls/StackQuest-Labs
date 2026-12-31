@@ -33,3 +33,4 @@ Each cell enters the queue at most once and looks at four neighbours: **O(rows Ã
 
 - **What if they ask for the size of the largest cluster?** Count the cells that leave the queue in each cluster.
 - **What if suspicious cells arrive one at a time?** A *union-find* structure keeps the clusters without traversing everything again.
+- **Queue or stack?** Both visit the same cells and count the same clusters. The queue moves outwards level by level, which matters if you are asked for distances; here either will do.

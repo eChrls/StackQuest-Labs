@@ -36,3 +36,4 @@ A single query with `(:status is null or p.status = :status)` avoids the conditi
 
 - **What if date and amount filters are added?** One method per combination does not scale: move to `Specification` or a dynamic query.
 - **What if a merchant has a million payments?** It needs pagination, with an index on merchant, status and date.
+- **Which test would have caught it?** One that calls the endpoint with a status and checks that no other status comes back. It needs payments in at least two statuses: with only one, it passes even when the filter is ignored.
