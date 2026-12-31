@@ -1,0 +1,20 @@
+- file: src/main/java/com/lab1/controller/PaymentController.java
+  anchor: getCapturedTotal(@PathVariable String merchantId)
+  text: >-
+    Esta consulta es el ejemplo más parecido. Sigue sus piezas: un tipo de respuesta, un método en el
+    controlador y un servicio que calcula.
+- file: src/main/java/com/lab1/controller/PaymentController.java
+  anchor: getCapturedTotal(@PathVariable String merchantId)
+  text: >-
+    Crea un tipo de respuesta propio, por ejemplo un `record` con los cuatro campos. No devuelvas la
+    entidad: el contrato de la API no debe cambiar cuando cambie la tabla.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: findByMerchant_IdOrderByCreatedAtDesc
+  text: >-
+    Con una sola lectura de los pagos del comercio puedes sacar las tres cifras en un bucle. Recuerda
+    que `BigDecimal.add` devuelve un valor nuevo.
+- file: src/main/java/com/lab1/config/RestExceptionHandler.java
+  anchor: handleNotFound(
+  text: >-
+    «Sin pagos» y «no existe» no son lo mismo. Pregunta a `MerchantRepository` si el comercio existe y
+    lanza `ResourceNotFoundException`: aquí ya se convierte en un 404.

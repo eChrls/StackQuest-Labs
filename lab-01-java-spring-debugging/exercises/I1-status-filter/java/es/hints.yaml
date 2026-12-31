@@ -1,0 +1,19 @@
+- file: src/main/java/com/lab1/controller/PaymentController.java
+  anchor: getPaymentsByMerchant(@PathVariable
+  text: >-
+    Hay tres capas entre la petición y la tabla: controlador, servicio y repositorio. Comprueba en cada
+    una si el estado llega y si se usa.
+- file: src/main/java/com/lab1/service/PaymentService.java
+  anchor: getPaymentsByMerchant(String merchantId, PaymentStatus status)
+  text: >-
+    El estado llega bien hasta aquí. Compara lo que hace este método cuando es nulo con lo que hace
+    cuando no lo es.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: findByMerchant_IdAndStatusOrderByCreatedAtDesc
+  text: >-
+    La consulta que necesitas ya existe en el repositorio y conserva el orden. Nadie la está llamando.
+- file: src/main/java/com/lab1/controller/PaymentController.java
+  anchor: PaymentStatus.valueOf(status)
+  text: >-
+    `valueOf` lanza una excepción con un texto desconocido y acaba en un error 500. Si el parámetro
+    fuera directamente un `PaymentStatus`, Spring haría la conversión y respondería 400 por ti.

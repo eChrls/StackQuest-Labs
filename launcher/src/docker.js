@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, statfs } from 'node:fs/promises';
 import path from 'node:path';
 
-const NETWORK = 'stackquest';
 const LABEL = ['--label', 'stackquest=1'];
 const GIB = 1024 ** 3;
 
@@ -32,7 +31,7 @@ async function filesUnder(full) {
   return (await Promise.all(entries.map((e) => filesUnder(path.join(full, e.name))))).flat();
 }
 
-export function createDocker({ run = (args, opts) => runProcess('docker', args, opts), repoRoot, selfId }) {
+export function createDocker({ run = (args, opts) => runProcess('docker', args, opts), repoRoot, selfId, network = 'stackquest' }) {
   async function must(args, opts) {
     const r = await run(args, opts);
     if (r.code !== 0) throw new Error(`Docker: ${r.stderr.trim().split('\n').slice(-3).join(' ') || `código ${r.code}`}`);
@@ -40,8 +39,8 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
   }
 
   async function ensureNetwork() {
-    if ((await run(['network', 'inspect', NETWORK])).code !== 0) {
-      const create = (extra = []) => run(['network', 'create', ...LABEL, ...extra, NETWORK]);
+    if ((await run(['network', 'inspect', network])).code !== 0) {
+      const create = (extra = []) => run(['network', 'create', ...LABEL, ...extra, network]);
       let r = await create();
       const retry = (e) => /address pool|overlap|subnetted/i.test(e);
       for (let i = 0; i < 32 && r.code !== 0 && retry(r.stderr); i += 1) r = await create(['--subnet', `10.231.${i}.0/24`]);
@@ -52,7 +51,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       }
     }
     if (selfId) {
-      const r = await run(['network', 'connect', '--alias', 'launcher', NETWORK, selfId]);
+      const r = await run(['network', 'connect', '--alias', 'launcher', network, selfId]);
       if (r.code !== 0 && !/already exists/i.test(r.stderr)) throw new Error(`No se ha podido conectar el lanzador: ${r.stderr.trim()}`);
     }
   }
@@ -103,6 +102,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
 
   return {
     ensureNetwork,
+    removeNetwork: () => must(['network', 'rm', network]),
     preflight,
     buildImage,
     waitReady,
@@ -110,13 +110,13 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
 
     async startService(sid, service) {
       const aliases = (service.aliases ?? [service.name]).flatMap((a) => ['--network-alias', a]);
-      await must(['run', '-d', '--name', name(sid, service.name), ...session(sid), '--network', NETWORK, ...aliases,
+      await must(['run', '-d', '--name', name(sid, service.name), ...session(sid), '--network', network, ...aliases,
         '--memory', service.memory ?? '1g', ...envArgs(service.env), service.image]);
       await waitReady(sid, service);
     },
 
     startWorkbench: (sid, { image, env, token, memory }) => must(['run', '-d', '--name', work(sid), ...session(sid),
-      '--network', NETWORK, '--memory', memory, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
+      '--network', network, '--memory', memory, '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges',
       ...envArgs({ ...env, STACKQUEST_TOKEN: token, STACKQUEST_URL: 'http://launcher:17300' }),
       '-v', `${workspace(sid)}:/workspace`, image]),
 

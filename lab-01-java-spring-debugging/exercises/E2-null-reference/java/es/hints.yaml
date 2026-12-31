@@ -1,0 +1,15 @@
+- file: src/main/java/com/lab1/mapper/PaymentMapper.java
+  anchor: toResponse(Payment payment)
+  text: >-
+    La traza es larga, pero casi todo es de Spring. Busca la primera línea de tu código: dice el fichero
+    y la línea exactos.
+- file: src/main/java/com/lab1/mapper/PaymentMapper.java
+  anchor: payment.getProviderReference().trim()
+  text: >-
+    La base de datos ha devuelto bien los pagos. El fallo ocurre después, al convertir uno de ellos en
+    respuesta. ¿Qué tiene de distinto el pendiente?
+- file: src/main/java/com/lab1/mapper/PaymentMapper.java
+  anchor: payment.getProviderReference().trim()
+  text: >-
+    Aquí se llama a un método sobre un valor que puede no existir. Decide qué hacer en ese caso antes de
+    llamar a `trim()`: si no hay referencia, la respuesta tampoco debe tenerla.

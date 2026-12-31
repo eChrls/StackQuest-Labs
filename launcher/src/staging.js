@@ -19,7 +19,7 @@ async function* walk(root, rel = '') {
 }
 
 /** Copia el código de un ejercicio sin spoilers y con finales de línea LF. */
-export async function stage(repoRoot, { source, exclude }, destDir) {
+export async function stage(repoRoot, { source, exclude, setup = [] }, destDir) {
   const root = inside(repoRoot, source);
   for await (const file of walk(root)) {
     if (exclude.some((x) => file === x || file.startsWith(`${x}/`))) continue;
@@ -28,6 +28,7 @@ export async function stage(repoRoot, { source, exclude }, destDir) {
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, isBinary(data) ? data : data.toString('utf8').replace(/\r\n/g, '\n'));
   }
+  for (const patch of setup) await applyStep(destDir, patch);
 }
 
 /** Aplica un paso de la guía y devuelve los ficheros que cambia. */

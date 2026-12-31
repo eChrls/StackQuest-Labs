@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 
@@ -37,6 +37,15 @@ export async function loadCatalog(repoRoot) {
   };
 }
 
+/** Parches de otro ejercicio del mismo lab que se dan por hechos al empezar. */
+async function solved(repoRoot, lab, id, variant) {
+  const entry = lab.exercises.find((e) => e.id === id);
+  if (!entry?.path) throw new Error(`${lab.id}/${id} no tiene versión web y no puede ser punto de partida`);
+  const dir = inside(repoRoot, lab.dir, entry.path, variant, 'steps');
+  const names = (await readdir(dir)).filter((n) => n.endsWith('.patch')).sort();
+  return Promise.all(names.map((n) => text(path.join(dir, n))));
+}
+
 export async function loadExercise(repoRoot, key) {
   const { labs } = await yaml(path.join(repoRoot, 'launcher/catalog.yaml'));
   const lab = labs.find((l) => key.startsWith(`${l.id}/`));
@@ -60,6 +69,7 @@ export async function loadExercise(repoRoot, key) {
       report: v.report,
       env: v.env ?? {},
       services: v.services ?? [],
+      setup: v.after ? await solved(repoRoot, lab, v.after, id) : [],
       hints: await yaml(path.join(dir, id, 'es/hints.yaml')),
       ...guide,
       steps: await Promise.all(guide.steps.map(async (s, i) => ({

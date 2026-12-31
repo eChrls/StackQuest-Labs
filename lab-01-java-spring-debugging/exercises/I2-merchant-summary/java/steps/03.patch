@@ -1,0 +1,52 @@
+--- /dev/null
++++ b/src/test/java/com/lab1/MerchantSummaryServiceTest.java
+@@ -0,0 +1,49 @@
++package com.lab1;
++
++import com.lab1.domain.Merchant;
++import com.lab1.domain.Payment;
++import com.lab1.domain.PaymentStatus;
++import com.lab1.dto.MerchantSummaryResponse;
++import com.lab1.exception.ResourceNotFoundException;
++import com.lab1.repository.MerchantRepository;
++import com.lab1.repository.PaymentRepository;
++import com.lab1.service.MerchantSummaryService;
++import org.junit.jupiter.api.Test;
++
++import java.math.BigDecimal;
++import java.time.Instant;
++import java.util.List;
++import java.util.UUID;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++import static org.mockito.Mockito.mock;
++import static org.mockito.Mockito.when;
++
++/** Prueba las reglas del resumen sin base de datos: tarda milisegundos. */
++class MerchantSummaryServiceTest {
++    private final PaymentRepository payments = mock(PaymentRepository.class);
++    private final MerchantRepository merchants = mock(MerchantRepository.class);
++    private final MerchantSummaryService service = new MerchantSummaryService(payments, merchants);
++
++    @Test void onlyCapturedAndFailedPaymentsCount() {
++        Merchant merchant = new Merchant("M", "Merchant");
++        when(merchants.existsById("M")).thenReturn(true);
++        when(payments.findByMerchant_IdOrderByCreatedAtDesc("M")).thenReturn(List.of(
++                payment(merchant, "0.10", PaymentStatus.CAPTURED),
++                payment(merchant, "0.20", PaymentStatus.CAPTURED),
++                payment(merchant, "5.00", PaymentStatus.FAILED),
++                payment(merchant, "7.00", PaymentStatus.PENDING)));
++
++        assertEquals(new MerchantSummaryResponse("M", 2, new BigDecimal("0.30"), 1), service.summarize("M"));
++    }
++
++    @Test void unknownMerchantIsReported() {
++        when(merchants.existsById("NOPE")).thenReturn(false);
++        assertThrows(ResourceNotFoundException.class, () -> service.summarize("NOPE"));
++    }
++
++    private static Payment payment(Merchant merchant, String amount, PaymentStatus status) {
++        return new Payment(UUID.randomUUID(), merchant, new BigDecimal(amount), status, "REF", Instant.now());
++    }
++}

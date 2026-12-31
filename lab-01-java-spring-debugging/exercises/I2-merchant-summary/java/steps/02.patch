@@ -1,0 +1,32 @@
+--- a/src/main/java/com/lab1/service/MerchantSummaryService.java
++++ b/src/main/java/com/lab1/service/MerchantSummaryService.java
+@@ -2,6 +2,8 @@
+ 
+ import com.lab1.domain.Payment;
+ import com.lab1.dto.MerchantSummaryResponse;
++import com.lab1.exception.ResourceNotFoundException;
++import com.lab1.repository.MerchantRepository;
+ import com.lab1.repository.PaymentRepository;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+@@ -11,13 +13,19 @@
+ @Service
+ public class MerchantSummaryService {
+     private final PaymentRepository paymentRepository;
++    private final MerchantRepository merchantRepository;
+ 
+-    public MerchantSummaryService(PaymentRepository paymentRepository) {
++    public MerchantSummaryService(PaymentRepository paymentRepository, MerchantRepository merchantRepository) {
+         this.paymentRepository = paymentRepository;
++        this.merchantRepository = merchantRepository;
+     }
+ 
+     @Transactional(readOnly = true)
+     public MerchantSummaryResponse summarize(String merchantId) {
++        // Un comercio sin pagos responde con ceros; uno que no existe, con un 404.
++        if (!merchantRepository.existsById(merchantId)) {
++            throw new ResourceNotFoundException("Merchant not found: " + merchantId);
++        }
+         long capturedCount = 0;
+         long failedCount = 0;
+         BigDecimal capturedTotal = BigDecimal.ZERO;

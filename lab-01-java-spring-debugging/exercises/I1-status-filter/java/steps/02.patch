@@ -1,0 +1,15 @@
+--- a/src/main/java/com/lab1/controller/PaymentController.java
++++ b/src/main/java/com/lab1/controller/PaymentController.java
+@@ -38,9 +38,9 @@
+     }
+ 
+     @GetMapping("/merchants/{merchantId}/payments")
+-    public List<PaymentResponse> getPaymentsByMerchant(@PathVariable String merchantId, @RequestParam(required = false) String status) {
+-        PaymentStatus paymentStatus = status == null ? null : PaymentStatus.valueOf(status);
+-        return paymentService.getPaymentsByMerchant(merchantId, paymentStatus).stream().map(paymentMapper::toResponse).toList();
++    public List<PaymentResponse> getPaymentsByMerchant(@PathVariable String merchantId, @RequestParam(required = false) PaymentStatus status) {
++        // Spring convierte el texto en PaymentStatus y responde 400 si no existe.
++        return paymentService.getPaymentsByMerchant(merchantId, status).stream().map(paymentMapper::toResponse).toList();
+     }
+ 
+     @GetMapping("/merchants/{merchantId}/captured-total")

@@ -1,7 +1,7 @@
 FROM codercom/code-server:4.151.0
 USER root
 RUN apt-get update && apt-get upgrade -y \
-    && apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven \
+    && apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven postgresql-client \
     && rm -rf /var/lib/apt/lists/*
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
       --install-extension redhat.java --install-extension vscjava.vscode-java-debug \

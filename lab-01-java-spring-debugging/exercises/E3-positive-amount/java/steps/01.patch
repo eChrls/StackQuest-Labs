@@ -1,0 +1,20 @@
+--- a/src/main/java/com/lab1/dto/PaymentCreateRequest.java
++++ b/src/main/java/com/lab1/dto/PaymentCreateRequest.java
+@@ -2,6 +2,7 @@
+ 
+ import com.lab1.domain.PaymentStatus;
+ import jakarta.validation.constraints.NotNull;
++import jakarta.validation.constraints.Positive;
+ 
+ import java.math.BigDecimal;
+ 
+@@ -9,7 +10,9 @@
+     @NotNull
+     private String merchantId;
+ 
++    // @Positive acepta null, por eso se mantiene @NotNull. El cero también se rechaza.
+     @NotNull
++    @Positive
+     private BigDecimal amount;
+ 
+     @NotNull

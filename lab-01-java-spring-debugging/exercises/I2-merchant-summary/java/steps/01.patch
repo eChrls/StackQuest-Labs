@@ -1,0 +1,90 @@
+--- a/src/main/java/com/lab1/controller/PaymentController.java
++++ b/src/main/java/com/lab1/controller/PaymentController.java
+@@ -3,9 +3,11 @@
+ import com.lab1.domain.Payment;
+ import com.lab1.domain.PaymentStatus;
+ import com.lab1.dto.CapturedTotalResponse;
++import com.lab1.dto.MerchantSummaryResponse;
+ import com.lab1.dto.PaymentCreateRequest;
+ import com.lab1.dto.PaymentResponse;
+ import com.lab1.mapper.PaymentMapper;
++import com.lab1.service.MerchantSummaryService;
+ import com.lab1.service.PaymentService;
+ import jakarta.validation.Valid;
+ import org.springframework.http.ResponseEntity;
+@@ -20,10 +22,12 @@
+ public class PaymentController {
+     private final PaymentService paymentService;
+     private final PaymentMapper paymentMapper;
++    private final MerchantSummaryService merchantSummaryService;
+ 
+-    public PaymentController(PaymentService paymentService, PaymentMapper paymentMapper) {
++    public PaymentController(PaymentService paymentService, PaymentMapper paymentMapper, MerchantSummaryService merchantSummaryService) {
+         this.paymentService = paymentService;
+         this.paymentMapper = paymentMapper;
++        this.merchantSummaryService = merchantSummaryService;
+     }
+ 
+     @PostMapping("/payments")
+@@ -43,6 +47,11 @@
+         return paymentService.getPaymentsByMerchant(merchantId, paymentStatus).stream().map(paymentMapper::toResponse).toList();
+     }
+ 
++    @GetMapping("/merchants/{merchantId}/summary")
++    public MerchantSummaryResponse getSummary(@PathVariable String merchantId) {
++        return merchantSummaryService.summarize(merchantId);
++    }
++
+     @GetMapping("/merchants/{merchantId}/captured-total")
+     public CapturedTotalResponse getCapturedTotal(@PathVariable String merchantId) {
+         return new CapturedTotalResponse(merchantId, paymentService.calculateCapturedTotal(merchantId));
+--- /dev/null
++++ b/src/main/java/com/lab1/dto/MerchantSummaryResponse.java
+@@ -0,0 +1,7 @@
++package com.lab1.dto;
++
++import java.math.BigDecimal;
++
++/** Contrato público del resumen: no depende de cómo se guarden los pagos. */
++public record MerchantSummaryResponse(String merchantId, long capturedCount, BigDecimal capturedTotal, long failedCount) {
++}
+--- /dev/null
++++ b/src/main/java/com/lab1/service/MerchantSummaryService.java
+@@ -0,0 +1,37 @@
++package com.lab1.service;
++
++import com.lab1.domain.Payment;
++import com.lab1.dto.MerchantSummaryResponse;
++import com.lab1.repository.PaymentRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.math.BigDecimal;
++
++@Service
++public class MerchantSummaryService {
++    private final PaymentRepository paymentRepository;
++
++    public MerchantSummaryService(PaymentRepository paymentRepository) {
++        this.paymentRepository = paymentRepository;
++    }
++
++    @Transactional(readOnly = true)
++    public MerchantSummaryResponse summarize(String merchantId) {
++        long capturedCount = 0;
++        long failedCount = 0;
++        BigDecimal capturedTotal = BigDecimal.ZERO;
++        // Una sola lectura de los pagos sirve para las tres cifras.
++        for (Payment payment : paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId)) {
++            switch (payment.getStatus()) {
++                case CAPTURED -> {
++                    capturedCount++;
++                    capturedTotal = capturedTotal.add(payment.getAmount());
++                }
++                case FAILED -> failedCount++;
++                default -> { } // Pendientes y devueltos no forman parte del resumen.
++            }
++        }
++        return new MerchantSummaryResponse(merchantId, capturedCount, capturedTotal, failedCount);
++    }
++}

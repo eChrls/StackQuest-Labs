@@ -1,0 +1,122 @@
+--- a/src/main/java/com/lab1/repository/PaymentRepository.java
++++ b/src/main/java/com/lab1/repository/PaymentRepository.java
+@@ -14,6 +14,24 @@
+     List<Payment> findByMerchant_IdOrderByCreatedAtDesc(String merchantId);
+     List<Payment> findByMerchant_IdAndStatusOrderByCreatedAtDesc(String merchantId, PaymentStatus status);
+ 
++    /** Totales de un comercio: Spring Data los rellena a partir de los alias de la consulta. */
++    interface MerchantTotals {
++        long getCapturedCount();
++        BigDecimal getCapturedTotal();
++        long getFailedCount();
++    }
++
++    // count ignora los nulos, así que cada "case" cuenta solo su estado.
++    // sum sin filas da nulo: coalesce lo convierte en cero.
++    @Query("""
++            select count(case when p.status = com.lab1.domain.PaymentStatus.CAPTURED then 1 end) as capturedCount,
++                   coalesce(sum(case when p.status = com.lab1.domain.PaymentStatus.CAPTURED then p.amount end), 0) as capturedTotal,
++                   count(case when p.status = com.lab1.domain.PaymentStatus.FAILED then 1 end) as failedCount
++            from Payment p
++            where p.merchant.id = :merchantId
++            """)
++    MerchantTotals totalsByMerchantId(@Param("merchantId") String merchantId);
++
+     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.merchant.id = :merchantId and p.status = :status")
+     BigDecimal sumByMerchantIdAndStatus(@Param("merchantId") String merchantId, @Param("status") PaymentStatus status);
+ }
+--- a/src/main/java/com/lab1/service/MerchantSummaryService.java
++++ b/src/main/java/com/lab1/service/MerchantSummaryService.java
+@@ -1,14 +1,12 @@
+ package com.lab1.service;
+ 
+-import com.lab1.domain.Payment;
+ import com.lab1.dto.MerchantSummaryResponse;
+ import com.lab1.exception.ResourceNotFoundException;
+ import com.lab1.repository.MerchantRepository;
+ import com.lab1.repository.PaymentRepository;
++import com.lab1.repository.PaymentRepository.MerchantTotals;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+-
+-import java.math.BigDecimal;
+ 
+ @Service
+ public class MerchantSummaryService {
+@@ -26,20 +24,8 @@
+         if (!merchantRepository.existsById(merchantId)) {
+             throw new ResourceNotFoundException("Merchant not found: " + merchantId);
+         }
+-        long capturedCount = 0;
+-        long failedCount = 0;
+-        BigDecimal capturedTotal = BigDecimal.ZERO;
+-        // Una sola lectura de los pagos sirve para las tres cifras.
+-        for (Payment payment : paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId)) {
+-            switch (payment.getStatus()) {
+-                case CAPTURED -> {
+-                    capturedCount++;
+-                    capturedTotal = capturedTotal.add(payment.getAmount());
+-                }
+-                case FAILED -> failedCount++;
+-                default -> { } // Pendientes y devueltos no forman parte del resumen.
+-            }
+-        }
+-        return new MerchantSummaryResponse(merchantId, capturedCount, capturedTotal, failedCount);
++        // PostgreSQL suma y cuenta: llega una fila, tenga el comercio diez pagos o un millón.
++        MerchantTotals totals = paymentRepository.totalsByMerchantId(merchantId);
++        return new MerchantSummaryResponse(merchantId, totals.getCapturedCount(), totals.getCapturedTotal(), totals.getFailedCount());
+     }
+ }
+--- a/src/test/java/com/lab1/MerchantSummaryServiceTest.java
++++ b/src/test/java/com/lab1/MerchantSummaryServiceTest.java
+@@ -1,19 +1,14 @@
+ package com.lab1;
+ 
+-import com.lab1.domain.Merchant;
+-import com.lab1.domain.Payment;
+-import com.lab1.domain.PaymentStatus;
+ import com.lab1.dto.MerchantSummaryResponse;
+ import com.lab1.exception.ResourceNotFoundException;
+ import com.lab1.repository.MerchantRepository;
+ import com.lab1.repository.PaymentRepository;
++import com.lab1.repository.PaymentRepository.MerchantTotals;
+ import com.lab1.service.MerchantSummaryService;
+ import org.junit.jupiter.api.Test;
+ 
+ import java.math.BigDecimal;
+-import java.time.Instant;
+-import java.util.List;
+-import java.util.UUID;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertThrows;
+@@ -26,14 +21,13 @@
+     private final MerchantRepository merchants = mock(MerchantRepository.class);
+     private final MerchantSummaryService service = new MerchantSummaryService(payments, merchants);
+ 
+-    @Test void onlyCapturedAndFailedPaymentsCount() {
+-        Merchant merchant = new Merchant("M", "Merchant");
++    @Test void returnsTheTotalsCalculatedByTheDatabase() {
++        MerchantTotals totals = mock(MerchantTotals.class);
++        when(totals.getCapturedCount()).thenReturn(2L);
++        when(totals.getCapturedTotal()).thenReturn(new BigDecimal("0.30"));
++        when(totals.getFailedCount()).thenReturn(1L);
+         when(merchants.existsById("M")).thenReturn(true);
+-        when(payments.findByMerchant_IdOrderByCreatedAtDesc("M")).thenReturn(List.of(
+-                payment(merchant, "0.10", PaymentStatus.CAPTURED),
+-                payment(merchant, "0.20", PaymentStatus.CAPTURED),
+-                payment(merchant, "5.00", PaymentStatus.FAILED),
+-                payment(merchant, "7.00", PaymentStatus.PENDING)));
++        when(payments.totalsByMerchantId("M")).thenReturn(totals);
+ 
+         assertEquals(new MerchantSummaryResponse("M", 2, new BigDecimal("0.30"), 1), service.summarize("M"));
+     }
+@@ -42,8 +36,4 @@
+         when(merchants.existsById("NOPE")).thenReturn(false);
+         assertThrows(ResourceNotFoundException.class, () -> service.summarize("NOPE"));
+     }
+-
+-    private static Payment payment(Merchant merchant, String amount, PaymentStatus status) {
+-        return new Payment(UUID.randomUUID(), merchant, new BigDecimal(amount), status, "REF", Instant.now());
+-    }
+ }

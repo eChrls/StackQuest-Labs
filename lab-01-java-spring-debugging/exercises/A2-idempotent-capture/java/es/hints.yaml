@@ -1,0 +1,22 @@
+- file: src/main/java/com/lab1/service/PaymentService.java
+  anchor: public class PaymentService {
+  text: >-
+    ¿Cómo sabrás mañana, tras un reinicio, que este aviso ya se aplicó? Ese hecho debe quedar guardado
+    en PostgreSQL, con el `eventId` como clave única.
+- file: src/main/java/com/lab1/service/PaymentService.java
+  anchor: public Payment createPayment(
+  text: >-
+    Crea una tabla de avisos con una migración `V3__…sql` y un servicio con un único método
+    `@Transactional`: busca el aviso, comprueba el estado del pago, guarda el aviso y cambia el pago.
+    Así todo se confirma junto.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: extends JpaRepository<Payment, UUID>
+  text: >-
+    Dos avisos simultáneos pueden comprobar a la vez que no hay nada guardado y seguir los dos.
+    Necesitas que el segundo espere al primero **antes** de comprobar nada.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: extends JpaRepository<Payment, UUID>
+  text: >-
+    Añade una consulta del pago con `@Lock(LockModeType.PESSIMISTIC_WRITE)`. Bloquea su fila hasta el
+    final de la transacción. Si es lo primero que hace el servicio, el segundo aviso ya verá el
+    resultado del primero.

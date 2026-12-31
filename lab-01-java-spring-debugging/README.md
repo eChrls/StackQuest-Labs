@@ -120,14 +120,14 @@ Available endpoints:
 - GET /api/merchants/{merchantId}/payments
 - GET /api/merchants/{merchantId}/captured-total
 
-I2, A1 and A2 are specifications for the candidate; their implementations are not in the baseline.
+I2, A1 and A2 are specifications for the candidate: the baseline contains their tests, not their implementations.
 
 ## Expected initial state
 
-The baseline contains exactly 16 tests:
+The baseline contains exactly 31 tests:
 
-- 12 PASS;
-- 4 NON-GREEN, one independent reproduction for each base ticket;
+- 13 PASS;
+- 18 NON-GREEN: the reproductions of the base tickets and the contracts of I2, A1 and A2;
 - no accidental infrastructure failure.
 
 | Ticket | Evidence | Initial result |
@@ -135,7 +135,10 @@ The baseline contains exactly 16 tests:
 | E1 | PaymentBugBigDecimalTest | assertion failure |
 | E2 | PaymentControllerSmokeTest | nullable mapping error |
 | E3 | PaymentBugNegativeAmountTest | assertion failure |
-| I1 | PaymentBugStatusFilterTest | Service-flow assertion failure |
+| I1 | PaymentBugStatusFilterTest | Service-flow assertion failure and two HTTP failures |
+| I2 | MerchantSummaryTest | the endpoint does not exist |
+| A1 | MerchantSummaryPerformanceTest | the endpoint does not exist; after I2, it loads every Payment |
+| A2 | CaptureCallbackTest | the endpoint does not exist |
 
 PaymentBugPendingNullProviderTest documents that null is valid in the domain. It is not the E2 reproduction. Repository-only tests are not sufficient evidence for I1.
 
@@ -277,7 +280,7 @@ Acceptance criteria:
 - the focused Service-flow test passes;
 - an HTTP integration test or equivalent evidence covers the query parameter;
 - no-filter listing still works;
-- unknown-status behaviour is tested or explicitly documented.
+- an unknown status is rejected with HTTP 400.
 
 Hint 1: Compare the status received by the Controller with the repository method ultimately called.
 
@@ -513,10 +516,10 @@ If Compose, PostgreSQL or Maven fails, inspect container health, Flyway output, 
 
 | Ticket | Baseline evidence | Temporary validation | Accepted result |
 | --- | --- | --- | --- |
-| E1 | PaymentBugBigDecimalTest | 16/16 after fix | exact 150.00 |
-| E2 | HTTP listing test | 16/16 after fix | successful nullable response |
-| E3 | zero/negative MockMvc test | 16/16 after fix | HTTP 400, no persistence |
-| I1 | Service-flow test | 16/16 after fix | requested status only |
+| E1 | PaymentBugBigDecimalTest | focused test green, no other test broken | exact 150.00 |
+| E2 | HTTP listing test | focused test green, no other test broken | successful nullable response |
+| E3 | zero/negative MockMvc test | focused test green, no other test broken | HTTP 400, no persistence |
+| I1 | Service-flow test | focused test green, no other test broken | requested status only |
 | I2 | feature specification | 18/18 | DTO plus unit/integration |
 | A1 | feature specification | 20/20 with plan evidence | aggregation and exact result |
 | A2 | feature specification | 20/20 with concurrent evidence | one business effect |
@@ -529,6 +532,6 @@ A new agent can immediately identify the baseline, all seven tickets, their diff
 
 ## Final baseline contract
 
-The committed challenge state contains no I2, A1 or A2 implementation. It retains four production defects and four independent evidence tests. Temporary solutions, migrations, generated target files, logs and solution patches do not belong in the baseline.
+The committed challenge state contains no I2, A1 or A2 implementation. It retains four production defects and the tests that describe every ticket. Temporary solutions, migrations, generated target files, logs and solution patches do not belong in the baseline.
 
 This README is the Lab-specific continuity source. Global documentation and the master roadmap are maintained by their dedicated documentation work.

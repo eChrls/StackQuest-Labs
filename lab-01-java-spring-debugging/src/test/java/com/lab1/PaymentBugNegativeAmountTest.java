@@ -25,4 +25,10 @@ class PaymentBugNegativeAmountTest {
                     .andExpect(status().isBadRequest());
         }
     }
+
+    @Test void shouldAcceptTheSmallestPositiveAmount() throws Exception {
+        mockMvc.perform(post("/api/payments").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"merchantId\":\"M2\",\"amount\":0.01,\"status\":\"CAPTURED\",\"providerReference\":\"VALID-REF\"}"))
+                .andExpect(status().isCreated());
+    }
 }

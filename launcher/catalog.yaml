@@ -6,12 +6,12 @@ labs:
     title: "Java y Spring: depuración"
     exercises:
       - { id: E1, level: easy, title: El total cobrado no cuadra, path: exercises/E1-captured-total }
-      - { id: E2, level: easy, title: Una referencia nula rompe la respuesta }
-      - { id: E3, level: easy, title: El importe debe ser positivo }
-      - { id: I1, level: intermediate, title: El filtro por estado se ignora }
-      - { id: I2, level: intermediate, title: Resumen del comercio }
-      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL }
-      - { id: A2, level: advanced, title: Cobros concurrentes idempotentes }
+      - { id: E2, level: easy, title: Una referencia nula rompe la respuesta, path: exercises/E2-null-reference }
+      - { id: E3, level: easy, title: El importe debe ser positivo, path: exercises/E3-positive-amount }
+      - { id: I1, level: intermediate, title: El filtro por estado se ignora, path: exercises/I1-status-filter }
+      - { id: I2, level: intermediate, title: Resumen del comercio, path: exercises/I2-merchant-summary }
+      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL, path: exercises/A1-reporting-performance }
+      - { id: A2, level: advanced, title: Cobros concurrentes idempotentes, path: exercises/A2-idempotent-capture }
   - id: lab-02
     dir: lab-02-java-legacy-refactoring
     title: "Java legacy: refactorización"

@@ -12,7 +12,8 @@ import { applyStep, stage } from '../src/staging.js';
 
 const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
 const { hasAnchor } = createRequire(import.meta.url)(path.join(repoRoot, 'workbench/common/extension/anchor.js'));
-const docker = createDocker({ repoRoot });
+// Red propia: con la de las sesiones, dos bases de datos con el mismo nombre se mezclarían.
+const docker = createDocker({ repoRoot, network: `stackquest-verify-${randomBytes(4).toString('hex')}` });
 const LIMIT = 300_000;
 
 async function verify(key, variant) {
@@ -48,7 +49,7 @@ async function verify(key, variant) {
     const suiteBefore = await run(variant.suite);
     await docker.writeFiles(id, done, [...touched]);
     const after = await run(variant.test);
-    if (after.code !== 0 || !after.total || after.failed) problems.push(`con la guía aplicada fallan ${after.failed} de ${after.total}\n${after.output.slice(-1500)}`);
+    if (after.code !== 0 || !after.total || after.failed) problems.push(`con la guía aplicada fallan ${after.failed} de ${after.total}: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
     const suiteAfter = await run(variant.suite);
     const fresh = [...suiteAfter.broken].filter((n) => !suiteBefore.broken.has(n));
     if (fresh.length) problems.push(`la guía rompe: ${fresh.join(', ')}`);
@@ -72,4 +73,5 @@ if (!keys.length) { console.log('No hay ejercicios que comprobar'); process.exit
 await docker.ensureNetwork();
 let ok = true;
 for (const key of keys) for (const variant of (await loadExercise(repoRoot, key)).variants) ok = await verify(key, variant) && ok;
+await docker.removeNetwork().catch((e) => console.log(e.message));
 process.exit(ok ? 0 : 1);

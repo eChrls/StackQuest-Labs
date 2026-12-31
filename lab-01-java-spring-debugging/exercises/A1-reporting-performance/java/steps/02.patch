@@ -1,0 +1,6 @@
+--- /dev/null
++++ b/src/main/resources/db/migration/V3__payments_merchant_index.sql
+@@ -0,0 +1,3 @@
++-- El plan con 300.000 pagos recorría toda la tabla para leer los de un comercio.
++-- merchant_id va primero porque es el filtro; status y amount evitan volver a la tabla.
++CREATE INDEX idx_payments_merchant_summary ON payments (merchant_id) INCLUDE (status, amount);

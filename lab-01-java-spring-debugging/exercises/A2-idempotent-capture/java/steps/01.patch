@@ -1,0 +1,211 @@
+--- a/src/main/java/com/lab1/config/RestExceptionHandler.java
++++ b/src/main/java/com/lab1/config/RestExceptionHandler.java
+@@ -1,5 +1,6 @@
+ package com.lab1.config;
+ 
++import com.lab1.exception.ConflictException;
+ import com.lab1.exception.ResourceNotFoundException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
+@@ -20,6 +21,11 @@
+         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+     }
+ 
++    @ExceptionHandler(ConflictException.class)
++    public ResponseEntity<Map<String, String>> handleConflict(ConflictException ex) {
++        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
++    }
++
+     @ExceptionHandler(MethodArgumentNotValidException.class)
+     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+         Map<String, String> errors = new HashMap<>();
+--- a/src/main/java/com/lab1/controller/PaymentController.java
++++ b/src/main/java/com/lab1/controller/PaymentController.java
+@@ -2,10 +2,12 @@
+ 
+ import com.lab1.domain.Payment;
+ import com.lab1.domain.PaymentStatus;
++import com.lab1.dto.CaptureCallbackRequest;
+ import com.lab1.dto.CapturedTotalResponse;
+ import com.lab1.dto.PaymentCreateRequest;
+ import com.lab1.dto.PaymentResponse;
+ import com.lab1.mapper.PaymentMapper;
++import com.lab1.service.CaptureService;
+ import com.lab1.service.PaymentService;
+ import jakarta.validation.Valid;
+ import org.springframework.http.ResponseEntity;
+@@ -20,16 +22,23 @@
+ public class PaymentController {
+     private final PaymentService paymentService;
+     private final PaymentMapper paymentMapper;
++    private final CaptureService captureService;
+ 
+-    public PaymentController(PaymentService paymentService, PaymentMapper paymentMapper) {
++    public PaymentController(PaymentService paymentService, PaymentMapper paymentMapper, CaptureService captureService) {
+         this.paymentService = paymentService;
+         this.paymentMapper = paymentMapper;
++        this.captureService = captureService;
+     }
+ 
+     @PostMapping("/payments")
+     public ResponseEntity<PaymentResponse> createPayment(@Valid @RequestBody PaymentCreateRequest request) {
+         Payment payment = paymentService.createPayment(request.getMerchantId(), request.getAmount(), request.getStatus(), request.getProviderReference());
+         return ResponseEntity.created(URI.create("/api/payments/" + payment.getId())).body(paymentMapper.toResponse(payment));
++    }
++
++    @PostMapping("/payments/{paymentId}/capture-callback")
++    public PaymentResponse captureCallback(@PathVariable UUID paymentId, @Valid @RequestBody CaptureCallbackRequest request) {
++        return paymentMapper.toResponse(captureService.capture(paymentId, request.eventId(), request.providerReference()));
+     }
+ 
+     @GetMapping("/payments/{paymentId}")
+--- /dev/null
++++ b/src/main/java/com/lab1/domain/CaptureEvent.java
+@@ -0,0 +1,41 @@
++package com.lab1.domain;
++
++import jakarta.persistence.Column;
++import jakarta.persistence.Entity;
++import jakarta.persistence.Id;
++import jakarta.persistence.Table;
++
++import java.time.Instant;
++import java.util.UUID;
++
++/** Aviso de cobro ya aplicado. Su existencia es lo que hace inofensiva una repetición. */
++@Entity
++@Table(name = "payment_capture_events")
++public class CaptureEvent {
++    @Id
++    @Column(name = "event_id")
++    private String eventId;
++
++    @Column(name = "payment_id", nullable = false)
++    private UUID paymentId;
++
++    @Column(name = "provider_reference", nullable = false)
++    private String providerReference;
++
++    @Column(name = "received_at", nullable = false)
++    private Instant receivedAt;
++
++    protected CaptureEvent() {}
++
++    public CaptureEvent(String eventId, UUID paymentId, String providerReference, Instant receivedAt) {
++        this.eventId = eventId;
++        this.paymentId = paymentId;
++        this.providerReference = providerReference;
++        this.receivedAt = receivedAt;
++    }
++
++    /** Una repetición legítima trae exactamente los mismos datos. */
++    public boolean isSameCapture(UUID paymentId, String providerReference) {
++        return this.paymentId.equals(paymentId) && this.providerReference.equals(providerReference);
++    }
++}
+--- a/src/main/java/com/lab1/domain/Payment.java
++++ b/src/main/java/com/lab1/domain/Payment.java
+@@ -40,6 +40,12 @@
+         this.createdAt = createdAt;
+     }
+ 
++    /** Hibernate guarda el cambio al confirmar la transacción. */
++    public void capture(String providerReference) {
++        this.status = PaymentStatus.CAPTURED;
++        this.providerReference = providerReference;
++    }
++
+     public UUID getId() { return id; }
+     public Merchant getMerchant() { return merchant; }
+     public BigDecimal getAmount() { return amount; }
+--- /dev/null
++++ b/src/main/java/com/lab1/dto/CaptureCallbackRequest.java
+@@ -0,0 +1,9 @@
++package com.lab1.dto;
++
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.Size;
++
++public record CaptureCallbackRequest(
++        @NotBlank @Size(max = 100) String eventId,
++        @NotBlank @Size(max = 255) String providerReference) {
++}
+--- /dev/null
++++ b/src/main/java/com/lab1/exception/ConflictException.java
+@@ -0,0 +1,5 @@
++package com.lab1.exception;
++
++public class ConflictException extends RuntimeException {
++    public ConflictException(String message) { super(message); }
++}
+--- /dev/null
++++ b/src/main/java/com/lab1/repository/CaptureEventRepository.java
+@@ -0,0 +1,7 @@
++package com.lab1.repository;
++
++import com.lab1.domain.CaptureEvent;
++import org.springframework.data.jpa.repository.JpaRepository;
++
++public interface CaptureEventRepository extends JpaRepository<CaptureEvent, String> {
++}
+--- /dev/null
++++ b/src/main/java/com/lab1/service/CaptureService.java
+@@ -0,0 +1,48 @@
++package com.lab1.service;
++
++import com.lab1.domain.CaptureEvent;
++import com.lab1.domain.Payment;
++import com.lab1.domain.PaymentStatus;
++import com.lab1.exception.ConflictException;
++import com.lab1.exception.ResourceNotFoundException;
++import com.lab1.repository.CaptureEventRepository;
++import com.lab1.repository.PaymentRepository;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++
++import java.time.Instant;
++import java.util.Optional;
++import java.util.UUID;
++
++@Service
++public class CaptureService {
++    private final PaymentRepository paymentRepository;
++    private final CaptureEventRepository eventRepository;
++
++    public CaptureService(PaymentRepository paymentRepository, CaptureEventRepository eventRepository) {
++        this.paymentRepository = paymentRepository;
++        this.eventRepository = eventRepository;
++    }
++
++    /** El aviso y el cambio del pago van en la misma transacción: se guardan los dos o ninguno. */
++    @Transactional
++    public Payment capture(UUID paymentId, String eventId, String providerReference) {
++        Payment payment = paymentRepository.findById(paymentId)
++                .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
++
++        // Primero la repetición: en ese caso el pago ya está cobrado y no es un error.
++        Optional<CaptureEvent> previous = eventRepository.findById(eventId);
++        if (previous.isPresent()) {
++            if (!previous.get().isSameCapture(paymentId, providerReference)) {
++                throw new ConflictException("Event already used with different data: " + eventId);
++            }
++            return payment;
++        }
++        if (payment.getStatus() != PaymentStatus.PENDING) {
++            throw new ConflictException("Payment is not pending: " + paymentId);
++        }
++        eventRepository.save(new CaptureEvent(eventId, paymentId, providerReference, Instant.now()));
++        payment.capture(providerReference);
++        return payment;
++    }
++}
+--- /dev/null
++++ b/src/main/resources/db/migration/V3__capture_events.sql
+@@ -0,0 +1,7 @@
++-- La clave primaria es la garantía final: un aviso no se puede guardar dos veces.
++CREATE TABLE payment_capture_events (
++    event_id VARCHAR(100) PRIMARY KEY,
++    payment_id UUID NOT NULL REFERENCES payments(id),
++    provider_reference VARCHAR(255) NOT NULL,
++    received_at TIMESTAMPTZ NOT NULL
++);

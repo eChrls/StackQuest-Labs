@@ -1,0 +1,21 @@
+- file: src/main/java/com/lab1/service/MerchantSummaryService.java
+  anchor: 'for (Payment payment :'
+  text: >-
+    ¿Cuántas filas viajan desde PostgreSQL y cuántas necesita la respuesta? El cálculo está en el lado
+    equivocado.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: sumByMerchantIdAndStatus
+  text: >-
+    Esta consulta ya suma en la base de datos. Necesitas algo parecido que devuelva tres cifras a la
+    vez.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: sumByMerchantIdAndStatus
+  text: >-
+    Una sola consulta puede calcular varias cifras con condiciones: `count(case when … then 1 end)`
+    cuenta solo las filas que cumplen, porque `count` ignora los nulos.
+- file: src/main/java/com/lab1/repository/PaymentRepository.java
+  anchor: sumByMerchantIdAndStatus
+  text: >-
+    Para recibir tres columnas, declara una interfaz con `getCapturedCount()`, `getCapturedTotal()` y
+    `getFailedCount()`, y usa esos nombres como alias en la consulta. Protege la suma con `coalesce`:
+    sin filas da nulo.

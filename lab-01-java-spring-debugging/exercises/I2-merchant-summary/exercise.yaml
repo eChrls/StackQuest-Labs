@@ -1,0 +1,25 @@
+id: I2
+level: intermediate
+family: feature/rest-reporting
+minutes: 75
+variants:
+  java:
+    label: Java
+    image: java
+    source: lab-01-java-spring-debugging
+    open: src/main/java/com/lab1/controller/PaymentController.java
+    test: stackquest-mvn -Dtest=MerchantSummaryTest -Dspring.profiles.active=test
+    suite: stackquest-mvn -Dspring.profiles.active=test
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml
+    env: {DB_USERNAME: lab1, DB_PASSWORD: lab1_dev, PGHOST: postgres, PGUSER: lab1, PGPASSWORD: lab1_dev, PGDATABASE: lab1_test}
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        aliases: [postgres, postgres-test]
+        env: {POSTGRES_DB: lab1, POSTGRES_USER: lab1, POSTGRES_PASSWORD: lab1_dev}
+        ready: pg_isready -h 127.0.0.1 -U lab1 -d lab1
+        # Cada prueba parte de una base de datos vacía: los tests insertan siempre los mismos pagos.
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab1 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab1_test WITH (FORCE)'
+          -c 'CREATE DATABASE lab1_test'

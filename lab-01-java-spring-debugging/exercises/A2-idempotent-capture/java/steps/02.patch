@@ -1,0 +1,95 @@
+--- a/src/main/java/com/lab1/config/RestExceptionHandler.java
++++ b/src/main/java/com/lab1/config/RestExceptionHandler.java
+@@ -2,6 +2,7 @@
+ 
+ import com.lab1.exception.ConflictException;
+ import com.lab1.exception.ResourceNotFoundException;
++import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.validation.FieldError;
+@@ -26,6 +27,12 @@
+         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
+     }
+ 
++    /** El mismo aviso llegó a la vez para dos pagos: la clave primaria solo deja guardar uno. */
++    @ExceptionHandler(DataIntegrityViolationException.class)
++    public ResponseEntity<Map<String, String>> handleDuplicate(DataIntegrityViolationException ex) {
++        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "The request conflicts with existing data"));
++    }
++
+     @ExceptionHandler(MethodArgumentNotValidException.class)
+     public ResponseEntity<Map<String, String>> handleValidation(MethodArgumentNotValidException ex) {
+         Map<String, String> errors = new HashMap<>();
+--- a/src/main/java/com/lab1/domain/CaptureEvent.java
++++ b/src/main/java/com/lab1/domain/CaptureEvent.java
+@@ -4,6 +4,7 @@
+ import jakarta.persistence.Entity;
+ import jakarta.persistence.Id;
+ import jakarta.persistence.Table;
++import org.springframework.data.domain.Persistable;
+ 
+ import java.time.Instant;
+ import java.util.UUID;
+@@ -11,7 +12,7 @@
+ /** Aviso de cobro ya aplicado. Su existencia es lo que hace inofensiva una repetición. */
+ @Entity
+ @Table(name = "payment_capture_events")
+-public class CaptureEvent {
++public class CaptureEvent implements Persistable<String> {
+     @Id
+     @Column(name = "event_id")
+     private String eventId;
+@@ -34,6 +35,11 @@
+         this.receivedAt = receivedAt;
+     }
+ 
++    @Override public String getId() { return eventId; }
++
++    /** Un aviso guardado nunca se modifica: así save() siempre inserta y no puede sobrescribir otro. */
++    @Override public boolean isNew() { return true; }
++
+     /** Una repetición legítima trae exactamente los mismos datos. */
+     public boolean isSameCapture(UUID paymentId, String providerReference) {
+         return this.paymentId.equals(paymentId) && this.providerReference.equals(providerReference);
+--- a/src/main/java/com/lab1/repository/PaymentRepository.java
++++ b/src/main/java/com/lab1/repository/PaymentRepository.java
+@@ -2,18 +2,26 @@
+ 
+ import com.lab1.domain.Payment;
+ import com.lab1.domain.PaymentStatus;
++import jakarta.persistence.LockModeType;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Lock;
+ import org.springframework.data.jpa.repository.Query;
+ import org.springframework.data.repository.query.Param;
+ 
+ import java.math.BigDecimal;
+ import java.util.List;
++import java.util.Optional;
+ import java.util.UUID;
+ 
+ public interface PaymentRepository extends JpaRepository<Payment, UUID> {
+     List<Payment> findByMerchant_IdOrderByCreatedAtDesc(String merchantId);
+     List<Payment> findByMerchant_IdAndStatusOrderByCreatedAtDesc(String merchantId, PaymentStatus status);
+ 
++    /** SELECT … FOR UPDATE: otro aviso para el mismo pago espera aquí hasta que termine esta transacción. */
++    @Lock(LockModeType.PESSIMISTIC_WRITE)
++    @Query("select p from Payment p where p.id = :id")
++    Optional<Payment> findByIdForUpdate(@Param("id") UUID id);
++
+     @Query("select coalesce(sum(p.amount), 0) from Payment p where p.merchant.id = :merchantId and p.status = :status")
+     BigDecimal sumByMerchantIdAndStatus(@Param("merchantId") String merchantId, @Param("status") PaymentStatus status);
+ }
+--- a/src/main/java/com/lab1/service/CaptureService.java
++++ b/src/main/java/com/lab1/service/CaptureService.java
+@@ -27,7 +27,8 @@
+     /** El aviso y el cambio del pago van en la misma transacción: se guardan los dos o ninguno. */
+     @Transactional
+     public Payment capture(UUID paymentId, String eventId, String providerReference) {
+-        Payment payment = paymentRepository.findById(paymentId)
++        // El bloqueo va antes que cualquier comprobación. Si no, dos avisos podrían ver a la vez "no hay nada guardado".
++        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
+ 
+         // Primero la repetición: en ese caso el pago ya está cobrado y no es un error.

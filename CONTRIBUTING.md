@@ -26,6 +26,8 @@ An exercise becomes playable when it has the files below and a `path` in `launch
 | `<variant>/es/walkthrough.md` | The explained solution, with one `## Paso N: title` section per patch |
 | `<variant>/steps/NN.patch` | One small, commented change per step |
 
+If an exercise continues another one, add `after: I2` to its variant: the session starts with the steps of that guide already applied. See A1 in `lab-01-java-spring-debugging`.
+
 Check it with `docker compose run --rm launcher node bin/verify.js lab-10/E1`. The tests must fail at the start, pass after the steps, and no other test may break. CI runs the same check.
 
 ## New Labs and challenges

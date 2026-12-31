@@ -24,6 +24,13 @@ test('copia normalizando CRLF y sin tocar binarios', async () => {
   assert.deepEqual(await readFile(path.join(dest, 'logo.png')), binary);
 });
 
+test('parte de otro ejercicio ya resuelto', async () => {
+  const repo = await temp(); const dest = await temp();
+  await tree(repo, { 'lab/app/x.py': 'def f():\n    return 1\n\n' });
+  await stage(repo, { source: 'lab', exclude: [], setup: [PATCH] }, dest);
+  assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'def f():\n    return 2\n\n');
+});
+
 test('no copia referencias, README, ejercicios ni artefactos', async () => {
   const repo = await temp(); const dest = await temp();
   const hidden = ['reference/s.py', 'README.md', 'README.es.md', 'INTERVIEWER_GUIDE.md', 'exercises/E1/es/hints.yaml',

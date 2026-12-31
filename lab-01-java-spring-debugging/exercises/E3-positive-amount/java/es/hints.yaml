@@ -1,0 +1,15 @@
+- file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
+  anchor: private BigDecimal amount;
+  text: >-
+    El comercio y el estado ya se validan cuando faltan. ¿Dónde está escrita esa regla y qué comprueba
+    exactamente para el importe?
+- file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
+  anchor: private BigDecimal amount;
+  text: >-
+    La validación ya está activa: el controlador recibe la petición con `@Valid`. No hace falta escribir
+    ningún `if`, solo falta declarar una regla en este campo.
+- file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
+  anchor: private BigDecimal amount;
+  text: >-
+    `jakarta.validation.constraints` tiene una anotación para «mayor que cero» y otra para «cero o
+    mayor». Aquí el cero no es válido.
