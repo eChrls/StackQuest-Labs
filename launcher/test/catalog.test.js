@@ -7,12 +7,11 @@ import { loadCatalog, loadExercise } from '../src/catalog.js';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 
-test('keeps the 67 exercises of the ten Labs', async () => {
+test('keeps the 68 original exercises and unique keys', async () => {
   const { labs } = await loadCatalog(repo);
-  assert.deepEqual(labs.map((l) => l.exercises.length), [7, 6, 9, 4, 4, 8, 6, 6, 3, 14]);
+  assert.deepEqual(labs.slice(0, 10).map((l) => l.exercises.length), [7, 6, 9, 4, 5, 8, 6, 6, 3, 14]);
   const keys = labs.flatMap((l) => l.exercises.map((e) => e.key));
-  assert.equal(keys.length, 67);
-  assert.equal(new Set(keys).size, 67);
+  assert.equal(new Set(keys).size, keys.length);
   for (const e of labs.flatMap((l) => l.exercises)) {
     assert.match(e.level, /^(easy|intermediate|advanced|sql)$/);
     assert.ok(e.title);
