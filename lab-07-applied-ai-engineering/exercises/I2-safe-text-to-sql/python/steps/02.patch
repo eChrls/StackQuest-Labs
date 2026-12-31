@@ -1,0 +1,40 @@
+--- a/app/tools.py
++++ b/app/tools.py
+@@ -1,5 +1,21 @@
++import sqlite3
+ from collections.abc import Callable
+ from sqlite3 import Connection
++
++# "" is what SQLite reports when a table is read without naming a column, as in count(*).
++READABLE = {("candidates", "name"), ("candidates", "skills"), ("candidates", "")}
++FUNCTIONS = {"count", "like", "lower", "upper"}
++
++
++def _authorize(action, first, second, *_):
++    """Called by SQLite for every operation a statement needs."""
++    if action == sqlite3.SQLITE_SELECT:
++        return sqlite3.SQLITE_OK
++    if action == sqlite3.SQLITE_READ and (first, second) in READABLE:
++        return sqlite3.SQLITE_OK
++    if action == sqlite3.SQLITE_FUNCTION and second in FUNCTIONS:
++        return sqlite3.SQLITE_OK
++    return sqlite3.SQLITE_DENY
+ 
+ 
+ def generate_sql(request: str) -> str:
+--- a/app/tools.py
++++ b/app/tools.py
+@@ -31,6 +31,10 @@
+ def safe_query(connection: Connection, request: str, generate: Callable[[str], str] = generate_sql) -> list[dict]:
+     """Answer a natural language request with rows from the candidates table."""
+     sql = generate(request)
+-    if not sql.lstrip().upper().startswith("SELECT"):
+-        raise ValueError("Only SELECT statements are allowed")
+-    return [dict(row) for row in connection.execute(sql)]
++    connection.set_authorizer(_authorize)
++    try:
++        return [dict(row) for row in connection.execute(sql)]
++    except sqlite3.DatabaseError as error:
++        raise ValueError(f"Query refused: {error}") from error
++    finally:
++        connection.set_authorizer(None)

@@ -1,0 +1,14 @@
+- file: app/extractor.py
+  anchor: "raw = self.provider.complete(text)"
+  text: >-
+    Print what the provider returns and compare it with the Resume model. What can a model get
+    wrong?
+- file: app/extractor.py
+  anchor: "return Resume.model_validate(raw)"
+  text: >-
+    Validation is doing its job by rejecting. Which of those cases can be repaired without guessing?
+- file: app/extractor.py
+  anchor: "return Resume.model_validate(raw)"
+  text: >-
+    Normalise the three list fields before validating: None becomes empty, one string becomes a list
+    of one.

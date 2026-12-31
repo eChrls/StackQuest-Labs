@@ -1,0 +1,12 @@
+- file: app/retrieval.py
+  anchor: "def search"
+  text: >-
+    Print the score of every chunk for a question about something unrelated.
+- file: app/retrieval.py
+  anchor: "ranked=sorted"
+  text: >-
+    Being first in the ranking and supporting the answer are different things.
+- file: app/retrieval.py
+  anchor: "return ranked[:k]"
+  text: >-
+    Drop the chunks without overlap before taking the top k. answer() already handles an empty list.

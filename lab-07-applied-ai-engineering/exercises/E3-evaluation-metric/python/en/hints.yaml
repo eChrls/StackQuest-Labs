@@ -1,0 +1,12 @@
+- file: app/evaluator.py
+  anchor: "def score"
+  text: >-
+    Write both formulas on paper before reading the code.
+- file: app/evaluator.py
+  anchor: "recall = tp"
+  text: >-
+    Try two expected skills and one predicted skill by hand.
+- file: app/evaluator.py
+  anchor: "recall = tp"
+  text: >-
+    Which set belongs in the denominator of recall?

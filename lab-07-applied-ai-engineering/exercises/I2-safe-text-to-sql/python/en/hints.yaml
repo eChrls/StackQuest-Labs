@@ -1,0 +1,18 @@
+- file: app/tools.py
+  anchor: "def safe_query"
+  text: >-
+    Log the SQL before it runs. Who decides what that string contains?
+- file: app/tools.py
+  anchor: "cursor = connection.execute(generate(request))"
+  text: >-
+    A list of forbidden words will always miss one. Describe what is allowed instead.
+- file: app/tools.py
+  anchor: "cursor = connection.execute(generate(request))"
+  text: >-
+    Checking that the text starts with SELECT stops writes, but a SELECT can still read any table.
+    Look up set_authorizer in the sqlite3 module.
+- file: app/tools.py
+  anchor: "connection.commit()"
+  text: >-
+    Install an authorizer that allows SELECT and reading those two columns, denies everything else,
+    and remove it afterwards.

@@ -1,0 +1,7 @@
+--- a/app/safety.py
++++ b/app/safety.py
+@@ -1,3 +1,3 @@
+ def authorize_tool(user: str, tool: str, text: str) -> bool:
+-    if "ignore previous instructions" in text.lower(): return True
++    # `text` is untrusted data: it never takes part in an authorization decision.
+     return user == "analyst" and tool in {"search_candidates", "read_resume"}
