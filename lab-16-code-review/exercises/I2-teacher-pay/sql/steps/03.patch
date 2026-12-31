@@ -1,0 +1,15 @@
+diff --git a/queries/monthly_pay.sql b/queries/monthly_pay.sql
+index deeacda..58ee32b 100644
+--- a/queries/monthly_pay.sql
++++ b/queries/monthly_pay.sql
+@@ -8,8 +8,8 @@ SELECT t.id,
+ FROM teachers t
+ LEFT JOIN lessons l
+        ON l.teacher_id = t.id
+-      AND l.starts_at BETWEEN CAST(:month AS date)
+-                          AND CAST(:month AS date) + INTERVAL '1 month' - INTERVAL '1 day'
++      AND l.starts_at >= CAST(:month AS date)
++      AND l.starts_at < CAST(:month AS date) + INTERVAL '1 month'
+ 
+ -- One row per lesson before joining: otherwise, each lesson would be added once per student and adjustment.
+ LEFT JOIN (SELECT lesson_id, count(*) AS students FROM attendance GROUP BY lesson_id) s ON s.lesson_id = l.id

@@ -1,0 +1,43 @@
+# Problem n is explained in "Step n" of walkthrough.md. This list never reaches a session before its end.
+problems:
+  - severity: blocking
+    kind: correctness
+    at:
+      - { file: migrations/002_teacher_pay.sql, from: The rate of the teacher on the day, to: ADD COLUMN rate_cents }
+  - severity: blocking
+    kind: correctness
+    at:
+      - { file: queries/monthly_pay.sql, from: LEFT JOIN attendance s, to: LEFT JOIN pay_adjustments a }
+      - { file: queries/monthly_pay.sql, from: 'count(DISTINCT l.id)', to: sum(l.rate_cents }
+  - severity: blocking
+    kind: correctness
+    at:
+      - { file: queries/monthly_pay.sql, from: AND l.starts_at BETWEEN, to: INTERVAL '1 day' }
+  - severity: important
+    kind: correctness
+    at:
+      - { file: queries/monthly_pay.sql, from: WHERE t.active, to: AND NOT l.paid }
+      - { file: queries/monthly_pay.sql, from: LEFT JOIN lessons l }
+  - severity: important
+    kind: performance
+    at:
+      - { file: migrations/002_teacher_pay.sql, from: CREATE TABLE pay_adjustments, to: ); }
+  - severity: important
+    kind: tests
+    at:
+      - { file: tests/test_monthly_pay.py }
+fine:
+  - title: A new NOT NULL column with a default, on a big table
+    text: >-
+      Until PostgreSQL 10 this rewrote the whole table with a lock, and many people still avoid it. Since
+      version 11, a constant default is noted once in the catalogue and the rows are not touched: it takes
+      milliseconds with any number of lessons.
+    at:
+      - { file: migrations/002_teacher_pay.sql, from: Lessons that are already in a payroll, to: ADD COLUMN paid }
+  - title: The name of the teacher outside the GROUP BY
+    text: >-
+      `t.name` is neither grouped nor inside an aggregate, and in some databases that is an error or a random
+      value. Here `t.id` is the primary key of `teachers`, so there is only one name per group. PostgreSQL
+      knows it and accepts it, as the SQL standard says.
+    at:
+      - { file: queries/monthly_pay.sql, from: GROUP BY t.id }

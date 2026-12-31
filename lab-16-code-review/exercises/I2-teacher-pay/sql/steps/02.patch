@@ -1,0 +1,27 @@
+diff --git a/queries/monthly_pay.sql b/queries/monthly_pay.sql
+index d7e6b1d..deeacda 100644
+--- a/queries/monthly_pay.sql
++++ b/queries/monthly_pay.sql
+@@ -2,8 +2,8 @@
+ -- :month is the first day of the month.
+ SELECT t.id,
+        t.name,
+-       count(DISTINCT l.id) AS lessons,
+-       count(s.student_id) AS attendances,
++       count(l.id) AS lessons,
++       coalesce(sum(s.students), 0) AS attendances,
+        sum(l.rate_cents + coalesce(a.amount_cents, 0)) AS pay_cents
+ FROM teachers t
+ LEFT JOIN lessons l
+@@ -11,8 +11,9 @@ LEFT JOIN lessons l
+       AND l.starts_at BETWEEN CAST(:month AS date)
+                           AND CAST(:month AS date) + INTERVAL '1 month' - INTERVAL '1 day'
+ 
+-LEFT JOIN attendance s ON s.lesson_id = l.id
+-LEFT JOIN pay_adjustments a ON a.lesson_id = l.id
++-- One row per lesson before joining: otherwise, each lesson would be added once per student and adjustment.
++LEFT JOIN (SELECT lesson_id, count(*) AS students FROM attendance GROUP BY lesson_id) s ON s.lesson_id = l.id
++LEFT JOIN (SELECT lesson_id, sum(amount_cents) AS amount_cents FROM pay_adjustments GROUP BY lesson_id) a ON a.lesson_id = l.id
+ 
+ WHERE t.active
+   AND NOT l.paid

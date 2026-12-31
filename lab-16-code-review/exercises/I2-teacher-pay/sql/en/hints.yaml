@@ -1,0 +1,25 @@
+- file: queries/monthly_pay.sql
+  anchor: Payroll of a month
+  text: >-
+    Take three teachers: one with a group of eight, one with a lesson on the evening of the 31st and one on
+    leave the whole month. What should each one be paid, and what does the query say?
+- file: queries/monthly_pay.sql
+  anchor: 'LEFT JOIN attendance s'
+  text: >-
+    Write down the rows that come out of the joins for one lesson with three students, before the
+    `GROUP BY`. How many times is `rate_cents` there?
+- file: queries/monthly_pay.sql
+  anchor: 'LEFT JOIN lessons l'
+  text: >-
+    `starts_at` has a date and a time. Work out the two ends of the range for March, with their hours, and
+    compare them with `close_month.sql`.
+- file: queries/monthly_pay.sql
+  anchor: WHERE t.active
+  text: >-
+    A teacher without lessons has `NULL` in every column of `l`. What is `NOT NULL`, and what does `WHERE`
+    do with it?
+- file: migrations/002_teacher_pay.sql
+  anchor: The rate of the teacher on the day of the lesson
+  text: >-
+    The tests apply the migration to an empty database. The one on Sunday has 90,000 lessons: go through
+    each statement again with them in mind.

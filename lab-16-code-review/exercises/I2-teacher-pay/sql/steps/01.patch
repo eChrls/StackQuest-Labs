@@ -1,0 +1,13 @@
+diff --git a/migrations/002_teacher_pay.sql b/migrations/002_teacher_pay.sql
+index 7545e96..142323f 100644
+--- a/migrations/002_teacher_pay.sql
++++ b/migrations/002_teacher_pay.sql
+@@ -14,4 +14,7 @@ CREATE TABLE pay_adjustments (
+ 
+ -- The rate of the teacher on the day of the lesson, so that a rise
+ -- does not change the lessons that were given before it.
+-ALTER TABLE lessons ADD COLUMN rate_cents integer NOT NULL CHECK (rate_cents > 0);
++-- The lessons that already exist take the rate that their teacher has today.
++ALTER TABLE lessons ADD COLUMN rate_cents integer CHECK (rate_cents > 0);
++UPDATE lessons l SET rate_cents = t.rate_cents FROM teachers t WHERE t.id = l.teacher_id;
++ALTER TABLE lessons ALTER COLUMN rate_cents SET NOT NULL;
