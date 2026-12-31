@@ -23,7 +23,7 @@ dialog::backdrop { background: rgb(8 14 26 / .7); }
 dialog h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
 fieldset { border: 0; padding: 0; margin: 0; }
 
-/* Menú */
+/* Menu */
 .menu { padding: 0 clamp(1rem, 4vw, 4rem) 4rem; }
 .intro { max-width: 46rem; padding: clamp(2rem, 6vh, 4rem) 0 1.5rem; }
 .intro h1 { font-size: clamp(1.9rem, 4vw, 2.9rem); font-weight: 700; letter-spacing: -.02em; margin: 0 0 .6rem; }
@@ -57,7 +57,7 @@ a.level:hover { background: var(--raised); color: var(--text); }
 #variants { display: flex; gap: .4rem; margin-top: 1rem; }
 #variants legend { margin-bottom: .4rem; }
 
-/* Juego */
+/* Exercise */
 .play { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; padding: .4rem .7rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
 .bar h1 { font-size: 1rem; font-weight: 600; margin: 0; }

@@ -9,7 +9,7 @@ const attr = (tag, name) => {
   return m ? decode(m[1]) : '';
 };
 
-/** Lee uno o varios informes JUnit concatenados. */
+/** Reads one or more concatenated JUnit reports. */
 export function parseJUnit(xml) {
   const cdata = [];
   const safe = xml.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, body) => `\u0000${cdata.push(body) - 1}\u0000`);

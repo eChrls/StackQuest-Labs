@@ -6,7 +6,7 @@ import path from 'node:path';
 const LABEL = ['--label', 'stackquest=1'];
 const GIB = 1024 ** 3;
 
-/** Ejecuta un programa y devuelve código, salida y errores sin lanzar. */
+/** Runs a program and returns its code, output and errors without throwing. */
 export function runProcess(program, args, { input, onLine } = {}) {
   return new Promise((resolve) => {
     const child = spawn(program, args, { stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
@@ -21,7 +21,7 @@ export function runProcess(program, args, { input, onLine } = {}) {
   });
 }
 
-const sidOk = (sid) => { if (!/^[a-f0-9]{4,16}$/.test(sid)) throw new Error('Sesión no válida'); return sid; };
+const sidOk = (sid) => { if (!/^[a-f0-9]{4,16}$/.test(sid)) throw new Error('Invalid session'); return sid; };
 const name = (sid, part) => `stackquest-${sidOk(sid)}-${part}`;
 const envArgs = (env) => Object.entries(env ?? {}).flatMap(([k, v]) => ['--env', `${k}=${v}`]);
 
@@ -34,7 +34,7 @@ async function filesUnder(full) {
 export function createDocker({ run = (args, opts) => runProcess('docker', args, opts), repoRoot, selfId, network = 'stackquest' }) {
   async function must(args, opts) {
     const r = await run(args, opts);
-    if (r.code !== 0) throw new Error(`Docker: ${r.stderr.trim().split('\n').slice(-3).join(' ') || `código ${r.code}`}`);
+    if (r.code !== 0) throw new Error(`Docker: ${r.stderr.trim().split('\n').slice(-3).join(' ') || `exit code ${r.code}`}`);
     return r;
   }
 
@@ -46,28 +46,28 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       for (let i = 0; i < 32 && r.code !== 0 && retry(r.stderr); i += 1) r = await create(['--subnet', `10.231.${i}.0/24`]);
       if (r.code !== 0) {
         throw new Error(retry(r.stderr)
-          ? 'No quedan redes de Docker libres. Revisa las que no uses con «docker network ls» y elimina las que ya no necesites. StackQuest no borra redes de otros proyectos.'
-          : `No se ha podido crear la red: ${r.stderr.trim()}`);
+          ? 'There are no free Docker networks left. List them with "docker network ls" and remove the ones you no longer need. StackQuest never deletes networks of other projects.'
+          : `The network could not be created: ${r.stderr.trim()}`);
       }
     }
     if (selfId) {
       const r = await run(['network', 'connect', '--alias', 'launcher', network, selfId]);
-      if (r.code !== 0 && !/already exists/i.test(r.stderr)) throw new Error(`No se ha podido conectar el lanzador: ${r.stderr.trim()}`);
+      if (r.code !== 0 && !/already exists/i.test(r.stderr)) throw new Error(`The launcher could not be connected: ${r.stderr.trim()}`);
     }
   }
 
   async function preflight() {
     const info = await run(['info', '--format', '{{.MemTotal}}']);
-    if (info.code !== 0) return { ok: false, problems: ['No hay conexión con Docker. Comprueba que está en marcha.'] };
+    if (info.code !== 0) return { ok: false, problems: ['Cannot connect to Docker. Check that it is running.'] };
     const problems = [];
     const memory = Number(info.stdout.toString().trim());
-    if (memory && memory < 4 * GIB) problems.push(`Docker solo dispone de ${(memory / GIB).toFixed(1)} GB de memoria. Los ejercicios de Java necesitan unos 4 GB.`);
+    if (memory && memory < 4 * GIB) problems.push(`Docker only has ${(memory / GIB).toFixed(1)} GB of memory. Java exercises need about 4 GB.`);
     const disk = await statfs('/').catch(() => null);
-    if (disk && disk.bavail * disk.bsize < 6 * GIB) problems.push('Quedan menos de 6 GB de disco para Docker. Puede no caber la primera construcción.');
+    if (disk && disk.bavail * disk.bsize < 6 * GIB) problems.push('Docker has less than 6 GB of disk left. The first build may not fit.');
     return { ok: true, problems };
   }
 
-  /** Construye la imagen solo si ha cambiado algo de lo que contiene. */
+  /** Builds the image only if something it contains has changed. */
   async function buildImage(image, onLine) {
     const dockerfile = path.join(repoRoot, 'workbench', image, 'Dockerfile');
     const source = (await readFile(dockerfile, 'utf8')).replace(/\r\n/g, '\n');
@@ -97,7 +97,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       if ((await run(['exec', name(sid, service.name), 'sh', '-c', service.ready])).code === 0) return;
       await new Promise((r) => setTimeout(r, 1000));
     }
-    throw new Error(`El servicio ${service.name} no ha arrancado a tiempo`);
+    throw new Error(`The service ${service.name} did not start in time`);
   }
 
   return {
@@ -120,7 +120,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
       ...envArgs({ ...env, STACKQUEST_TOKEN: token, STACKQUEST_URL: 'http://launcher:17300' }),
       '-v', `${workspace(sid)}:/workspace`, image]),
 
-    /** Deja el contenido de `dir` como única copia de trabajo de la sesión. */
+    /** Makes the contents of `dir` the only working copy of the session. */
     async writeWorkspace(sid, dir, image) {
       const tar = await runProcess('tar', ['-C', dir, '-cf', '-', '.']);
       if (tar.code !== 0) throw new Error(tar.stderr);
@@ -129,7 +129,7 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
         'find /workspace -mindepth 1 -delete && tar -C /workspace -xmf - && chown -R 1000:1000 /workspace'], { input: tar.stdout });
     },
 
-    /** Escribe ficheros sueltos con fecha actual: si no, Maven no los recompila. */
+    /** Writes single files with the current date: otherwise Maven does not recompile them. */
     async writeFiles(sid, dir, files) {
       const tar = await runProcess('tar', ['-C', dir, '--owner=1000', '--group=1000', '-cf', '-', ...files]);
       if (tar.code !== 0) throw new Error(tar.stderr);

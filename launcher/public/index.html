@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,25 +9,25 @@
 </head>
 <body class="menu">
 <header class="intro">
-  <h1>Elige un ejercicio y entra a la entrevista</h1>
-  <p>Se abre un VS Code sin IA con el código preparado. Tienes pistas si te atascas y la solución explicada si te rindes.</p>
+  <h1>Pick an exercise and walk into the interview</h1>
+  <p>A VS Code without AI opens with the code ready. You get hints if you are stuck and the explained solution if you give up.</p>
 </header>
 <section id="saved" hidden>
-  <h2>Por continuar</h2>
+  <h2>Pick up where you left off</h2>
   <ul id="sessions"></ul>
 </section>
 <main>
   <form id="filters">
     <fieldset>
-      <legend>Nivel</legend>
-      <label><input type="radio" name="level" value="" checked><span>Todos</span></label>
-      <label><input type="radio" name="level" value="easy"><span>Fácil</span></label>
-      <label><input type="radio" name="level" value="intermediate"><span>Intermedio</span></label>
-      <label><input type="radio" name="level" value="advanced"><span>Avanzado</span></label>
+      <legend>Level</legend>
+      <label><input type="radio" name="level" value="" checked><span>All</span></label>
+      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="level" value="intermediate"><span>Intermediate</span></label>
+      <label><input type="radio" name="level" value="advanced"><span>Advanced</span></label>
       <label><input type="radio" name="level" value="sql"><span>SQL</span></label>
     </fieldset>
-    <label class="field">Lenguaje <select name="language"><option value="">Cualquiera</option></select></label>
-    <label class="check"><input type="checkbox" name="playable"> Solo los que ya se juegan en la web</label>
+    <label class="field">Language <select name="language"><option value="">Any</option></select></label>
+    <label class="check"><input type="checkbox" name="playable"> Only those playable in the browser</label>
   </form>
   <p id="message" role="status"></p>
   <div id="board"></div>
@@ -36,11 +36,11 @@
   <form method="dialog">
     <h2 id="start-title"></h2>
     <p id="start-info"></p>
-    <fieldset id="variants"><legend>Lenguaje</legend></fieldset>
+    <fieldset id="variants"><legend>Language</legend></fieldset>
     <p id="start-error" class="error" role="alert"></p>
     <div class="actions">
-      <button value="cancel" class="quiet">Cancelar</button>
-      <button id="go" type="button" class="primary">Empezar</button>
+      <button value="cancel" class="quiet">Cancel</button>
+      <button id="go" type="button" class="primary">Start</button>
     </div>
   </form>
 </dialog>

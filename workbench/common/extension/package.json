@@ -1,7 +1,7 @@
 {
   "name": "stackquest",
   "displayName": "StackQuest",
-  "description": "Pistas y guía de StackQuest dentro del editor",
+  "description": "StackQuest hints and guide inside the editor",
   "publisher": "stackquest",
   "version": "0.1.0",
   "license": "MIT",

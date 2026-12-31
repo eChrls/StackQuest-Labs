@@ -21,9 +21,9 @@ async function readJson(req) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 10_000) throw Object.assign(new Error('Petición demasiado grande'), { code: 413 });
+    if (body.length > 10_000) throw Object.assign(new Error('Request too large'), { code: 413 });
   }
-  try { return body ? JSON.parse(body) : {}; } catch { throw Object.assign(new Error('JSON no válido'), { code: 400 }); }
+  try { return body ? JSON.parse(body) : {}; } catch { throw Object.assign(new Error('Invalid JSON'), { code: 400 }); }
 }
 
 export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ host: `stackquest-${id}-work`, port: 8080 }) }) {
@@ -45,15 +45,15 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname.startsWith('/internal/')) {
       const token = req.headers['x-stackquest-token'];
-      if (!token) return send(res, 403, { error: 'Falta el token' });
+      if (!token) return send(res, 403, { error: 'Missing token' });
       if (url.pathname === '/internal/state') return send(res, 200, await sessions.internalState(token));
       if (url.pathname === '/internal/saved') return send(res, 200, sessions.internalSaved(token, Number(url.searchParams.get('seq'))));
       if (url.pathname === '/internal/file') {
         return send(res, 200, { text: await sessions.internalFile(token, Number(url.searchParams.get('step')), url.searchParams.get('path')) });
       }
-      return send(res, 404, { error: 'No existe' });
+      return send(res, 404, { error: 'Not found' });
     }
-    if (!sameOrigin(req)) return send(res, 403, { error: 'Origen no permitido' });
+    if (!sameOrigin(req)) return send(res, 403, { error: 'Origin not allowed' });
 
     if (req.method === 'GET' && (url.pathname === '/' || /^\/play\/[a-f0-9]+$/.test(url.pathname))) {
       const page = await readFile(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : 'play.html'));
@@ -67,7 +67,7 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
       res.writeHead(200, { 'content-type': `${ASSETS[asset]}; charset=utf-8`, 'cache-control': 'no-cache' });
       return res.end(body);
     }
-    if (!hasCookie(req)) return send(res, 403, { error: 'Abre StackQuest desde su página de inicio' });
+    if (!hasCookie(req)) return send(res, 403, { error: 'Open StackQuest from its home page' });
 
     const target = editTarget(req.url);
     if (target) return proxyRequest(req, res, target);
@@ -80,14 +80,14 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
     const m = /^\/api\/sessions\/([a-f0-9]+)(?:\/([a-z-]+))?$/.exec(url.pathname);
     if (m && !m[2] && req.method === 'GET') { await sessions.touch(m[1]); return send(res, 200, await sessions.get(m[1])); }
     if (m && Object.hasOwn(ACTIONS, m[2] ?? '') && req.method === 'POST') return send(res, 200, await ACTIONS[m[2]](sessions, m[1], await readJson(req)));
-    return send(res, 404, { error: 'No existe' });
+    return send(res, 404, { error: 'Not found' });
   }
 
   const server = http.createServer((req, res) => {
     handle(req, res).catch((e) => {
       if (typeof e.code !== 'number') console.error(e);
       if (res.headersSent) res.destroy();
-      else send(res, typeof e.code === 'number' ? e.code : /no existe|versión web/.test(e.message) ? 404 : 500, { error: e.message });
+      else send(res, typeof e.code === 'number' ? e.code : /does not exist|web version/.test(e.message) ? 404 : 500, { error: e.message });
     });
   });
   server.on('upgrade', (req, socket, head) => {
@@ -105,7 +105,7 @@ if (process.argv[1] === import.meta.filename) {
   const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir: process.env.STACKQUEST_ATTEMPTS ?? '/attempts' });
   await sessions.init();
   const server = createServer({ sessions, repoRoot, port });
-  server.listen(17300, () => console.log(`\n  StackQuest está listo. Abre http://localhost:${port} en tu navegador.\n`));
+  server.listen(17300, () => console.log(`\n  StackQuest is ready. Open http://localhost:${port} in your browser.\n`));
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.once(signal, async () => { server.close(); await sessions.shutdown().catch(() => {}); process.exit(0); });
   }

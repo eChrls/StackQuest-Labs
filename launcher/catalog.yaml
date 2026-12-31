@@ -1,5 +1,5 @@
-# Catálogo de StackQuest: todos los ejercicios de todos los labs.
-# `path` indica que el ejercicio ya se puede jugar en la web.
+# StackQuest catalogue: every exercise of every Lab.
+# `path` marks an exercise that can be played on the web.
 labs:
   - id: lab-01
     dir: lab-01-java-spring-debugging

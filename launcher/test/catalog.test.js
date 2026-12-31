@@ -7,7 +7,7 @@ import { loadCatalog, loadExercise } from '../src/catalog.js';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 
-test('conserva los 67 ejercicios de los diez labs', async () => {
+test('keeps the 67 exercises of the ten Labs', async () => {
   const { labs } = await loadCatalog(repo);
   assert.deepEqual(labs.map((l) => l.exercises.length), [7, 6, 9, 4, 4, 8, 6, 6, 3, 14]);
   const keys = labs.flatMap((l) => l.exercises.map((e) => e.key));
@@ -19,7 +19,7 @@ test('conserva los 67 ejercicios de los diez labs', async () => {
   }
 });
 
-test('todo ejercicio jugable está completo', async () => {
+test('every playable exercise is complete', async () => {
   const { labs } = await loadCatalog(repo);
   const playable = labs.flatMap((l) => l.exercises).filter((e) => e.playable);
   assert.ok(playable.length >= 2);
@@ -29,30 +29,30 @@ test('todo ejercicio jugable está completo', async () => {
     assert.ok(ex.minutes > 0, key);
     assert.ok(ex.variants.length > 0, key);
     for (const v of ex.variants) {
-      assert.ok(v.hints.length >= 3, `${key} ${v.id}: pistas`);
-      for (const h of v.hints) assert.ok(h.text && h.file && h.anchor, `${key} ${v.id}: pista incompleta`);
-      assert.ok(v.walkthrough.length > 200, `${key} ${v.id}: guía`);
-      assert.ok(v.steps.length >= 1, `${key} ${v.id}: pasos`);
-      for (const s of v.steps) assert.ok(s.title && s.text && s.patch, `${key} ${v.id}: paso incompleto`);
-      assert.ok(v.image && v.source && v.open && v.test && v.report, `${key} ${v.id}: configuración`);
+      assert.ok(v.hints.length >= 3, `${key} ${v.id}: hints`);
+      for (const h of v.hints) assert.ok(h.text && h.file && h.anchor, `${key} ${v.id}: incomplete hint`);
+      assert.ok(v.walkthrough.length > 200, `${key} ${v.id}: guide`);
+      assert.ok(v.steps.length >= 1, `${key} ${v.id}: steps`);
+      for (const s of v.steps) assert.ok(s.title && s.text && s.patch, `${key} ${v.id}: incomplete step`);
+      assert.ok(v.image && v.source && v.open && v.test && v.report, `${key} ${v.id}: configuration`);
     }
   }
 });
 
-test('rechaza claves desconocidas y ejercicios sin versión web', async () => {
+test('rejects unknown keys and exercises without a web version', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'sq-'));
   await mkdir(path.join(dir, 'launcher'));
   await writeFile(path.join(dir, 'launcher/catalog.yaml'),
     'labs:\n  - { id: x, dir: ., title: X, exercises: [{ id: E1, level: easy, title: T }] }\n');
-  await assert.rejects(loadExercise(repo, 'lab-99/E1'), /no existe/);
-  await assert.rejects(loadExercise(repo, '../../etc'), /no existe/);
-  await assert.rejects(loadExercise(dir, 'x/E1'), /versión web/);
+  await assert.rejects(loadExercise(repo, 'lab-99/E1'), /does not exist/);
+  await assert.rejects(loadExercise(repo, '../../etc'), /does not exist/);
+  await assert.rejects(loadExercise(dir, 'x/E1'), /web version/);
 });
 
-test('rechaza rutas que salen del repositorio', async () => {
+test('rejects paths outside the repository', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'sq-'));
   await mkdir(path.join(dir, 'launcher'));
   await writeFile(path.join(dir, 'launcher/catalog.yaml'),
-    'labs:\n  - { id: x, dir: ., title: X, exercises: [{ id: E1, level: easy, title: T, path: ../../fuera }] }\n');
-  await assert.rejects(loadExercise(dir, 'x/E1'), /fuera del repositorio/);
+    'labs:\n  - { id: x, dir: ., title: X, exercises: [{ id: E1, level: easy, title: T, path: ../../outside }] }\n');
+  await assert.rejects(loadExercise(dir, 'x/E1'), /outside the repository/);
 });

@@ -1,7 +1,7 @@
 import http from 'node:http';
 import net from 'node:net';
 
-/** La cookie del lanzador no se reenvía al editor. */
+/** The launcher cookie is never forwarded. */
 function cleanHeaders(headers) {
   const out = { ...headers };
   if (out.cookie) {
@@ -18,7 +18,7 @@ export function proxyRequest(req, res, { host, port, path }) {
   });
   upstream.on('error', () => {
     if (!res.headersSent) res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end('El editor todavía no responde');
+    res.end('The editor is not responding yet');
   });
   res.on('close', () => upstream.destroy());
   req.pipe(upstream);

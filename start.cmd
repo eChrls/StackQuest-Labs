@@ -1,13 +1,13 @@
 @echo off
-rem Arranca StackQuest y abre el navegador.
+rem Starts StackQuest and opens the browser.
 cd /d "%~dp0"
 if "%STACKQUEST_PORT%"=="" set STACKQUEST_PORT=17300
 docker compose up --build --detach --wait
 if errorlevel 1 (
   echo.
-  echo No se ha podido arrancar. Comprueba que Docker esta en marcha.
+  echo StackQuest could not start. Check that Docker is running.
   pause
   exit /b 1
 )
 start "" "http://localhost:%STACKQUEST_PORT%"
-echo StackQuest: http://localhost:%STACKQUEST_PORT%   (para cerrarlo: docker compose down)
+echo StackQuest: http://localhost:%STACKQUEST_PORT%   (to stop it: docker compose down)

@@ -3,7 +3,7 @@ USER root
 RUN apt-get update && apt-get upgrade -y \
     && apt-get install -y --no-install-recommends python3 python3-venv \
     && rm -rf /var/lib/apt/lists/*
-# Dependencias de los ejercicios convertidos: las sesiones no descargan nada.
+# Dependencies of the converted exercises: sessions download nothing.
 COPY lab-10-leetcode-interview/track-python/requirements.txt /tmp/lab-10.txt
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /tmp/lab-10.txt
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1

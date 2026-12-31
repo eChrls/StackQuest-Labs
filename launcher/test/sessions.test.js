@@ -9,7 +9,7 @@ const repoRoot = path.resolve(import.meta.dirname, '../..');
 const temp = () => mkdtemp(path.join(tmpdir(), 'sq-'));
 const FILE = 'app/pair_transactions.py';
 
-/** Docker simulado: la carpeta `ws` de cada sesión hace de volumen. */
+/** Fake Docker: the `ws` folder of each session acts as its volume. */
 async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
   const calls = []; const ws = {}; const alive = new Set(); const pruned = new Set();
   const docker = {
@@ -39,7 +39,7 @@ async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
   return { sessions, docker, pruned, calls, ws, alive, dirs, make, begin };
 }
 
-test('empieza una sesión lista para jugar', async () => {
+test('starts a session ready to use', async () => {
   const s = await setup(); const id = await s.begin();
   const v = await s.sessions.get(id);
   assert.equal(v.status, 'running');
@@ -47,24 +47,24 @@ test('empieza una sesión lista para jugar', async () => {
   assert.deepEqual([v.hints, v.hintsTotal, v.guide], [[], 4, null]);
   assert.match(v.statement, /<h1/);
   assert.match(await readFile(path.join(s.ws[id], FILE), 'utf8'), /NotImplementedError/);
-  assert.ok(!JSON.stringify(v).includes('setdefault'), 'no filtra la resolución');
+  assert.ok(!JSON.stringify(v).includes('setdefault'), 'does not leak the solution');
   assert.ok(!JSON.stringify(v).includes('token'));
 });
 
-test('rechaza ejercicios y variantes desconocidos', async () => {
+test('rejects unknown exercises and variants', async () => {
   const s = await setup();
-  await assert.rejects(s.sessions.start({ exercise: 'lab-10/E9', variant: 'python' }), /no existe/);
-  await assert.rejects(s.sessions.start({ exercise: 'lab-10/E1', variant: 'cobol' }), /no existe/);
+  await assert.rejects(s.sessions.start({ exercise: 'lab-10/E9', variant: 'python' }), /does not exist/);
+  await assert.rejects(s.sessions.start({ exercise: 'lab-10/E1', variant: 'cobol' }), /does not exist/);
 });
 
-test('un fallo al preparar se explica y no deja nada en Docker', async () => {
-  const s = await setup({ buildImage: async () => { throw new Error('sin red'); } });
+test('a preparation failure is explained and leaves nothing in Docker', async () => {
+  const s = await setup({ buildImage: async () => { throw new Error('no network'); } });
   const id = await s.begin(); const v = await s.sessions.get(id);
-  assert.equal(v.status, 'failed'); assert.match(v.error, /sin red/);
+  assert.equal(v.status, 'failed'); assert.match(v.error, /no network/);
   assert.ok(s.calls.some((c) => c[0] === 'remove' && c[1] === id));
 });
 
-test('las pistas salen de una en una y no se pasan del total', async () => {
+test('hints come one by one and never exceed the total', async () => {
   const s = await setup(); const id = await s.begin();
   for (let i = 1; i <= 6; i += 1) {
     await s.sessions.hint(id);
@@ -75,18 +75,18 @@ test('las pistas salen de una en una y no se pasan del total', async () => {
   assert.ok(inner.hints[0].anchor);
 });
 
-test('los pasos no se entregan antes de rendirse', async () => {
+test('steps are not handed out before giving up', async () => {
   const s = await setup(); const id = await s.begin();
   const { token } = s.calls.find((c) => c[0] === 'work')[2];
-  await assert.rejects(s.sessions.showStep(id, 1), /rend/i);
-  await assert.rejects(s.sessions.applyStep(id, 1), /rend/i);
-  await assert.rejects(s.sessions.internalFile(token, 1, FILE), /rend/i);
-  await assert.rejects(s.sessions.internalState('otro'), /token/i);
+  await assert.rejects(s.sessions.showStep(id, 1), /giving up/i);
+  await assert.rejects(s.sessions.applyStep(id, 1), /giving up/i);
+  await assert.rejects(s.sessions.internalFile(token, 1, FILE), /giving up/i);
+  await assert.rejects(s.sessions.internalState('other'), /token/i);
 });
 
-test('rendirse conserva tu versión y deja aplicar cada paso', async () => {
+test('giving up keeps your version and lets you apply each step', async () => {
   const s = await setup(); const id = await s.begin();
-  await writeFile(path.join(s.ws[id], FILE), '# mi intento\n');
+  await writeFile(path.join(s.ws[id], FILE), '# my attempt\n');
   const v = await s.sessions.giveUp(id);
   assert.equal(v.guide.steps.length, 2);
   assert.match(v.guide.intro, /<h/);
@@ -95,38 +95,38 @@ test('rendirse conserva tu versión y deja aplicar cada paso', async () => {
   const inner = await s.sessions.internalState(token);
   assert.deepEqual([inner.view.step, inner.view.files], [2, [FILE]]);
   assert.match(await s.sessions.internalFile(token, 2, FILE), /setdefault/);
-  await assert.rejects(s.sessions.internalFile(token, 2, '../../state.json'), /no existe|fuera/i);
+  await assert.rejects(s.sessions.internalFile(token, 2, '../../state.json'), /does not exist|outside/i);
   await s.sessions.applyStep(id, 2);
   assert.match(await readFile(path.join(s.ws[id], FILE), 'utf8'), /setdefault/);
   assert.equal((await s.sessions.get(id)).guide.applied, 2);
   await s.sessions.restoreMine(id);
-  assert.equal(await readFile(path.join(s.ws[id], FILE), 'utf8'), '# mi intento\n');
+  assert.equal(await readFile(path.join(s.ws[id], FILE), 'utf8'), '# my attempt\n');
 });
 
-test('probar interpreta el informe, limita el tiempo y reinicia los datos', async () => {
-  const xml = '<testsuite><testcase classname="a" name="b"><failure message="mal"/></testcase></testsuite>';
+test('testing reads the report, limits the time and resets the data', async () => {
+  const xml = '<testsuite><testcase classname="a" name="b"><failure message="bad"/></testcase></testsuite>';
   const s = await setup({ exec: async (id, cmd, ms) => { s.calls.push(['exec', id, cmd, ms]);
-    return cmd.startsWith('cat') ? { code: 0, output: xml } : { code: 1, output: 'salida', timedOut: false }; } });
+    return cmd.startsWith('cat') ? { code: 0, output: xml } : { code: 1, output: 'output', timedOut: false }; } });
   const id = await s.begin('lab-01/E1', 'java');
   const v = await s.sessions.test(id);
   assert.equal(v.lastTest.ok, false);
-  assert.deepEqual([v.lastTest.total, v.lastTest.failed, v.lastTest.output], [1, 1, 'salida']);
+  assert.deepEqual([v.lastTest.total, v.lastTest.failed, v.lastTest.output], [1, 1, 'output']);
   assert.ok(s.calls.some((c) => c[0] === 'reset' && /DROP DATABASE/.test(c[3])));
   assert.equal(s.calls.find((c) => c[0] === 'exec' && /mvn/.test(c[2]))[3], 180_000);
 });
 
-test('un test que no termina se marca como cortado y no como aprobado', async () => {
-  const s = await setup({ exec: async (id, cmd) => (cmd.startsWith('cat') ? { code: 0, output: '' } : { code: 124, output: 'bucle', timedOut: true }) });
+test('a test that never ends is marked as timed out, not as passed', async () => {
+  const s = await setup({ exec: async (id, cmd) => (cmd.startsWith('cat') ? { code: 0, output: '' } : { code: 124, output: 'loop', timedOut: true }) });
   const id = await s.begin(); const v = await s.sessions.test(id);
-  assert.deepEqual([v.lastTest.ok, v.lastTest.timedOut, v.lastTest.output], [false, true, 'bucle']);
+  assert.deepEqual([v.lastTest.ok, v.lastTest.timedOut, v.lastTest.output], [false, true, 'loop']);
 });
 
-test('código 0 sin ningún test ejecutado no es un aprobado', async () => {
+test('exit code 0 without any test run is not a pass', async () => {
   const s = await setup(); const id = await s.begin();
   assert.equal((await s.sessions.test(id)).lastTest.ok, false);
 });
 
-test('empezar otra sesión detiene la activa', async () => {
+test('starting another session stops the active one', async () => {
   const s = await setup(); const one = await s.begin(); const two = await s.begin('lab-10/E1', 'java');
   assert.equal((await s.sessions.get(one)).status, 'stopped');
   assert.equal((await s.sessions.get(two)).status, 'running');
@@ -135,7 +135,7 @@ test('empezar otra sesión detiene la activa', async () => {
   assert.equal((await s.sessions.get(two)).status, 'stopped');
 });
 
-test('tras reiniciar el equipo se recuperan código, pistas y tiempo', async () => {
+test('after a reboot, code, hints and time are recovered', async () => {
   const s = await setup(); const id = await s.begin();
   await s.sessions.hint(id); await s.sessions.touch(id, 1000); await s.sessions.touch(id, 4000); await s.sessions.touch(id, 9_000_000);
   s.alive.clear();
@@ -143,12 +143,12 @@ test('tras reiniciar el equipo se recuperan código, pistas y tiempo', async () 
   const v = await again.get(id);
   assert.equal(v.status, 'stopped');
   assert.equal(v.hints.length, 1);
-  assert.equal(v.elapsedMs, 3000, 'no cuenta el tiempo con la página cerrada');
+  assert.equal(v.elapsedMs, 3000, 'time with the page closed does not count');
   await again.resume(id);
   assert.equal((await again.get(id)).status, 'running');
 });
 
-test('una preparación interrumpida queda como fallida', async () => {
+test('an interrupted preparation is marked as failed', async () => {
   const s = await setup(); const id = await s.begin();
   const file = path.join(s.dirs.stateDir, id, 'state.json');
   await writeFile(file, JSON.stringify({ ...JSON.parse(await readFile(file)), status: 'preparing' }));
@@ -156,71 +156,71 @@ test('una preparación interrumpida queda como fallida', async () => {
   assert.equal((await again.get(id)).status, 'failed');
 });
 
-test('guardar copia solo lo cambiado', async () => {
+test('saving copies only what changed', async () => {
   const s = await setup(); const id = await s.begin();
   assert.equal((await s.sessions.save(id)).saved, null);
-  await writeFile(path.join(s.ws[id], FILE), '# mi intento\n');
+  await writeFile(path.join(s.ws[id], FILE), '# my attempt\n');
   const { saved } = await s.sessions.save(id);
   assert.match(saved, /lab-10-E1-python/);
   const dir = path.join(s.dirs.attemptsDir, saved);
-  assert.equal(await readFile(path.join(dir, FILE), 'utf8'), '# mi intento\n');
-  assert.deepEqual((await readdir(dir)).sort(), ['app', 'resumen.json']);
+  assert.equal(await readFile(path.join(dir, FILE), 'utf8'), '# my attempt\n');
+  assert.deepEqual((await readdir(dir)).sort(), ['app', 'summary.json']);
 });
 
-test('reiniciar vuelve al principio y terminar borra todo', async () => {
+test('resetting goes back to the start and finishing deletes everything', async () => {
   const s = await setup(); const id = await s.begin();
   await writeFile(path.join(s.ws[id], FILE), 'x'); await s.sessions.hint(id); await s.sessions.giveUp(id);
   const v = await s.sessions.reset(id);
   assert.deepEqual([v.hints.length, v.guide, v.elapsedMs, v.lastTest], [0, null, 0, null]);
   assert.match(await readFile(path.join(s.ws[id], FILE), 'utf8'), /NotImplementedError/);
   await s.sessions.finish(id);
-  await assert.rejects(s.sessions.get(id), /no existe/);
+  await assert.rejects(s.sessions.get(id), /does not exist/);
   assert.deepEqual(await readdir(s.dirs.stateDir), []);
 });
 
 const tokenOf = (s) => s.calls.find((c) => c[0] === 'work')[2].token;
 const soon = () => new Promise((r) => setTimeout(r, 30));
 
-test('antes de probar o guardar, el editor escribe lo pendiente', async () => {
+test('before testing or saving, the editor writes pending changes', async () => {
   const s = await setup({}, {}); const id = await s.begin(); const token = tokenOf(s);
   await s.sessions.internalState(token);
   const saving = s.sessions.save(id);
   await soon();
   const { flush } = await s.sessions.internalState(token);
   assert.equal(flush, 1);
-  await writeFile(path.join(s.ws[id], FILE), '# recién escrito\n');
+  await writeFile(path.join(s.ws[id], FILE), '# just written\n');
   s.sessions.internalSaved(token, flush);
   const { saved } = await saving;
-  assert.equal(await readFile(path.join(s.dirs.attemptsDir, saved, FILE), 'utf8'), '# recién escrito\n');
+  assert.equal(await readFile(path.join(s.dirs.attemptsDir, saved, FILE), 'utf8'), '# just written\n');
 });
 
-test('si el editor no confirma, avisa en vez de usar código viejo', async () => {
+test('if the editor does not confirm, it warns instead of using old code', async () => {
   const s = await setup({}, { saveLimitMs: 50 }); const id = await s.begin();
   await s.sessions.internalState(tokenOf(s));
-  await assert.rejects(s.sessions.test(id), /no ha guardado/);
+  await assert.rejects(s.sessions.test(id), /did not save/);
   assert.ok(!s.calls.some((c) => c[0] === 'exec'));
   assert.equal((await s.sessions.get(id)).testing, false);
 });
 
-test('si la extensión aún no ha arrancado, da margen al autoguardado', async () => {
+test('if the extension has not started yet, it leaves time for autosave', async () => {
   const s = await setup({}, { autosaveMs: 150 }); const id = await s.begin();
   const saving = s.sessions.save(id);
-  await soon(); await writeFile(path.join(s.ws[id], FILE), '# tarde\n');
+  await soon(); await writeFile(path.join(s.ws[id], FILE), '# late\n');
   assert.ok((await saving).saved);
 });
 
-test('continuar recrea los contenedores si se han limpiado', async () => {
+test('continuing recreates containers that were cleaned up', async () => {
   const s = await setup(); const id = await s.begin('lab-01/E1', 'java');
-  await writeFile(path.join(s.ws[id], 'pom.xml'), 'mío');
+  await writeFile(path.join(s.ws[id], 'pom.xml'), 'mine');
   s.alive.clear(); const again = s.make(); await again.init();
   s.pruned.add('work').add('postgres'); s.calls.length = 0;
   await again.resume(id);
   assert.deepEqual(s.calls.map((c) => c[0]), ['service', 'work']);
-  assert.equal(await readFile(path.join(s.ws[id], 'pom.xml'), 'utf8'), 'mío');
+  assert.equal(await readFile(path.join(s.ws[id], 'pom.xml'), 'utf8'), 'mine');
   assert.equal((await again.get(id)).status, 'running');
 });
 
-test('un refresco simultáneo no resucita una sesión terminada', async () => {
+test('a simultaneous refresh does not revive a finished session', async () => {
   const s = await setup(); const id = await s.begin();
   for (let i = 0; i < 20; i += 1) s.sessions.touch(id, i).catch(() => {});
   const end = s.sessions.finish(id);
