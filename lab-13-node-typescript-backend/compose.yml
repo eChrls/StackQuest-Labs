@@ -1,0 +1,34 @@
+name: stackquest-lab-13
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_DB: lab13, POSTGRES_USER: lab13, POSTGRES_PASSWORD: lab13_dev }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U lab13 -d lab13"], interval: 3s, timeout: 3s, retries: 30 }
+    volumes: [lab13_postgres:/var/lib/postgresql/data]
+
+  api:
+    build: .
+    # Only sources are mounted: node_modules stays in the image, so a clean clone works.
+    volumes: &sources
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./db:/app/db
+      - ./scripts:/app/scripts
+    environment: { DATABASE_URL: "postgres://lab13:lab13_dev@postgres:5432/lab13" }
+    depends_on: { postgres: { condition: service_healthy } }
+    command: ["sh", "-c", "(npm run fakes &) && npm run db:reset && npm run dev"]
+    ports: ["127.0.0.1:18113:3000"]
+    init: true
+
+  test:
+    profiles: [test]
+    build: .
+    volumes: *sources
+    environment: { DATABASE_URL: "postgres://lab13:lab13_dev@postgres:5432/lab13" }
+    depends_on: { postgres: { condition: service_healthy } }
+    command: ["sh", "-c", "npm run typecheck && npm test"]
+    init: true
+
+volumes:
+  lab13_postgres:

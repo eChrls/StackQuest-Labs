@@ -1,0 +1,87 @@
+diff --git a/src/app.ts b/src/app.ts
+index 75c8b1e..328e109 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,4 +1,6 @@
+-import express from 'express';
++import express, { type ErrorRequestHandler } from 'express';
++import { z } from 'zod';
++import { Day, NewBooking } from './rules';
+ import type { Store } from './store';
+ 
+ export function createApp(store: Store) {
+@@ -6,12 +8,13 @@ export function createApp(store: Store) {
+   app.use(express.json());
+ 
+   app.post('/bookings', (req, res) => {
+-    const { room, title, attendees, start, end } = req.body;
+-    res.status(201).json(store.add({ room, title, attendees, start, end }));
++    // parse() throws on the first wrong body, and returns only the fields of the schema.
++    res.status(201).json(store.add(NewBooking.parse(req.body)));
+   });
+ 
+   app.get('/bookings', (req, res) => {
+-    res.json(store.ofDay(String(req.query.room), String(req.query.date)));
++    const { room, date } = Day.parse(req.query);
++    res.json(store.ofDay(room, date));
+   });
+ 
+   app.get('/bookings/:id', (req, res) => {
+@@ -25,5 +28,13 @@ export function createApp(store: Store) {
+     res.status(204).end();
+   });
+ 
++  // One place turns errors into answers, so the routes only deal with the good path.
++  const errors: ErrorRequestHandler = (error, _req, res, next) => {
++    if (error instanceof z.ZodError) return void res.status(400).json({ error: z.prettifyError(error) });
++    if (error?.type === 'entity.parse.failed') return void res.status(400).json({ error: 'The body is not JSON' });
++    next(error);
++  };
++  app.use(errors);
++
+   return app;
+ }
+diff --git a/src/rules.ts b/src/rules.ts
+new file mode 100644
+index 0000000..8080766
+--- /dev/null
++++ b/src/rules.ts
+@@ -0,0 +1,38 @@
++import { z } from 'zod';
++
++/** Rooms and how many people fit in each. */
++export const ROOMS = { atlas: 4, borealis: 8, cosmos: 20 } as const;
++export type Room = keyof typeof ROOMS;
++
++export const OPENS = '08:00';
++export const CLOSES = '20:00';
++const MAX_HOURS = 4;
++
++const room = z.enum(Object.keys(ROOMS) as [Room, ...Room[]]);
++
++/** A moment such as 2027-01-04T09:15:00Z: UTC, on a quarter hour. */
++const moment = z.iso
++  .datetime()
++  .refine((value) => /T\d\d:(00|15|30|45):00Z$/.test(value), 'must be on a quarter hour, without seconds');
++
++export const NewBooking = z
++  .object({
++    room,
++    title: z.string().trim().min(1),
++    attendees: z.number().int().min(1),
++    start: moment,
++    end: moment,
++  })
++  .superRefine((booking, context) => {
++    const problem = (message: string) => context.addIssue({ code: 'custom', message });
++    if (booking.attendees > ROOMS[booking.room]) problem(`${booking.room} holds ${ROOMS[booking.room]} people`);
++    const hours = (Date.parse(booking.end) - Date.parse(booking.start)) / 3_600_000;
++    if (hours <= 0) problem('end must be after start');
++    if (hours > MAX_HOURS) problem(`a booking lasts at most ${MAX_HOURS} hours`);
++    if (booking.start.slice(0, 10) !== booking.end.slice(0, 10)) problem('a booking starts and ends on the same day');
++    if (booking.start.slice(11, 16) < OPENS || booking.end.slice(11, 16) > CLOSES) {
++      problem(`rooms are open from ${OPENS} to ${CLOSES} UTC`);
++    }
++  });
++
++export const Day = z.object({ room, date: z.iso.date() });

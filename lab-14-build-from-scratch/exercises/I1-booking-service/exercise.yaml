@@ -1,0 +1,14 @@
+id: I1
+level: intermediate
+family: build/http-service
+minutes: 75
+variants:
+  typescript:
+    label: TypeScript
+    image: node
+    source: lab-14-build-from-scratch/booking-service
+    open: src/server.ts
+    test: npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-13/node_modules

@@ -1,0 +1,87 @@
+diff --git a/src/app.ts b/src/app.ts
+new file mode 100644
+index 0000000..75c8b1e
+--- /dev/null
++++ b/src/app.ts
+@@ -0,0 +1,29 @@
++import express from 'express';
++import type { Store } from './store';
++
++export function createApp(store: Store) {
++  const app = express();
++  app.use(express.json());
++
++  app.post('/bookings', (req, res) => {
++    const { room, title, attendees, start, end } = req.body;
++    res.status(201).json(store.add({ room, title, attendees, start, end }));
++  });
++
++  app.get('/bookings', (req, res) => {
++    res.json(store.ofDay(String(req.query.room), String(req.query.date)));
++  });
++
++  app.get('/bookings/:id', (req, res) => {
++    const booking = store.find(req.params.id);
++    if (!booking) return void res.status(404).json({ error: 'Booking not found' });
++    res.json(booking);
++  });
++
++  app.delete('/bookings/:id', (req, res) => {
++    if (!store.remove(req.params.id)) return void res.status(404).json({ error: 'Booking not found' });
++    res.status(204).end();
++  });
++
++  return app;
++}
+diff --git a/src/server.ts b/src/server.ts
+index f43b52c..8b64d2d 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -1,5 +1,7 @@
+-// Your service starts here: `npm start` runs this file, and it must listen on PORT.
+-// Add files and folders as you like. Express and Zod are installed; node:http is fine too.
++// The process: it only wires the parts together and listens.
++import { createApp } from './app';
++import { createStore } from './store';
++
+ const port = Number(process.env.PORT ?? 3000);
+ 
+-console.log(`Nothing is listening on port ${port} yet`);
++createApp(createStore()).listen(port, () => console.log(`Booking service on port ${port}`));
+diff --git a/src/store.ts b/src/store.ts
+new file mode 100644
+index 0000000..fd589cb
+--- /dev/null
++++ b/src/store.ts
+@@ -0,0 +1,31 @@
++import { randomUUID } from 'node:crypto';
++
++export interface Booking {
++  id: string;
++  room: string;
++  title: string;
++  attendees: number;
++  start: string;
++  end: string;
++}
++
++/** Bookings live in memory. Everything that touches them goes through here. */
++export function createStore() {
++  const bookings = new Map<string, Booking>();
++  return {
++    add(data: Omit<Booking, 'id'>): Booking {
++      const booking = { id: randomUUID(), ...data };
++      bookings.set(booking.id, booking);
++      return booking;
++    },
++    find: (id: string) => bookings.get(id),
++    remove: (id: string) => bookings.delete(id),
++    /** Bookings of one room on one day, earliest first. ISO texts sort in time order. */
++    ofDay: (room: string, date: string) =>
++      [...bookings.values()]
++        .filter((b) => b.room === room && b.start.startsWith(date))
++        .sort((a, b) => a.start.localeCompare(b.start)),
++  };
++}
++
++export type Store = ReturnType<typeof createStore>;

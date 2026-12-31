@@ -1,0 +1,20 @@
+- file: src/server.ts
+  anchor: "process.on('SIGTERM'"
+  text: >-
+    Read the handler line by line. What happens to a request that is waiting for the database when
+    `process.exit` runs? And to `pool.end()`, which returns a promise?
+- file: src/server.ts
+  anchor: const server = app.listen(
+  text: >-
+    `server.close(callback)` stops listening at once and calls back when the last connection has
+    ended. Close the pool there, not before. Handle `SIGINT` too.
+- file: src/server.ts
+  anchor: const server = app.listen(
+  text: >-
+    Still a few seconds late? A client keeps its connection open after the answer to reuse it
+    (keep-alive). Look at `server.closeIdleConnections()`.
+- file: src/server.ts
+  anchor: "process.on('SIGTERM'"
+  text: >-
+    For the deadline, a `setTimeout` that calls `process.exit(1)`. Call `.unref()` on it, so that the
+    timer itself does not keep the process alive.

@@ -1,0 +1,83 @@
+diff --git a/src/services/orders.ts b/src/services/orders.ts
+index d62de46..e4d44cf 100644
+--- a/src/services/orders.ts
++++ b/src/services/orders.ts
+@@ -2,6 +2,7 @@ import type pg from 'pg';
+ import { countOrders, findOrderRow, insertItem, insertOrder, itemsOfOrder, listOrderRows, type OrderRow } from '../data/orders';
+ import { findProduct, takeStock, type Queryable } from '../data/products';
+ import { HttpError, notFound } from '../errors';
++import { inTransaction } from '../transaction';
+ import type { CreateOrderInput } from '../validation';
+ 
+ export interface OrderItem {
+@@ -25,25 +26,23 @@ async function withItems(db: Queryable, order: OrderRow): Promise<Order> {
+ }
+ 
+ export async function createOrder(pool: pg.Pool, input: CreateOrderInput): Promise<Order> {
+-  const client = await pool.connect();
+-  await client.query('BEGIN');
+-
+-  const lines = [];
+-  for (const { productId, quantity } of input.items) {
+-    const product = await findProduct(client, productId);
+-    if (!product) throw notFound(`Product ${productId}`);
+-    if (product.stock < quantity) throw new HttpError(409, 'out_of_stock', `Not enough stock of ${product.sku}`);
+-    await takeStock(client, productId, quantity);
+-    lines.push({ productId, quantity, unitPriceCents: product.priceCents });
+-  }
+-
+-  const total = lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
+-  const order = await insertOrder(client, input.customerEmail, total);
+-  for (const line of lines) await insertItem(client, { orderId: order.id, ...line });
+-
+-  await client.query('COMMIT');
+-  client.release();
+-  return getOrder(pool, order.id);
++  const id = await inTransaction(pool, async (client) => {
++    const lines = [];
++    for (const { productId, quantity } of input.items) {
++      const product = await findProduct(client, productId);
++      if (!product) throw notFound(`Product ${productId}`);
++      if (product.stock < quantity) throw new HttpError(409, 'out_of_stock', `Not enough stock of ${product.sku}`);
++      await takeStock(client, productId, quantity);
++      lines.push({ productId, quantity, unitPriceCents: product.priceCents });
++    }
++
++    const total = lines.reduce((sum, line) => sum + line.quantity * line.unitPriceCents, 0);
++    const order = await insertOrder(client, input.customerEmail, total);
++    for (const line of lines) await insertItem(client, { orderId: order.id, ...line });
++    return order.id;
++  });
++  // Read after the connection is back in the pool: it needs one too.
++  return getOrder(pool, id);
+ }
+ 
+ export async function getOrder(db: Queryable, id: number): Promise<Order> {
+diff --git a/src/transaction.ts b/src/transaction.ts
+new file mode 100644
+index 0000000..277ca14
+--- /dev/null
++++ b/src/transaction.ts
+@@ -0,0 +1,22 @@
++import type pg from 'pg';
++
++/** Runs `work` in one transaction, on one connection that always goes back to the pool. */
++export async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
++  const client = await pool.connect();
++  let broken = false;
++  try {
++    await client.query('BEGIN');
++    const result = await work(client);
++    await client.query('COMMIT');
++    return result;
++  } catch (error) {
++    // Without ROLLBACK the connection would return to the pool with the transaction still open.
++    await client.query('ROLLBACK').catch(() => {
++      broken = true;
++    });
++    throw error;
++  } finally {
++    // release(true) throws the connection away instead of reusing it.
++    client.release(broken);
++  }
++}

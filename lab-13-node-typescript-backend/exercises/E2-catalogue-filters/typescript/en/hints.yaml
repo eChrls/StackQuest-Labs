@@ -1,0 +1,18 @@
+- file: src/routes/products.ts
+  anchor: const filters = ProductQuery.parse(req.query);
+  text: >-
+    Print `req.query` for each address of the report. Which types are really in it?
+- file: src/validation.ts
+  anchor: "inStock: z.coerce.boolean().optional(),"
+  text: >-
+    Coercing to boolean follows JavaScript rules. What does `Boolean('false')` give? Accept exactly the
+    two words and translate them yourself.
+- file: src/routes/products.ts
+  anchor: "const tag = (req.query.tag as string | undefined)?.toLowerCase();"
+  text: >-
+    `as string` checks nothing: it only silences the compiler. With `?tag=a&tag=b` the value is an array.
+    Validate `tag` in the schema, like the rest.
+- file: src/validation.ts
+  anchor: "limit: z.coerce.number().default(20),"
+  text: >-
+    A number can still be negative, have decimals or be enormous. Add `.int()`, `.min()` and `.max()`.

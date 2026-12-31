@@ -1,0 +1,5 @@
+# The billing tool, outside StackQuest Web.
+FROM python:3.13-slim
+RUN pip install --no-cache-dir "pytest>=9.0.3,<10"
+WORKDIR /app
+CMD ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"]
