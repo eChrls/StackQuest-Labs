@@ -1,0 +1,12 @@
+id: A1
+level: advanced
+family: build/data-processing
+minutes: 90
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-14-build-from-scratch/meter-billing
+    open: main.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml
+    report: /tmp/stackquest/report.xml

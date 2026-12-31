@@ -1,0 +1,89 @@
+diff --git a/billing/__init__.py b/billing/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/billing/invoice.py b/billing/invoice.py
+new file mode 100644
+index 0000000..ff9560d
+--- /dev/null
++++ b/billing/invoice.py
+@@ -0,0 +1,28 @@
++"""Turns the readings of one meter into an invoice."""
++from decimal import Decimal
++
++from .readings import TIME
++
++
++def build(meter, readings, tariff):
++    peak, offpeak = Decimal(0), Decimal(0)
++    # Consumption is the difference between consecutive readings of the register.
++    for (_, before), (_, after) in zip(readings, readings[1:]):
++        offpeak += after - before
++
++    first, last = readings[0][0], readings[-1][0]
++    days = (last.date() - first.date()).days + 1
++    energy = peak * Decimal(tariff["peak"]) + offpeak * Decimal(tariff["offpeak"])
++    standing = days * Decimal(tariff["standing_charge_per_day"])
++    return {
++        "meter_id": meter,
++        "from": first.strftime(TIME),
++        "to": last.strftime(TIME),
++        "days": days,
++        "peak_kwh": f"{peak:.3f}",
++        "offpeak_kwh": f"{offpeak:.3f}",
++        "anomalies": 0,
++        "energy_cost": f"{energy:.2f}",
++        "standing_charge": f"{standing:.2f}",
++        "total": f"{energy + standing:.2f}",
++    }
+diff --git a/billing/readings.py b/billing/readings.py
+new file mode 100644
+index 0000000..553ba5b
+--- /dev/null
++++ b/billing/readings.py
+@@ -0,0 +1,17 @@
++"""Reads the meter readings from the CSV file."""
++import csv
++from datetime import datetime
++from decimal import Decimal
++
++TIME = "%Y-%m-%dT%H:%M:%SZ"
++
++
++def load(path):
++    """{meter: [(moment, kwh), ...]} with each list in time order."""
++    meters = {}
++    with open(path, encoding="utf-8", newline="") as file:
++        rows = csv.reader(file)
++        next(rows, None)  # header
++        for meter, moment, kwh in rows:
++            meters.setdefault(meter, []).append((datetime.strptime(moment, TIME), Decimal(kwh)))
++    return {meter: sorted(readings) for meter, readings in meters.items()}
+diff --git a/main.py b/main.py
+index ca5c6e0..00f1749 100644
+--- a/main.py
++++ b/main.py
+@@ -1,14 +1,20 @@
+ """Electricity billing from meter readings.
+ 
+     python main.py READINGS.csv TARIFF.json [--meter ID]
+-
+-The statement describes the files and the result. Add modules and packages as you like:
+-the tests only run this file.
+ """
++import json
++import sys
++
++from billing import invoice, readings
+ 
+ 
+ def main() -> None:
+-    raise SystemExit("not written yet")
++    readings_path, tariff_path = sys.argv[1:3]
++    with open(tariff_path, encoding="utf-8") as file:
++        tariff = json.load(file)
++    meters = readings.load(readings_path)
++    invoices = [invoice.build(m, meters[m], tariff) for m in sorted(meters) if len(meters[m]) > 1]
++    print(json.dumps({"currency": tariff["currency"], "invoices": invoices}, indent=2))
+ 
+ 
+ if __name__ == "__main__":

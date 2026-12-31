@@ -1,0 +1,69 @@
+diff --git a/billing/tariff.py b/billing/tariff.py
+new file mode 100644
+index 0000000..a8cc681
+--- /dev/null
++++ b/billing/tariff.py
+@@ -0,0 +1,16 @@
++"""Reads and checks the prices."""
++import json
++from decimal import Decimal, InvalidOperation
++
++PRICES = ("peak", "offpeak", "standing_charge_per_day")
++
++
++def load(path):
++    with open(path, encoding="utf-8") as file:
++        data = json.load(file)
++    try:
++        prices = {name: Decimal(str(data[name])) for name in PRICES}
++        currency = str(data["currency"])
++    except (KeyError, TypeError, InvalidOperation):
++        raise ValueError(f"the tariff needs currency and the numbers {', '.join(PRICES)}") from None
++    return {"currency": currency, **prices}
+diff --git a/main.py b/main.py
+index 00f1749..b192a85 100644
+--- a/main.py
++++ b/main.py
+@@ -2,19 +2,35 @@
+ 
+     python main.py READINGS.csv TARIFF.json [--meter ID]
+ """
++import argparse
+ import json
+ import sys
+ 
+-from billing import invoice, readings
++from billing import invoice, readings, tariff
+ 
+ 
+ def main() -> None:
+-    readings_path, tariff_path = sys.argv[1:3]
+-    with open(tariff_path, encoding="utf-8") as file:
+-        tariff = json.load(file)
+-    meters = readings.load(readings_path)
+-    invoices = [invoice.build(m, meters[m], tariff) for m in sorted(meters) if len(meters[m]) > 1]
+-    print(json.dumps({"currency": tariff["currency"], "invoices": invoices}, indent=2))
++    # argparse explains wrong arguments on stderr and exits with code 2 by itself.
++    parser = argparse.ArgumentParser(description="Electricity invoices from meter readings.")
++    parser.add_argument("readings", help="CSV file: meter_id,timestamp,kwh_total")
++    parser.add_argument("tariff", help="JSON file with the prices")
++    parser.add_argument("--meter", help="bill only this meter")
++    args = parser.parse_args()
++
++    try:
++        prices = tariff.load(args.tariff)
++        meters = readings.load(args.readings)
++    except (OSError, ValueError) as problem:
++        # A message for a person, not a traceback. json errors are ValueErrors too.
++        sys.exit(f"error: {problem}")
++
++    if args.meter is not None:
++        if args.meter not in meters:
++            sys.exit(f"error: there is no meter {args.meter} in {args.readings}")
++        meters = {args.meter: meters[args.meter]}
++
++    invoices = [invoice.build(m, meters[m], prices) for m in sorted(meters) if len(meters[m]) > 1]
++    print(json.dumps({"currency": prices["currency"], "invoices": invoices}, indent=2))
+ 
+ 
+ if __name__ == "__main__":

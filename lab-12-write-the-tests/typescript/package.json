@@ -1,0 +1,6 @@
+{
+  "name": "lab12-checkout",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "vitest run" }
+}

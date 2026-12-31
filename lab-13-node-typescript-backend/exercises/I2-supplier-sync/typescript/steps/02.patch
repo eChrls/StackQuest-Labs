@@ -1,0 +1,48 @@
+diff --git a/src/services/supplier-sync.ts b/src/services/supplier-sync.ts
+index cc775e9..e188205 100644
+--- a/src/services/supplier-sync.ts
++++ b/src/services/supplier-sync.ts
+@@ -2,7 +2,6 @@ import pLimit from 'p-limit';
+ import type pg from 'pg';
+ import { fetchSupplierStock } from '../clients/supplier';
+ import { allProducts, setStock } from '../data/products';
+-import { HttpError } from '../errors';
+ 
+ export interface SyncResult {
+   updated: number;
+@@ -15,18 +14,21 @@ export async function syncStock(pool: pg.Pool, supplierUrl: string): Promise<Syn
+   // map() starts every call at once. The limiter holds each one back until fewer than five are
+   // running, and starts the next as soon as any of them ends.
+   const limit = pLimit(5);
+-  try {
+-    await Promise.all(
+-      products.map((product) =>
+-        limit(async () => {
+-          const stock = await fetchSupplierStock(supplierUrl, product.sku);
+-          await setStock(pool, product.id, stock);
+-        }),
+-      ),
+-    );
+-  } catch (error) {
+-    console.error('Supplier sync failed:', (error as Error).message);
+-    throw new HttpError(502, 'supplier_unavailable', 'The supplier could not be reached');
+-  }
+-  return { updated: products.length, failed: [] };
++  // allSettled waits for every product and tells which ones failed. Promise.all would give up at
++  // the first error, while the other calls carried on with nobody listening.
++  const results = await Promise.allSettled(
++    products.map((product) =>
++      limit(async () => {
++        const stock = await fetchSupplierStock(supplierUrl, product.sku);
++        await setStock(pool, product.id, stock);
++      }),
++    ),
++  );
++  const failed: string[] = [];
++  results.forEach((result, i) => {
++    if (result.status === 'fulfilled') return;
++    console.error(`Supplier sync of ${products[i]!.sku} failed:`, (result.reason as Error).message);
++    failed.push(products[i]!.sku);
++  });
++  return { updated: products.length - failed.length, failed };
+ }

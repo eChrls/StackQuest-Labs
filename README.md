@@ -4,7 +4,7 @@
 
 StackQuest Labs is a collection of Docker-first, repository-based technical challenges. Each Lab is an unfamiliar project to run, inspect, debug, test, refactor and explain. The goal is to learn new stacks and technologies, practise production-minded engineering, solve realistic problems and prepare for technical interviews.
 
-The current ten Labs are the initial content set. They deliberately include observable baseline failures: reproduce the symptom, form a hypothesis, use tests and logs, make a small change, and explain the trade-off. See each local README for candidate guidance, acceptance criteria, Hint 1/2/3, guided debugging, mentor spoilers, troubleshooting and validation evidence.
+The current Labs are the initial content set. They deliberately include observable baseline failures: reproduce the symptom, form a hypothesis, use tests and logs, make a small change, and explain the trade-off. See each local README for candidate guidance, acceptance criteria, Hint 1/2/3, guided debugging, mentor spoilers, troubleshooting and validation evidence.
 
 ## Catalogue
 
@@ -20,6 +20,10 @@ The current ten Labs are the initial content set. They deliberately include obse
 | [Lab 08 — AWS Cloud & DevOps](./lab-08-aws-cloud-devops/)                             | Docker, AWS concepts, Terraform, GitHub Actions, PostgreSQL            | Containers, CI/CD, IaC, least privilege, RDS/ECR, observability, incident diagnosis and teardown.                                                                                                                                          |
 | [Lab 09 — Frontend Experience Engineering](./lab-09-frontend-experience-engineering/) | Vue 3, Angular, TypeScript, Playwright, axe                            | Turning a mediocre CMS-driven frontend into a professional one: visual implementation, responsive UI, third-party library evaluation, WCAG 2.2, SEO, Schema.org and frontend QA.                                                           |
 | [Lab 10 — LeetCode Interview Simulation](./lab-10-leetcode-interview/)                | Python + pytest, Java 21 + JUnit 5 + Spring Boot, FastAPI/SQLite or H2 | A multi-stage hiring simulation in two parallel language tracks: an algorithmic online assessment, a DP/BFS technical screen, and an onsite-style round combining live coding, debugging, system design and product/behavioral discussion. |
+| [Lab 11 — SQL](./lab-11-sql/) | PostgreSQL 17, pytest | Joins, aggregation, window functions, duplicates, indexes and row locks. Web only. |
+| [Lab 12 — Write the tests](./lab-12-write-the-tests/) | Java/JUnit 5, Python/pytest, TypeScript/Vitest | Testing working code: limits, rules that combine, and tests that survive another implementation. Web only. |
+| [Lab 13 — Node.js + TypeScript Backend](./lab-13-node-typescript-backend/) | Node.js, TypeScript, Express, PostgreSQL, Vitest | Promises and errors, input validation, N+1 queries, bounded concurrency, transactions and graceful shutdown on an existing HTTP API. |
+| [Lab 14 — Build from Scratch](./lab-14-build-from-scratch/) | TypeScript or Python, acceptance tests | Take-home style: build an HTTP service and a command-line data processor from their requirements. |
 
 ## Play in the browser
 

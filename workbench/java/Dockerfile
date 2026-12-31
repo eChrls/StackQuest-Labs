@@ -6,11 +6,13 @@ COPY --chown=coder:coder lab-10-leetcode-interview/algorithms-java/pom.xml /tmp/
 COPY --chown=coder:coder lab-01-java-spring-debugging/pom.xml /tmp/lab-01/pom.xml
 COPY --chown=coder:coder lab-02-java-legacy-refactoring/pom.xml /tmp/lab-02/pom.xml
 COPY --chown=coder:coder lab-10-leetcode-interview/track-java/pom.xml /tmp/lab-10-advanced/pom.xml
+COPY --chown=coder:coder lab-12-write-the-tests/java/pom.xml /tmp/lab-12/pom.xml
+COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-12/src/test/java/WarmupTest.java
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-10/src/test/java/WarmupTest.java
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-01/src/test/java/WarmupTest.java
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-02/src/test/java/WarmupTest.java
 COPY --chown=coder:coder workbench/java/WarmupTest.java /tmp/lab-10-advanced/src/test/java/WarmupTest.java
-RUN for lab in lab-10 lab-10-advanced lab-01 lab-02; do (cd /tmp/$lab && mvn -B -ntp -q test dependency:go-offline) || exit 1; done; rm -rf /tmp/lab-*
+RUN for lab in lab-10 lab-10-advanced lab-01 lab-02 lab-12; do (cd /tmp/$lab && mvn -B -ntp -q test dependency:go-offline) || exit 1; done; rm -rf /tmp/lab-*
 USER root
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
 COPY workbench/common/settings.json workbench/common/setup.sh /tmp/

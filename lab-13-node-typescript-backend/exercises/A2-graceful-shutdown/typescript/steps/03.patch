@@ -1,0 +1,17 @@
+diff --git a/src/server.ts b/src/server.ts
+index 439e811..ce28134 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -18,6 +18,12 @@ function shutDown(signal: string) {
+   if (stopping) return;
+   stopping = true;
+   console.log(`${signal} received, finishing the requests in progress`);
++  // A request that never ends must not keep the old version alive for ever. unref(): the timer
++  // itself does not delay the exit when everything finishes in time.
++  setTimeout(() => {
++    console.error(`Still busy after ${config.SHUTDOWN_TIMEOUT_MS} ms, leaving anyway`);
++    process.exit(1);
++  }, config.SHUTDOWN_TIMEOUT_MS).unref();
+   // A client keeps its connection open after the answer, to reuse it (keep-alive). Such a
+   // connection is doing nothing, but close() waits for it: close each one as soon as it is idle.
+   const sweep = setInterval(() => server.closeIdleConnections(), 100);

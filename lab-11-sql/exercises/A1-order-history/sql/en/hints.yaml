@@ -1,0 +1,16 @@
+- file: queries/order_history.sql
+  anchor: "-- A1:"
+  text: >-
+    Run the plan before changing anything. Which tables are read completely, and how many rows are thrown away?
+- file: queries/order_history.sql
+  anchor: "lower(c.email)"
+  text: >-
+    An index stores what you index. A condition on an expression needs an index on that expression.
+- file: queries/order_history.sql
+  anchor: "extract(year FROM o.ordered_at)"
+  text: >-
+    Say the same condition about ordered_at itself, without a function around it.
+- file: queries/order_history.sql
+  anchor: "ORDER BY o.ordered_at DESC"
+  text: >-
+    An index can give the rows already sorted, so that reading stops at the twentieth. Check in the plan that no Sort node remains; a join can force one.

@@ -1,0 +1,20 @@
+- file: main.py
+  anchor: def main() -> None
+  text: >-
+    Three stages that can be written and checked one by one: read the lines into readings per meter,
+    turn the readings of one meter into an invoice, print the report. Start with the happy path.
+- file: main.py
+  anchor: def main() -> None
+  text: >-
+    Sort each meter's readings by time and pair each with the next: `zip(readings, readings[1:])`.
+    The earlier one of the pair decides the rate.
+- file: main.py
+  anchor: def main() -> None
+  text: >-
+    Do not use `float` for money or register values: use `decimal.Decimal`, and round with
+    `ROUND_HALF_UP`, once for the energy.
+- file: main.py
+  anchor: def main() -> None
+  text: >-
+    Keep the readings of a meter in a dictionary keyed by the moment: a correction then replaces the
+    earlier value by itself. `argparse` already exits with code 2 for wrong arguments.

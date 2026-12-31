@@ -1,0 +1,30 @@
+diff --git a/src/server.ts b/src/server.ts
+index 4a39628..40206cd 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -12,8 +12,20 @@ server.on('error', (error) => {
+   process.exit(1);
+ });
+ 
+-process.on('SIGTERM', () => {
+-  console.log('SIGTERM received, stopping');
+-  pool.end();
+-  process.exit(0);
+-});
++let stopping = false;
++
++function shutDown(signal: string) {
++  if (stopping) return;
++  stopping = true;
++  console.log(`${signal} received, finishing the requests in progress`);
++  // close() stops listening at once and calls back when the last connection has ended.
++  server.close(async () => {
++    // Only now is nobody using the database.
++    await pool.end();
++    console.log('Stopped');
++  });
++}
++
++// SIGTERM comes from the platform on every deploy, SIGINT from Ctrl+C.
++process.on('SIGTERM', shutDown);
++process.on('SIGINT', shutDown);

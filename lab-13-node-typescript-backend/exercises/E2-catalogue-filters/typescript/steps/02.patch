@@ -1,0 +1,28 @@
+diff --git a/src/routes/products.ts b/src/routes/products.ts
+index 0669cd5..1370738 100644
+--- a/src/routes/products.ts
++++ b/src/routes/products.ts
+@@ -9,9 +9,7 @@ export function productRoutes({ pool }: AppDeps): Router {
+ 
+   router.get('/', async (req, res) => {
+     const filters = ProductQuery.parse(req.query);
+-    // Tags are stored in lower case.
+-    const tag = (req.query.tag as string | undefined)?.toLowerCase();
+-    const data = await findProducts(pool, { ...filters, tag });
++    const data = await findProducts(pool, filters);
+     res.json({ data, limit: filters.limit, offset: filters.offset });
+   });
+ 
+diff --git a/src/validation.ts b/src/validation.ts
+index c088dcd..0552778 100644
+--- a/src/validation.ts
++++ b/src/validation.ts
+@@ -18,6 +18,8 @@ export const OrderListQuery = z.object({
+ 
+ export const ProductQuery = z.object({
+   q: z.string().optional(),
++  // Tags are stored in lower case. A repeated ?tag= arrives as an array and is rejected here.
++  tag: z.string().toLowerCase().optional(),
+   // A query string is text: z.coerce.boolean() would turn "false" into true.
+   inStock: z
+     .enum(['true', 'false'])

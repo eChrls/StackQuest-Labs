@@ -1,0 +1,20 @@
+- file: src/server.ts
+  anchor: const port = Number(process.env.PORT ?? 3000);
+  text: >-
+    Start with the smallest thing that passes a test: a server on `port`, `POST /bookings` that stores
+    in a `Map` and answers 201, and `GET /bookings/{id}`. Validation comes later.
+- file: src/server.ts
+  anchor: const port = Number(process.env.PORT ?? 3000);
+  text: >-
+    Keep three things apart: HTTP (routes), rules (validation) and data (a store). A schema with Zod
+    covers most of the `400` rules in one place.
+- file: src/server.ts
+  anchor: const port = Number(process.env.PORT ?? 3000);
+  text: >-
+    Two bookings overlap when each starts before the other ends: `a.start < b.end && b.start < a.end`.
+    Check and store without an `await` in between.
+- file: src/server.ts
+  anchor: const port = Number(process.env.PORT ?? 3000);
+  text: >-
+    For the free slots, walk the bookings of the day in order and remember where the last one ended.
+    Every jump from there to the next start is a gap; do not forget the one at the end of the day.
