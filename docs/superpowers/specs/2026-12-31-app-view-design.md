@@ -44,7 +44,7 @@ The application is code that nobody has reviewed: it must not call the API of th
 - **Cookies.** The launcher cookie has no `Domain` and is removed before calling the application. `Domain` is removed from the cookies that the application sets.
 - **Editor.** code-server can forward ports at `/edit/<id>/proxy/<port>/`, which would show the application on the origin of the launcher. The images turn it off and the launcher answers 404.
 - **Frames.** The view is a `sandbox` frame without `allow-top-navigation`. The launcher cannot be framed, and the application only by the launcher.
-- **From inside Docker.** The session network is internal, so sessions reach neither the internet nor the ports of the computer. What arrives at the launcher through that network only gets the internal channel. This also covers a request that the learner's backend or dev server makes. A `stackquest` network created by an earlier version is not internal: finish the sessions, delete it with `docker network rm stackquest`, and the next session creates it again.
+- **From inside Docker.** The session network is internal, so sessions reach neither the internet nor the ports of the computer. What arrives at the launcher through that network only gets the internal channel. This also covers a request that the learner's backend or dev server makes. A `stackquest` network created by an earlier version is not internal: finish the sessions, stop the launcher with `docker compose down`, delete it with `docker network rm stackquest`, and the launcher creates it again.
 
 If the browser cannot resolve the address, the view says so and explains what to do.
 
@@ -52,6 +52,7 @@ If the browser cannot resolve the address, the view says so and explains what to
 
 ## Limits
 
+- Checked with Vite (React, Vue) and Angular, including the three applications of Lab 09 with their CMS. Angular with a production build needs `--no-hmr` to refresh.
 - Checked in Chromium only. Firefox documents support for `*.localhost`; it was not tested. Old versions of Safari may not resolve it.
 - Refreshing after a backend change goes back to the first page of the application, because the launcher cannot read the current address of another origin.
 - Inside the view, cookies of the application count as third-party and the browser may drop them. They work with **New tab**. No Lab uses cookies today.

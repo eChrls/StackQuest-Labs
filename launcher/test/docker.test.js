@@ -29,6 +29,12 @@ test('if no subnet works it explains why and deletes nothing', async () => {
   assert.ok(!f.calls.some((a) => a.includes('rm') || a.includes('prune')));
 });
 
+test('warns when the network comes from a version that did not isolate it', async (t) => {
+  const warn = t.mock.method(console, 'warn', () => {});
+  for (const internal of ['true', 'false']) await fake((a) => (a[1] === 'inspect' ? ok(`${internal}\n`) : null)).docker.ensureNetwork();
+  assert.equal(warn.mock.callCount(), 1);
+});
+
 test('reuses the network if it exists', async () => {
   const f = fake(() => null);
   await f.docker.ensureNetwork();

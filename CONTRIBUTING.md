@@ -47,7 +47,8 @@ Exercises whose application can be seen in a browser declare it in `exercise.yam
 
 - Port 8080 belongs to the editor and 7999 to StackQuest: use others. For Spring, `run: stackquest-spring com.example.Application` compiles and starts the project.
 - Sessions have no internet access. A new dependency goes in the package file of the Lab and in the image, `workbench/web/Dockerfile` or `workbench/web-java/Dockerfile`, with its line in `.dockerignore`.
-- The page must call its backend with relative addresses (`/api/...`) through the proxy of Vite or Angular.
+- The page must call its backend with relative addresses (`/api/...`) through the proxy of Vite or Angular. With a Spring backend that has CORS rules, set `changeOrigin: false` in the proxy, or writes are rejected.
+- After an edit the view must change by itself. In Angular, `ng serve` with a production build ignores hot updates: add `--no-hmr`.
 - For browser tests, use Playwright from the `web` image. It runs without root and without a sandbox of its own.
 - `verify.js` also checks that the application opens at the start and after the guide.
 

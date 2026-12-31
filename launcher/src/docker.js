@@ -42,7 +42,8 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
   }
 
   async function ensureNetwork() {
-    if ((await run(['network', 'inspect', network])).code !== 0) {
+    const existing = await run(['network', 'inspect', '--format', '{{.Internal}}', network]);
+    if (existing.code !== 0) {
       // Internal: sessions reach their services and the launcher, but neither the internet nor the ports of this computer.
       const create = (extra = []) => run(['network', 'create', '--internal', ...LABEL, ...extra, network]);
       let r = await create();
@@ -53,6 +54,8 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
           ? 'There are no free Docker networks left. List them with "docker network ls" and remove the ones you no longer need. StackQuest never deletes networks of other projects.'
           : `The network could not be created: ${r.stderr.trim()}`);
       }
+    } else if (existing.stdout.toString().trim() === 'false') {
+      console.warn(`\n  The Docker network "${network}" comes from an earlier version and lets the exercises reach the internet and this computer.\n  To renew it, finish the exercises and run: docker compose down, docker network rm ${network}, and start again.\n`);
     }
     if (selfId) {
       const r = await run(['network', 'connect', '--alias', 'launcher', network, selfId]);
