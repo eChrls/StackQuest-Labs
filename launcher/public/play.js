@@ -79,7 +79,7 @@ function drawResult() {
   const box = $('#result');
   if (view.testing) return box.replaceChildren(el('p', { className: 'verdict', textContent: 'Running the tests on your code' }));
   const t = view.lastTest;
-  if (!t) return box.replaceChildren(el('p', { textContent: 'Press "Run tests" to run the tests of this exercise.' }));
+  if (!t) return box.replaceChildren(el('p', { textContent: 'Press "Test" to run the tests of this exercise.' }));
   const passed = t.cases.filter((c) => c.status === 'pass').length;
   const verdict = t.ok ? 'Solved: all tests pass'
     : t.timedOut ? 'Your code did not finish in 3 minutes'
@@ -156,7 +156,7 @@ function render(next) {
   when('hints', view.hints, () => { drawHints(); drawBulbs(view.hints.length, view.hintsTotal); });
   when('guide', view.guide, drawGuide);
   $('#test').disabled = view.testing;
-  $('#test').textContent = view.testing ? 'Running' : 'Run tests';
+  $('#test').textContent = view.testing ? 'Testing' : 'Test';
   $('#hint').disabled = view.hints.length >= view.hintsTotal;
   $('#give-up').hidden = Boolean(view.guide);
   drawCover();

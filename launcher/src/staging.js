@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inside } from './catalog.js';
 
-const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', '.devcontainer', '.vscode',
+const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', 'vendor', 'dist', '.angular', '.devcontainer', '.vscode',
   '.env', 'compose.yml', 'Dockerfile', '.dockerignore', 'reference', 'exercises', 'interviewer', 'INTERVIEWER_GUIDE.md']);
 const skipped = (name) => SKIP.has(name) || /^README(\..+)?\.md$/i.test(name);
 const isBinary = (data) => data.subarray(0, 8000).includes(0);

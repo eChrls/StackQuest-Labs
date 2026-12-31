@@ -1,0 +1,14 @@
+--- a/frontend/src/main.ts
++++ b/frontend/src/main.ts
+@@ -35,8 +35,9 @@
+       error.value = '';
+       try {
+         await axios.post('/api/tasks/' + id + '/complete?customer=1');
+-        const task = tasks.value.find((t) => t.id === id);
+-        if (task) task.status = 'DONE';
++        // shallowRef only notices a new value, not a change inside a task:
++        // a new list makes "open" run again and the row disappears.
++        tasks.value = tasks.value.map((t) => (t.id === id ? {...t, status: 'DONE'} : t));
+       } catch (e) {
+         error.value = 'Unable to complete task';
+       }

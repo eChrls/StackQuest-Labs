@@ -8,6 +8,9 @@
   "files.autoSaveDelay": 400,
   "files.exclude": {
     "**/target": true,
+    "**/node_modules": true,
+    "**/vendor": true,
+    "**/.angular": true,
     "**/__pycache__": true,
     "**/.classpath": true,
     "**/.project": true,

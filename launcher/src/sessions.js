@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { marked } from 'marked';
 import { inside, loadExercise } from './catalog.js';
+import { MEMORY } from './docker.js';
 import { parseJUnit } from './junit.js';
 import { applyStep as patchStep, changedFiles, stage } from './staging.js';
 
 const TEST_LIMIT_MS = 180_000;
-const MEMORY = { java: '3g', python: '2g' };
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
@@ -93,7 +93,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   }
 
   const openWorkbench = (s, variant, image) =>
-    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g' });
+    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g', hosts: variant.hosts });
 
   async function prepare(s) {
     const note = (line) => { s.log = [...s.log, line].slice(-40); };
@@ -110,7 +110,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       const base = path.join(dirOf(s.id), 'base');
       await stage(repoRoot, variant, base);
       await docker.createWorkspace(s.id);
-      await docker.writeWorkspace(s.id, base, image);
+      await docker.writeWorkspace(s.id, base, image, variant.links);
       for (const service of variant.services) {
         note(`Starting ${service.name}`);
         await docker.startService(s.id, service);
@@ -320,7 +320,10 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     reset: (id) => serial(async () => {
       const s = active(id);
       await flush(id);
-      await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image);
+      const { variant } = await load(s);
+      if (variant.app) await docker.stopApp(id);
+      await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image, variant.links);
+      if (variant.app) for (const x of variant.services) await docker.recreateService(id, x);
       Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
       await persist(s);
       return get(id);

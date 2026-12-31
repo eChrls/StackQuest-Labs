@@ -93,3 +93,28 @@ test('written files carry the current date so that Maven recompiles them', async
   assert.equal(extract.length, 2);
   for (const a of extract) assert.match(a.join(' '), /-C \/workspace -xmf -/);
 });
+
+test('the session network is internal and the launcher knows its own address there', async () => {
+  const f = fake((a) => noNetwork(a) ?? (a[0] === 'inspect' ? ok('10.0.0.2\n') : null));
+  const docker = createDocker({ run: f.run, repoRoot: '/', selfId: 'me', network: 'net' });
+  assert.equal(docker.insideAddress(), null);
+  await docker.ensureNetwork();
+  assert.ok(f.calls.find((a) => a[1] === 'create').includes('--internal'));
+  assert.equal(docker.insideAddress(), '10.0.0.2');
+});
+
+test('links dependencies of the image and resolves service names to the session', async () => {
+  const f = fake(() => null);
+  await f.docker.writeWorkspace('ab12', path.resolve(import.meta.dirname), 'img', { 'frontend/node_modules': '/opt/m/node_modules' });
+  assert.deepEqual(f.calls[0].slice(-3), ['sh', 'frontend/node_modules', '/opt/m/node_modules']);
+  await f.docker.startWorkbench('ab12', { image: 'img', env: {}, token: 't', memory: '3g', hosts: ['backend'] });
+  assert.ok(f.calls[1].join(' ').includes('--add-host backend:127.0.0.1'));
+});
+
+test('the state of the application is not trusted', async () => {
+  const answer = (text) => fake((a) => (a[0] === 'exec' ? ok(text) : null)).docker.appStatus('ab12');
+  assert.equal(await answer(''), null);
+  assert.equal(await answer('{"state":"<b>"}'), null);
+  assert.deepEqual(await answer('{"state":"ready","generation":2,"extra":1,"processes":[{"name":"a","state":"ready","log":"x","y":1}]}'),
+    { state: 'ready', generation: 2, processes: [{ name: 'a', state: 'ready', log: 'x' }] });
+});

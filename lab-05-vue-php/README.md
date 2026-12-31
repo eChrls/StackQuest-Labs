@@ -12,11 +12,11 @@ Select **Lab 05 — Listen for Xdebug**, put a breakpoint under `backend/`, then
 
 ## Purpose
 
-Docker-first Vue 3/TypeScript and PHP 8.3 with MySQL 8.4. The backend is hand-written PHP with PDO (a front controller and a service class), not a Laravel application, despite the directory name. The focus is reactive state, forms and validation, async/API errors, PHP services, SQL persistence with PDO, authorization, business rules, transactions and full-stack debugging. It is intentionally different from Lab 03/04: the domain is a task desk and the candidate must follow state and authorization across Vue → HTTP → PHP → MySQL.
+Docker-first Vue 3/TypeScript and PHP 8.3 with MySQL 8.4. The backend is hand-written PHP with PDO (a front controller and a service class). The focus is reactive state, forms and validation, async/API errors, PHP services, SQL persistence with PDO, authorization, business rules, transactions and full-stack debugging. It is intentionally different from Lab 03/04: the domain is a task desk and the candidate must follow state and authorization across Vue → HTTP → PHP → MySQL.
 
 ## Run
 
-From the repository root: `docker compose -f lab-05-vue-laravel-php/compose.yml config`, then `docker compose -f lab-05-vue-laravel-php/compose.yml up --build mysql backend frontend`. UI is `http://localhost:14205`; API is `http://localhost:18085/health` and MySQL is internal only. Tests: `docker compose -f lab-05-vue-laravel-php/compose.yml --profile test run --rm backend-test`; frontend `docker compose -f lab-05-vue-laravel-php/compose.yml run --rm frontend npm run build` and `docker compose -f lab-05-vue-laravel-php/compose.yml run --rm frontend npm test`. No PHP, Composer, Node or MySQL is required on the host.
+From the repository root: `docker compose -f lab-05-vue-php/compose.yml config`, then `docker compose -f lab-05-vue-php/compose.yml up --build mysql backend frontend`. UI is `http://localhost:14205`; API is `http://localhost:18085/health` and MySQL is internal only. Tests: `docker compose -f lab-05-vue-php/compose.yml --profile test run --rm backend-test`; frontend `docker compose -f lab-05-vue-php/compose.yml run --rm frontend npm run build` and `docker compose -f lab-05-vue-php/compose.yml run --rm frontend npm test`. No PHP, Composer, Node or MySQL is required on the host.
 
 ## Domain and baseline
 

@@ -26,7 +26,7 @@ labs:
     dir: lab-03-react-spring-fullstack
     title: "React + Spring: full-stack"
     exercises:
-      - { id: T1, level: easy, title: La paginación no coincide }
+      - { id: T1, level: easy, title: The payment list skips payments, path: exercises/T1-pagination-mismatch }
       - { id: T2, level: easy, title: Una actualización correcta muestra error }
       - { id: T3, level: easy, title: El detalle no refleja el cambio de estado }
       - { id: T4, level: easy, title: Nombre de comercio incorrecto }
@@ -44,10 +44,10 @@ labs:
       - { id: I1, level: intermediate, title: Estado HTTP con RxJS }
       - { id: I2, level: intermediate, title: Validación y autorización }
   - id: lab-05
-    dir: lab-05-vue-laravel-php
+    dir: lab-05-vue-php
     title: "Vue + PHP: full-stack"
     exercises:
-      - { id: E1, level: easy, title: Completar una tarea no actualiza la lista }
+      - { id: E1, level: easy, title: A completed task stays on the list, path: exercises/E1-stale-task-list }
       - { id: E2, level: easy, title: Un título en blanco pasa la validación }
       - { id: I1, level: intermediate, title: La consulta incluye tareas terminadas }
       - { id: I2, level: intermediate, title: Un cliente inactivo completa tareas }

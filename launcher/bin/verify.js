@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadCatalog, loadExercise } from '../src/catalog.js';
-import { createDocker } from '../src/docker.js';
+import { createDocker, MEMORY } from '../src/docker.js';
 import { parseJUnit } from '../src/junit.js';
 import { applyStep, stage } from '../src/staging.js';
 
@@ -28,6 +28,18 @@ async function verify(key, variant) {
     const report = parseJUnit((await docker.exec(id, `cat ${variant.report} 2>/dev/null`, 20_000)).output);
     return { ...report, code: result.code, output: result.output, broken: new Set(report.cases.filter((c) => c.status === 'fail').map((c) => c.name)) };
   };
+  /** The application has to start on its own, with the exercise as it is. */
+  const opens = async (when) => {
+    await docker.stopApp(id);
+    await docker.startApp(id, variant.app);
+    const end = Date.now() + 120_000;
+    let status = null;
+    while (status?.state !== 'ready' && status?.state !== 'failed' && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 1000));
+      status = await docker.appStatus(id);
+    }
+    if (status?.state !== 'ready') problems.push(`the app does not open ${when}: ${JSON.stringify(status?.processes ?? 'no answer').slice(-1500)}`);
+  };
   try {
     await stage(repoRoot, variant, base);
     await readFile(path.join(base, variant.open));
@@ -40,14 +52,16 @@ async function verify(key, variant) {
 
     const image = await docker.buildImage(variant.image, () => {});
     await docker.createWorkspace(id);
-    await docker.writeWorkspace(id, base, image);
+    await docker.writeWorkspace(id, base, image, variant.links);
     for (const s of variant.services) await docker.startService(id, s);
-    await docker.startWorkbench(id, { image, env: variant.env, token: '-', memory: '3g' });
+    await docker.startWorkbench(id, { image, env: variant.env, token: '-', memory: MEMORY[variant.image] ?? '3g', hosts: variant.hosts });
+    if (variant.app) await opens('at the start');
 
     const before = await run(variant.test);
     if (!before.failed) problems.push(`at least one test should fail at the start (${before.total} run)\n${before.output.slice(-1500)}`);
     const suiteBefore = await run(variant.suite);
     await docker.writeFiles(id, done, [...touched]);
+    if (variant.app) await opens('after the guide');
     const after = await run(variant.test);
     if (after.code !== 0 || !after.total || after.failed) problems.push(`after the guide, ${after.failed} of ${after.total} fail: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
     const suiteAfter = await run(variant.suite);

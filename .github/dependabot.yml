@@ -1,10 +1,10 @@
 version: 2
 updates:
   - package-ecosystem: composer
-    directory: /lab-05-vue-laravel-php/backend
+    directory: /lab-05-vue-php/backend
     schedule: { interval: weekly }
   - package-ecosystem: docker
-    directory: /lab-05-vue-laravel-php/backend
+    directory: /lab-05-vue-php/backend
     schedule: { interval: weekly }
   - package-ecosystem: npm
     directory: /
