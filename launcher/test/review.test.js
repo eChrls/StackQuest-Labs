@@ -128,7 +128,7 @@ test('the saved review has the comments and, at the end, the comparison', () => 
 test('a problem is only proven by its own tests, and all of them have to fail', () => {
   const problems = [{ kind: 'security' }, { kind: 'correctness' }, { kind: 'performance' }, { kind: 'tests' }];
   const cases = [
-    { title: 'problem_1_the_code_is_in_the_answer', status: 'fail' },
+    { title: 'test_problem_1_the_name_that_pytest_wants', status: 'fail' },
     { title: 'problem_2_one', status: 'fail' }, { title: 'problem_2_other', status: 'pass' },
     { title: 'problem_10_is_not_problem_1', status: 'pass' }, { title: 'something_that_was_right', status: 'fail' },
   ];

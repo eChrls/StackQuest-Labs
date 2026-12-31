@@ -124,7 +124,7 @@ export function unproven(problems, cases) {
   const wrong = [];
   const own = problems.map(() => []);
   for (const c of cases) {
-    const n = Number(c.title.match(/(?:^|\W)problem_(\d+)/)?.[1]);
+    const n = Number(c.title.match(/(?:^|[^a-z])problem_(\d+)/)?.[1]);
     if (own[n - 1]) own[n - 1].push(c);
     else if (n) wrong.push(`"${c.title}" does not belong to any problem`);
     else if (c.status !== 'pass') wrong.push(`"${c.title}" fails with the change`);
