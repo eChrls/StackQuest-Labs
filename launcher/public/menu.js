@@ -4,7 +4,8 @@ const LEVELS = { easy: 'Easy', intermediate: 'Intermediate', advanced: 'Advanced
 const REPO = 'https://github.com/eChrls/StackQuest-Labs/tree/main';
 
 async function api(route, method = 'GET', body) {
-  const res = await fetch(`/api/${route}`, { method, body: body && JSON.stringify(body) });
+  const res = await fetch(`/api/${route}`, { method, body: body && JSON.stringify(body) })
+    .catch(() => { throw new Error('StackQuest does not answer. Check that Docker is running and start StackQuest again.'); });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
   return data;
@@ -39,8 +40,10 @@ function draw() {
     return [el('section', { className: 'lab' }, el('h2', { textContent: lab.title }), ...columns)];
   }));
   const ready = labs.flatMap((l) => l.exercises).filter((e) => e.playable).length;
+  const all = labs.flatMap((l) => l.exercises).length;
+  $('#playable').hidden = ready === all;
   $('#message').textContent = shown
-    ? `${ready} exercises can be played in the browser (in blue). The rest open their guide on GitHub.`
+    ? ready === all ? `${shown} ${shown === 1 ? 'exercise' : 'exercises'}` : `${ready} exercises can be played in the browser (in blue). The rest open their guide on GitHub.`
     : 'No exercise matches. Try another level or language.';
 }
 

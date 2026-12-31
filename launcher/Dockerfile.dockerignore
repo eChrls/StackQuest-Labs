@@ -1,0 +1,21 @@
+# The published image: the exercises and what is needed to build their tools, nothing else.
+**/.git
+**/.claude
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+**/target
+**/vendor
+**/dist
+**/.angular
+**/__pycache__
+**/.pytest_cache
+.github
+.githooks
+attempts
+intentos
+docs
+tools
+launcher/test
+**/*.log

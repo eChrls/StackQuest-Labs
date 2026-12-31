@@ -1,16 +1,7 @@
 #!/bin/sh
-# Leaves the editor without AI and with the StackQuest settings. Runs when the image is built.
+# Leaves the editor with the StackQuest settings. Runs when the image is built.
 set -eu
-vscode=/usr/lib/code-server/lib/vscode
-workbench=$vscode/out/vs/code/browser/workbench/workbench.js
-
-rm -rf "$vscode/extensions/copilot"
-# The chat.disableAIFeatures setting hides everything except the command that turns Copilot back on.
-sed -i -E 's/(CHAT_SETUP_ACTION_LABEL,category:[^,]+,)f1:!0/\1f1:!1/' "$workbench"
-grep -qE 'CHAT_SETUP_ACTION_LABEL,category:[^,]+,f1:!1' "$workbench" || {
-  echo "This version of code-server declares the Copilot command differently: check setup.sh" >&2
-  exit 1
-}
+[ ! -d /usr/lib/code-server/lib/vscode/extensions/copilot ] || { echo "Start the Dockerfile with FROM workbench-base: this editor still has AI" >&2; exit 1; }
 
 # The Angular language server takes 400 MB and starts with any TypeScript file: only where there is an Angular application.
 for file in /opt/stackquest/extensions/angular.ng-template-*/package.json; do

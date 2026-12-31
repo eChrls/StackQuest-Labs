@@ -13,7 +13,7 @@ import { applyStep, stage } from '../src/staging.js';
 const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
 const { hasAnchor } = createRequire(import.meta.url)(path.join(repoRoot, 'workbench/common/extension/anchor.js'));
 // Its own network: on the sessions' network, two databases with the same name would mix.
-const docker = createDocker({ repoRoot, network: `stackquest-verify-${randomBytes(4).toString('hex')}` });
+const docker = createDocker({ repoRoot, registry: process.env.STACKQUEST_REGISTRY, network: `stackquest-verify-${randomBytes(4).toString('hex')}` });
 const LIMIT = 300_000;
 
 async function verify(key, variant) {
@@ -50,7 +50,7 @@ async function verify(key, variant) {
     const touched = new Set();
     for (const step of variant.steps) for (const f of await applyStep(done, step.patch)) touched.add(f);
 
-    const image = await docker.buildImage(variant.image, () => {});
+    const image = await docker.workImage(variant.image);
     await docker.createWorkspace(id);
     await docker.writeWorkspace(id, base, image, variant.links);
     for (const s of variant.services) await docker.startService(id, s);

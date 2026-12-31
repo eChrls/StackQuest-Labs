@@ -12,7 +12,8 @@ let busy = false;
 let testing = false;
 
 async function api(action, body) {
-  const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {});
+  const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {})
+    .catch(() => { throw new Error('StackQuest does not answer. If Docker has stopped, start it and then StackQuest: your code is kept.'); });
   const data = await res.json();
   if (!res.ok) throw Object.assign(new Error(data.error), { status: res.status });
   return data;
@@ -137,10 +138,31 @@ function appNote(title, text, output) {
 }
 
 const appUrl = () => `http://${appHost}:${location.port}/`;
+let appLoading = false;
+let appGiveUp;
+/** The application answers long before its page is drawn: until then the frame would be blank. */
 function loadApp() {
+  appLoading = true;
+  $('#app-state').textContent = 'Loading';
   $('#app-frame').hidden = false;
+  if (!$('#app-frame').src) {
+    $('#app-frame').classList.add('loading');
+    appNote('Loading the page', 'The application is running. Its first page takes a few seconds.');
+  }
   $('#app-frame').src = appUrl();
+  // A page that never finishes loading may still be worth seeing.
+  clearTimeout(appGiveUp);
+  appGiveUp = setTimeout(appShown, 20_000);
 }
+function appShown() {
+  if (!appLoading) return;
+  appLoading = false;
+  clearTimeout(appGiveUp);
+  $('#app-frame').classList.remove('loading');
+  appNote('');
+  $('#app-state').textContent = 'Running';
+}
+$('#app-frame').addEventListener('load', appShown);
 
 /** The application has an address of its own so that its code cannot touch StackQuest. Not every browser resolves it. */
 async function reachable() {
@@ -156,15 +178,15 @@ async function drawApp() {
   appHost = status.host;
   $('#app-tab').href = appUrl();
   const broken = status.processes.find((p) => p.state === 'failed');
-  $('#app-state').textContent = { starting: 'Starting', ready: 'Running', failed: 'Stopped' }[status.state];
+  $('#app-state').textContent = { starting: 'Starting', ready: appLoading ? 'Loading' : 'Running', failed: 'Stopped' }[status.state];
   if (broken) return appNote(`The ${broken.name} has stopped`, 'It starts again when you save a change.', broken.log.trim());
   if (status.state === 'starting') return appNote(appLoaded ? '' : 'Starting the application', 'It takes a few seconds. The view opens on its own.');
-  if (status.generation === appLoaded) return appNote('');
+  if (status.generation === appLoaded) return appLoading ? null : appNote('');
   if (!await reachable()) {
     $('#app-frame').hidden = true;
     return appNote('This browser cannot open the application', `It does not find ${appHost}, an address of this computer. Open StackQuest in Chrome, Edge or Firefox. A VPN, proxy or DNS filter can also block it: allow *.localhost there.`);
   }
-  appNote('');
+  if (appLoaded) appNote('');
   appLoaded = status.generation;
   return loadApp();
 }
@@ -193,12 +215,22 @@ function when(name, data, draw) {
   if (DRAWN[name] !== now) { DRAWN[name] = now; draw(); }
 }
 
+function drawProgress(p) {
+  $('#progress').hidden = !p;
+  if (!p) return;
+  const known = p.total > 0;
+  if (known) { $('#progress-bar').max = p.total; $('#progress-bar').value = p.done; } else $('#progress-bar').removeAttribute('value');
+  $('#progress-label').textContent = p.label;
+  const mb = (n) => Math.round(n / 1e6);
+  $('#progress-amount').textContent = !known ? '' : p.unit === 'bytes' ? `${mb(p.done)} of ${mb(p.total)} MB` : `step ${p.done} of ${p.total}`;
+}
+
 function drawCover() {
   $('#cover').hidden = view.status === 'running' && entered;
   $('#tools').hidden = view.status !== 'running' || !entered;
   if ($('#cover').hidden) return;
   const [title, text, action] = {
-    preparing: ['Preparing the exercise', 'The first time the editor is downloaded and it takes several minutes. After that, seconds.', null],
+    preparing: ['Preparing the exercise', view.progress ? 'Only the first time with these tools. After that, seconds.' : 'It takes a few seconds.', null],
     failed: ['It could not be prepared', view.error, 'Try again'],
     stopped: ['Exercise paused', 'Your code, hints and time are saved.', 'Continue'],
     running: editorReady ? ['All set', 'Escape stays in the editor. To leave full screen, hold the key down.', 'Enter'] : ['Opening the editor', 'It takes a few seconds.', null],
@@ -207,6 +239,7 @@ function drawCover() {
   $('#cover-text').textContent = text ?? '';
   $('#enter').hidden = !action;
   if (action) $('#enter').textContent = action;
+  drawProgress(view.status === 'preparing' ? view.progress : null);
   $('#log').replaceChildren(...(view.status === 'preparing' ? view.log : []).map((l) => el('li', { textContent: l.slice(0, 160) })));
 }
 
@@ -284,7 +317,7 @@ $('#give-up').addEventListener('click', async () => {
 });
 async function save() {
   const r = await act('save');
-  if (r) toast(r.saved ? `Copy saved in attempts/${r.saved}` : 'You have not changed anything yet: there is nothing to save.');
+  if (r) toast(r.saved ? `Copy saved in ${view.attempts}/${r.saved}` : 'You have not changed anything yet: there is nothing to save.');
   return r;
 }
 $('#save').addEventListener('click', save);
@@ -294,7 +327,7 @@ $('#reset').addEventListener('click', async () => {
   }
 });
 $('#finish').addEventListener('click', async () => {
-  const answer = await ask('Finish the exercise?', 'Finishing deletes the code of this session. A saved copy stays in the attempts folder, outside Git.',
+  const answer = await ask('Finish the exercise?', `Finishing deletes the code of this session. A saved copy stays in ${view.attempts}.`,
     [['drop', 'Finish without saving'], ['save', 'Save and finish']]);
   if (!answer || (answer === 'save' && !await save())) return;
   // Otherwise the view asks for an application that is being deleted.
@@ -321,6 +354,7 @@ async function poll() {
   try {
     const next = await api('');
     if (!busy || (testing && next.testing)) render(next);
+    if (view.status === 'preparing') { setTimeout(poll, 700); return; }
     if (view.status === 'running' && !editorReady && !opening) { opening = true; await openEditor(); opening = false; }
     if (view.status === 'stopped') { entered = false; drawCover(); }
   } catch (e) {
@@ -328,7 +362,7 @@ async function poll() {
     // The launcher has restarted: requesting the page renews the permission.
     if (e.status === 403) await fetch(location.pathname).catch(() => {});
     else if (e.status === 404) { location.replace('/'); return; }
-    else toast('Cannot reach StackQuest. Check that Docker is still running.');
+    else toast(e.message);
   }
   setTimeout(poll, 2000);
 }

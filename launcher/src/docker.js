@@ -1,7 +1,6 @@
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readdir, readFile, statfs } from 'node:fs/promises';
-import path from 'node:path';
+import { statfs } from 'node:fs/promises';
+import { createImages } from './images.js';
 
 const LABEL = ['--label', 'stackquest=1'];
 const GIB = 1024 ** 3;
@@ -27,13 +26,8 @@ const sidOk = (sid) => { if (!/^[a-f0-9]{4,16}$/.test(sid)) throw new Error('Inv
 const name = (sid, part) => `stackquest-${sidOk(sid)}-${part}`;
 const envArgs = (env) => Object.entries(env ?? {}).flatMap(([k, v]) => ['--env', `${k}=${v}`]);
 
-async function filesUnder(full) {
-  const entries = await readdir(full, { withFileTypes: true }).catch(() => null);
-  if (!entries) return [full];
-  return (await Promise.all(entries.map((e) => filesUnder(path.join(full, e.name))))).flat();
-}
-
-export function createDocker({ run = (args, opts) => runProcess('docker', args, opts), repoRoot, selfId, network = 'stackquest' }) {
+export function createDocker({ run = (args, opts) => runProcess('docker', args, opts), repoRoot, selfId, network = 'stackquest', registry, pull, sizes }) {
+  const images = createImages({ run, repoRoot, registry, pull, sizes, labels: LABEL });
   let inside = null;
   async function must(args, opts) {
     const r = await run(args, opts);
@@ -72,23 +66,16 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
     const memory = Number(info.stdout.toString().trim());
     if (memory && memory < 4 * GIB) problems.push(`Docker only has ${(memory / GIB).toFixed(1)} GB of memory. Java exercises need about 4 GB.`);
     const disk = await statfs('/').catch(() => null);
-    if (disk && disk.bavail * disk.bsize < 6 * GIB) problems.push('Docker has less than 6 GB of disk left. The first build may not fit.');
+    if (disk && disk.bavail * disk.bsize < 4 * GIB) problems.push('Docker has less than 4 GB of disk left. The download may not fit.');
     return { ok: true, problems };
   }
 
-  /** Builds the image only if something it contains has changed. */
-  async function buildImage(image, onLine) {
-    const dockerfile = path.join(repoRoot, 'workbench', image, 'Dockerfile');
-    const source = (await readFile(dockerfile, 'utf8')).replace(/\r\n/g, '\n');
-    const copied = [...source.matchAll(/^COPY (?!.*--from=)(?:--\S+ )*(.+) \S+$/gm)].flatMap((m) => m[1].split(/\s+/));
-    const files = (await Promise.all(copied.map((c) => filesUnder(path.join(repoRoot, c))))).flat().sort();
-    const hash = createHash('sha256').update(source);
-    for (const f of files) hash.update(path.relative(repoRoot, f).split(path.sep).join('/')).update((await readFile(f, 'latin1')).replace(/\r\n/g, '\n'));
-    const tag = `stackquest/workbench-${image}:${hash.digest('hex').slice(0, 12)}`;
-    if ((await run(['image', 'inspect', tag])).code !== 0) {
-      await must(['build', '--progress', 'plain', ...LABEL, '-t', tag, '-f', dockerfile, repoRoot], { onLine });
-    }
-    return tag;
+  /** Folder of this computer where the attempts are saved, or null if nobody mounted one. */
+  async function attemptsFolder(inner) {
+    const r = await run(['inspect', '--format', '{{json .Mounts}}', selfId]);
+    if (r.code !== 0) return null;
+    const source = JSON.parse(r.stdout.toString()).find((m) => m.Destination === inner && m.Type === 'bind')?.Source;
+    return source?.replace(/^\/(?:run\/desktop\/mnt\/host|host_mnt)\/([a-z])\//, (_, drive) => `${drive.toUpperCase()}:/`).replace(/^\/host_mnt\//, '/') ?? null;
   }
 
   const workspace = (sid) => name(sid, 'workspace');
@@ -115,7 +102,11 @@ export function createDocker({ run = (args, opts) => runProcess('docker', args, 
     insideAddress: () => inside,
     removeNetwork: () => must(['network', 'rm', network]),
     preflight,
-    buildImage,
+    attemptsFolder,
+    describeImage: images.describe,
+    /** Leaves the work image ready: from this computer, downloaded or built. */
+    workImage: images.workbench,
+    serviceImage: images.service,
     waitReady,
     createWorkspace: (sid) => must(['volume', 'create', ...session(sid), workspace(sid)]),
 

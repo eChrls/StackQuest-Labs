@@ -14,7 +14,8 @@ async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
   const calls = []; const ws = {}; const alive = new Set(); const pruned = new Set();
   const docker = {
     ensureNetwork: async () => {}, preflight: async () => ({ ok: true, problems: [] }),
-    buildImage: async (n) => `img-${n}`,
+    workImage: async (n) => `img-${n}`,
+    serviceImage: async () => {},
     createWorkspace: async (id) => { ws[id] = await temp(); },
     startService: async (id, s) => calls.push(['service', id, s.name]),
     startWorkbench: async (id, o) => { alive.add(id); calls.push(['work', id, o]); },
@@ -60,7 +61,7 @@ test('rejects unknown exercises and variants', async () => {
 });
 
 test('a preparation failure is explained and leaves nothing in Docker', async () => {
-  const s = await setup({ buildImage: async () => { throw new Error('no network'); } });
+  const s = await setup({ workImage: async () => { throw new Error('no network'); } });
   const id = await s.begin(); const v = await s.sessions.get(id);
   assert.equal(v.status, 'failed'); assert.match(v.error, /no network/);
   assert.ok(s.calls.some((c) => c[0] === 'remove' && c[1] === id));
@@ -257,4 +258,23 @@ test('starting over also restores the data of the application', async () => {
   const s = await setup(); const id = await s.begin('lab-05/E1', 'vue'); s.calls.length = 0;
   await s.sessions.reset(id);
   assert.deepEqual(s.calls, [['stopApp', id], ['recreate', id, 'mysql']]);
+});
+
+test('shows the progress of a download while it prepares, and nothing afterwards', async () => {
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const s = await setup({ workImage: async (_, { progress }) => { progress({ label: 'Downloading', unit: 'bytes', done: 1, total: 2 }); await gate; progress(null); return 'img'; } });
+  const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python' });
+  while (!(await s.sessions.get(id)).progress) await new Promise((r) => setTimeout(r, 5));
+  assert.equal((await s.sessions.get(id)).progress.done, 1);
+  release();
+  await s.sessions.idle();
+  assert.equal((await s.sessions.get(id)).progress, null);
+});
+
+test('without a folder for attempts it says how to get one', async () => {
+  const s = await setup({}, { attemptsFolder: null });
+  const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python' });
+  await s.sessions.idle();
+  await assert.rejects(s.sessions.save(id), /README/);
 });

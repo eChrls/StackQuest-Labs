@@ -1,8 +1,8 @@
-FROM codercom/code-server:4.151.0
+FROM workbench-base
 USER root
-RUN apt-get update && apt-get upgrade -y \
+RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 python3-venv \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* /var/cache/debconf/*-old /var/log/*
 COPY workbench/devops/requirements.txt /tmp/requirements.txt
 RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 # Terraform and the only provider the lab uses, unpacked so that "terraform init" links it instead of copying it.
@@ -29,6 +29,3 @@ COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stack
 COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
 RUN sh /tmp/setup.sh
 USER coder
-WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--disable-proxy", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
-CMD ["/workspace"]

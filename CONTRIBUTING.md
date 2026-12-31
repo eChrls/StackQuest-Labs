@@ -12,7 +12,7 @@ Thank you for helping make StackQuest Labs realistic, reproducible, and useful. 
 
 ## Attempts are not contributions
 
-Practise in [StackQuest Web](README.md#play-in-the-browser): your code lives in the session and never touches the repository. Saved copies go to `attempts/`, which Git ignores. Pull requests are for new exercises, better hints or guides, and project improvements.
+Practise in [StackQuest Web](README.md): your code lives in the session and never touches the repository. Saved copies go to `attempts/`, which Git ignores. Pull requests are for new exercises, better hints or guides, and project improvements.
 
 ## Web exercises
 
@@ -51,6 +51,16 @@ Exercises whose application can be seen in a browser declare it in `exercise.yam
 - After an edit the view must change by itself. In Angular, `ng serve` with a production build ignores hot updates: add `--no-hmr`.
 - For browser tests, use Playwright from the `web` image. It runs without root and without a sandbox of its own.
 - `verify.js` also checks that the application opens at the start and after the guide.
+
+## Work images
+
+Each folder of `workbench/` is an image with the editor and the tools of a language. Their Dockerfiles start with `FROM workbench-base`, or `FROM workbench-jvm` for Java: the launcher builds that one first. To build one by hand, use `docker compose run --rm launcher node bin/images.js build python`.
+
+- Everything the exercises need goes in the image: sessions have no internet. Each file it copies also needs a line in `.dockerignore`.
+- Keep the last steps (StackQuest extension, settings and `setup.sh`) at the end, so that changing them does not download everything again.
+- Pin the versions of the editor extensions. The tag of an image is a hash of its Dockerfile and its files: whatever is not pinned can change without anyone noticing.
+
+After adding exercises to `launcher/catalog.yaml`, draw the map of the README again: `npm ci` in `launcher/`, then `node tools/readme/labs-map.mjs`.
 
 ## New Labs and challenges
 

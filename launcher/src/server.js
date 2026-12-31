@@ -137,8 +137,12 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
 if (process.argv[1] === import.meta.filename) {
   const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
   const port = Number(process.env.STACKQUEST_PORT ?? 17300);
-  const docker = createDocker({ repoRoot, selfId: hostname(), network: process.env.STACKQUEST_NETWORK });
-  const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir: process.env.STACKQUEST_ATTEMPTS ?? '/attempts' });
+  const docker = createDocker({ repoRoot, selfId: hostname(), network: process.env.STACKQUEST_NETWORK, registry: process.env.STACKQUEST_REGISTRY });
+  const attemptsDir = process.env.STACKQUEST_ATTEMPTS ?? '/attempts';
+  // The published image brings its exercises, so the owner of the attempts is known by their folder and not by the clone.
+  const published = process.env.STACKQUEST_PUBLISHED === '1';
+  const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir,
+    attemptsFolder: published ? await docker.attemptsFolder(attemptsDir) : 'attempts', ownerOf: published ? attemptsDir : repoRoot });
   await sessions.init();
   // Editors that were already open need the launcher on their network.
   await docker.ensureNetwork().catch((e) => console.error(e.message));
