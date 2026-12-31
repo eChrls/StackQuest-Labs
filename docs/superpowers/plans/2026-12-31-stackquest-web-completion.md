@@ -29,8 +29,8 @@
 | 1 | `web-platform` | App view, Node, PHP and browser images, English launcher, parallel CI | Opus 5.6, high | now |
 | 1 | `devops` | Lab 08 (6) | Sonnet 5.6, high | now |
 | 2 | `lab-03` | Lab 03 (9) | Sonnet 5.6, high | `web-platform` |
-| 2 | `labs-04-05` | Lab 04 (4), lab 05 (5) | Sonnet 5.6, high | `web-platform` |
-| 2 | `lab-09` | Lab 09 (3) | Sonnet 5.6, high | `web-platform` |
+| 2 | `labs-04-05` | Lab 04 (4), lab 05 (5) | Sonnet 5.6, medium | `web-platform` |
+| 2 | `lab-09` | Lab 09 (3) | Sonnet 5.6, medium | `web-platform` |
 | 3 | `delivery` | Published images, single command, new README | Opus 5.6, medium | waves 1 and 2 |
 | 3 | `sql-and-tests` | SQL lab (6), write-the-tests (3) | Sonnet 5.6, high | wave 1 |
 | 3 | `node-backend` | Node.js and TypeScript lab (6), build from scratch (2) | Sonnet 5.6, high | `web-platform` |
