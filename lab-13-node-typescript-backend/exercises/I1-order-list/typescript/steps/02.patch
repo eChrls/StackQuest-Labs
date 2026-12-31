@@ -1,0 +1,66 @@
+diff --git a/src/data/orders.ts b/src/data/orders.ts
+index 4a40ac0..17b0b4a 100644
+--- a/src/data/orders.ts
++++ b/src/data/orders.ts
+@@ -54,12 +54,12 @@ export async function countOrders(db: Queryable): Promise<number> {
+   return rows[0]!.total;
+ }
+ 
+-export async function itemsOfOrder(db: Queryable, orderId: number): Promise<NamedItemRow[]> {
+-  // The name of the product comes in the same query: no extra trip for each line.
++/** The lines of several orders at once: one query for a whole page. */
++export async function itemsOfOrders(db: Queryable, orderIds: number[]): Promise<NamedItemRow[]> {
+   const { rows } = await db.query<NamedItemRow>(
+     `SELECT ${ITEM}, p.name FROM order_items i JOIN products p ON p.id = i.product_id
+-     WHERE order_id = $1 ORDER BY i.id`,
+-    [orderId],
++     WHERE order_id = ANY($1::int[]) ORDER BY i.id`,
++    [orderIds],
+   );
+   return rows;
+ }
+diff --git a/src/services/orders.ts b/src/services/orders.ts
+index 4ed4e7a..d727117 100644
+--- a/src/services/orders.ts
++++ b/src/services/orders.ts
+@@ -1,5 +1,5 @@
+ import type pg from 'pg';
+-import { countOrders, findOrderRow, insertItem, insertOrder, itemsOfOrder, listOrderRows, type OrderRow } from '../data/orders';
++import { countOrders, findOrderRow, insertItem, insertOrder, itemsOfOrders, listOrderRows, type OrderRow } from '../data/orders';
+ import { findProduct, takeStock, type Queryable } from '../data/products';
+ import { HttpError, notFound } from '../errors';
+ import type { CreateOrderInput } from '../validation';
+@@ -15,10 +15,14 @@ export interface Order extends OrderRow {
+   items: OrderItem[];
+ }
+ 
+-async function withItems(db: Queryable, order: OrderRow): Promise<Order> {
+-  const rows = await itemsOfOrder(db, order.id);
+-  const items = rows.map(({ productId, name, quantity, unitPriceCents }) => ({ productId, name, quantity, unitPriceCents }));
+-  return { ...order, items };
++/** Adds the lines to a list of orders with a single query, whatever the length of the list. */
++async function withItems(db: Queryable, orders: OrderRow[]): Promise<Order[]> {
++  const byOrder = new Map<number, OrderItem[]>(orders.map((order) => [order.id, []]));
++  for (const { orderId, productId, name, quantity, unitPriceCents } of await itemsOfOrders(db, [...byOrder.keys()])) {
++    byOrder.get(orderId)!.push({ productId, name, quantity, unitPriceCents });
++  }
++  // The order of the page is the one of the list, and an order without lines keeps its empty array.
++  return orders.map((order) => ({ ...order, items: byOrder.get(order.id)! }));
+ }
+ 
+ export async function createOrder(pool: pg.Pool, input: CreateOrderInput): Promise<Order> {
+@@ -46,12 +50,10 @@ export async function createOrder(pool: pg.Pool, input: CreateOrderInput): Promi
+ export async function getOrder(db: Queryable, id: number): Promise<Order> {
+   const order = await findOrderRow(db, id);
+   if (!order) throw notFound(`Order ${id}`);
+-  return withItems(db, order);
++  return (await withItems(db, [order]))[0]!;
+ }
+ 
+ export async function listOrders(db: Queryable, page: number, pageSize: number) {
+   const rows = await listOrderRows(db, pageSize, (page - 1) * pageSize);
+-  const data: Order[] = [];
+-  for (const row of rows) data.push(await withItems(db, row));
+-  return { data, page, pageSize, total: await countOrders(db) };
++  return { data: await withItems(db, rows), page, pageSize, total: await countOrders(db) };
+ }

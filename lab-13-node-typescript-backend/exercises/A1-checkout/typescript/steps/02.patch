@@ -1,0 +1,52 @@
+diff --git a/src/data/products.ts b/src/data/products.ts
+index e9051e2..ec06fbd 100644
+--- a/src/data/products.ts
++++ b/src/data/products.ts
+@@ -38,6 +38,18 @@ export async function findProduct(db: Queryable, id: number): Promise<Product |
+   return rows[0];
+ }
+ 
++/**
++ * Reads products and locks their rows until the transaction ends: whoever comes next waits and then
++ * sees the new stock. Locking in id order means that two orders can never wait for each other.
++ */
++export async function lockProductsForSale(db: Queryable, ids: number[]): Promise<Map<number, Product>> {
++  const { rows } = await db.query<Product>(
++    `SELECT ${COLUMNS} FROM products WHERE id = ANY($1::int[]) ORDER BY id FOR UPDATE`,
++    [ids],
++  );
++  return new Map(rows.map((product) => [product.id, product]));
++}
++
+ export async function allProducts(db: Queryable): Promise<Product[]> {
+   const { rows } = await db.query<Product>(`SELECT ${COLUMNS} FROM products ORDER BY id`);
+   return rows;
+diff --git a/src/services/orders.ts b/src/services/orders.ts
+index e4d44cf..3fdcc54 100644
+--- a/src/services/orders.ts
++++ b/src/services/orders.ts
+@@ -1,6 +1,6 @@
+ import type pg from 'pg';
+ import { countOrders, findOrderRow, insertItem, insertOrder, itemsOfOrder, listOrderRows, type OrderRow } from '../data/orders';
+-import { findProduct, takeStock, type Queryable } from '../data/products';
++import { findProduct, lockProductsForSale, takeStock, type Queryable } from '../data/products';
+ import { HttpError, notFound } from '../errors';
+ import { inTransaction } from '../transaction';
+ import type { CreateOrderInput } from '../validation';
+@@ -27,11 +27,15 @@ async function withItems(db: Queryable, order: OrderRow): Promise<Order> {
+ 
+ export async function createOrder(pool: pg.Pool, input: CreateOrderInput): Promise<Order> {
+   const id = await inTransaction(pool, async (client) => {
++    // Checking the stock is only worth something if nobody can change it before the update.
++    const products = await lockProductsForSale(client, input.items.map((item) => item.productId));
+     const lines = [];
+     for (const { productId, quantity } of input.items) {
+-      const product = await findProduct(client, productId);
++      const product = products.get(productId);
+       if (!product) throw notFound(`Product ${productId}`);
+       if (product.stock < quantity) throw new HttpError(409, 'out_of_stock', `Not enough stock of ${product.sku}`);
++      // The same product may be on two lines of one order.
++      product.stock -= quantity;
+       await takeStock(client, productId, quantity);
+       lines.push({ productId, quantity, unitPriceCents: product.priceCents });
+     }

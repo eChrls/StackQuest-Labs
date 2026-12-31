@@ -1,0 +1,12 @@
+id: I1
+level: intermediate
+minutes: 35
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-12-write-the-tests/python
+    open: test_rate_limiter.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml grading
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml
+    report: /tmp/stackquest/*.xml

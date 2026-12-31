@@ -1,0 +1,43 @@
+--- a/test_rate_limiter.py
++++ b/test_rate_limiter.py
+@@ -18,4 +18,39 @@
+     assert limiter.allow("ana") is True
+ 
+ 
+-# TODO: add the tests that are missing.
++def make(limit=2, window=60):
++    clock = FakeClock()
++    return RateLimiter(limit=limit, window=window, clock=clock), clock
++
++
++def test_no_more_than_the_limit_is_allowed_in_any_window():
++    limiter, clock = make()
++    clock.now = 1019
++    assert limiter.allow("ana")
++    assert limiter.allow("ana")
++    clock.now = 1021  # past a round minute, still inside the window
++    assert not limiter.allow("ana")
++
++
++def test_a_request_stops_counting_exactly_one_window_later():
++    limiter, clock = make(limit=1)
++    assert limiter.allow("ana")
++    clock.now += 59
++    assert not limiter.allow("ana")
++    clock.now += 1
++    assert limiter.allow("ana")
++
++
++def test_rejected_requests_do_not_count():
++    limiter, clock = make(limit=1)
++    assert limiter.allow("ana")
++    clock.now += 30
++    assert not limiter.allow("ana")
++    clock.now += 30
++    assert limiter.allow("ana")
++
++
++def test_each_client_has_its_own_count():
++    limiter, _ = make(limit=1)
++    assert limiter.allow("ana")
++    assert limiter.allow("bo")

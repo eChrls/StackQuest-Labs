@@ -1,0 +1,16 @@
+- file: src/test/java/com/example/parking/ParkingFeeTest.java
+  anchor: "// TODO: add"
+  text: >-
+    Go through the rules one by one and write at least one test for each. Which exact values separate two outcomes?
+- file: src/test/java/com/example/parking/ParkingFeeTest.java
+  anchor: "feeAfter(Duration stay)"
+  text: >-
+    Bugs live on the limits: exactly 15 minutes and one second more, exactly one hour and one second more, exactly 24 hours and a little more.
+- file: src/test/java/com/example/parking/ParkingFeeTest.java
+  anchor: "class ParkingFeeTest"
+  text: >-
+    Combine rules too: an electric car that reaches the daily maximum, a second day with a few minutes left, a lost ticket for a short stay.
+- file: src/test/java/com/example/parking/ParkingFeeTest.java
+  anchor: "void halfAnHourCostsOneHour"
+  text: >-
+    If the second implementation fails your tests, you are asserting something that no rule says, such as an exception message.

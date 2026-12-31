@@ -1,0 +1,7 @@
+# The booking service, outside StackQuest Web.
+FROM node:24-trixie-slim
+WORKDIR /app
+COPY booking-service/package.json booking-service/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY booking-service .
+CMD ["npm", "test"]

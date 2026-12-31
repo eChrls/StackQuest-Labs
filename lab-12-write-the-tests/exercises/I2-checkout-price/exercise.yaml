@@ -1,0 +1,14 @@
+id: I2
+level: intermediate
+minutes: 35
+variants:
+  typescript:
+    label: TypeScript
+    image: web
+    source: lab-12-write-the-tests/typescript
+    open: tests/checkout.test.ts
+    links:
+      node_modules: /opt/stackquest/modules/lab-05/frontend/node_modules
+    test: node grading/grade.mjs
+    suite: node grading/grade.mjs
+    report: /tmp/stackquest/report.xml

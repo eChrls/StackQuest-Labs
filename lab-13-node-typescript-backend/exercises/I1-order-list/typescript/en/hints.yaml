@@ -1,0 +1,20 @@
+- file: src/services/orders.ts
+  anchor: export async function listOrders(
+  text: >-
+    Follow one request and write down every query it makes. Which of them repeat once per order, and
+    which once per line?
+- file: src/services/orders.ts
+  anchor: const product = await findProduct(db, row.productId);
+  text: >-
+    One query per line, only to read a name. The query of the lines can bring the name itself with a
+    `JOIN`.
+- file: src/data/orders.ts
+  anchor: export async function itemsOfOrder(
+  text: >-
+    Then ask for the lines of all the orders of the page at once: `WHERE order_id = ANY($1::int[])`,
+    and group them by order in the code.
+- file: src/services/orders.ts
+  anchor: for (const row of rows) data.push(await withItems(db, row));
+  text: >-
+    Build a `Map` from order id to an empty list, fill it with the lines, and join it with the page of
+    orders. The page itself keeps coming from the `orders` table alone.

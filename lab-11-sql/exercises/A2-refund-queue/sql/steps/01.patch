@@ -1,0 +1,13 @@
+--- a/queries/claim_refund.sql
++++ b/queries/claim_refund.sql
+@@ -8,7 +8,9 @@
+     SELECT id
+     FROM refunds
+     WHERE status = 'pending'
+-    ORDER BY requested_at
++    ORDER BY requested_at, id
+     LIMIT 1
++    -- Lock the row while choosing it, so two workers cannot choose the same one.
++    FOR UPDATE
+ )
+ RETURNING id AS refund_id;

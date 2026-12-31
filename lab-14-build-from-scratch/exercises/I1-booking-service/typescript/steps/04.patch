@@ -1,0 +1,48 @@
+diff --git a/src/app.ts b/src/app.ts
+index b33f567..8640965 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,6 +1,7 @@
+ import express, { type ErrorRequestHandler } from 'express';
+ import { z } from 'zod';
+-import { Day, NewBooking } from './rules';
++import { freeSlots } from './availability';
++import { Day, NewBooking, ROOMS } from './rules';
+ import type { Store } from './store';
+ 
+ export function createApp(store: Store) {
+@@ -33,6 +34,13 @@ export function createApp(store: Store) {
+     res.status(204).end();
+   });
+ 
++  app.get('/rooms/:room/availability', (req, res) => {
++    // An unknown room is a resource that does not exist (404); a wrong date is a wrong request (400).
++    if (!Object.hasOwn(ROOMS, req.params.room)) return void res.status(404).json({ error: 'Room not found' });
++    const { room, date } = Day.parse({ room: req.params.room, date: req.query.date });
++    res.json({ room, date, free: freeSlots(store.ofDay(room, date)) });
++  });
++
+   // One place turns errors into answers, so the routes only deal with the good path.
+   const errors: ErrorRequestHandler = (error, _req, res, next) => {
+     if (error instanceof z.ZodError) return void res.status(400).json({ error: z.prettifyError(error) });
+diff --git a/src/availability.ts b/src/availability.ts
+new file mode 100644
+index 0000000..0a73574
+--- /dev/null
++++ b/src/availability.ts
+@@ -0,0 +1,15 @@
++import { CLOSES, OPENS } from './rules';
++import type { Booking } from './store';
++
++/** The gaps of a day, given its bookings sorted by start and without overlaps. */
++export function freeSlots(bookings: Booking[]) {
++  const free: { start: string; end: string }[] = [];
++  let from: string = OPENS;
++  for (const booking of bookings) {
++    const start = booking.start.slice(11, 16);
++    if (start > from) free.push({ start: from, end: start });
++    from = booking.end.slice(11, 16);
++  }
++  if (from < CLOSES) free.push({ start: from, end: CLOSES });
++  return free;
++}

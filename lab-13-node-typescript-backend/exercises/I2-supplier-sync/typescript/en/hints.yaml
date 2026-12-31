@@ -1,0 +1,20 @@
+- file: src/services/supplier-sync.ts
+  anchor: await Promise.all(
+  text: >-
+    How many requests are open at the same moment with 5 products? And with 30? Find which line
+    decides it.
+- file: src/services/supplier-sync.ts
+  anchor: products.map(async (product) => {
+  text: >-
+    `map` calls the function for every product immediately, and each call sends its request before the
+    first answer arrives. `Promise.all` only waits; it does not control when they start.
+- file: src/services/supplier-sync.ts
+  anchor: export async function syncStock(
+  text: >-
+    You need a limiter: at most five running, and the next one starts as soon as any of them ends.
+    `pLimit(5)` does it. Groups of five would leave four idle while one is slow.
+- file: src/services/supplier-sync.ts
+  anchor: "} catch (error) {"
+  text: >-
+    `Promise.all` gives up at the first failure. `Promise.allSettled` waits for all of them and tells
+    you the result of each.

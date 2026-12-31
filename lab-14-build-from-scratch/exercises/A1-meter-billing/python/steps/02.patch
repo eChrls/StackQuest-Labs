@@ -1,0 +1,58 @@
+diff --git a/billing/invoice.py b/billing/invoice.py
+index ff9560d..71ffcdf 100644
+--- a/billing/invoice.py
++++ b/billing/invoice.py
+@@ -1,19 +1,37 @@
+ """Turns the readings of one meter into an invoice."""
+-from decimal import Decimal
++from decimal import ROUND_HALF_UP, Decimal
+ 
+ from .readings import TIME
+ 
++CENT = Decimal("0.01")
++
++
++def is_peak(moment):
++    """Monday to Friday, from 08:00 up to but not including 20:00."""
++    return moment.weekday() < 5 and 8 <= moment.hour < 20
++
++
++def money(amount):
++    # Decimal rounds halves to even by default; bills round them up.
++    return amount.quantize(CENT, rounding=ROUND_HALF_UP)
++
+ 
+ def build(meter, readings, tariff):
+     peak, offpeak = Decimal(0), Decimal(0)
+     # Consumption is the difference between consecutive readings of the register.
+-    for (_, before), (_, after) in zip(readings, readings[1:]):
+-        offpeak += after - before
++    for (start, before), (_, after) in zip(readings, readings[1:]):
++        used = after - before
++        # The whole interval has the rate of the moment it starts.
++        if is_peak(start):
++            peak += used
++        else:
++            offpeak += used
+ 
+     first, last = readings[0][0], readings[-1][0]
+     days = (last.date() - first.date()).days + 1
+-    energy = peak * Decimal(tariff["peak"]) + offpeak * Decimal(tariff["offpeak"])
+-    standing = days * Decimal(tariff["standing_charge_per_day"])
++    # Round once, at the end: rounding each part adds a cent here and there.
++    energy = money(peak * Decimal(tariff["peak"]) + offpeak * Decimal(tariff["offpeak"]))
++    standing = money(days * Decimal(tariff["standing_charge_per_day"]))
+     return {
+         "meter_id": meter,
+         "from": first.strftime(TIME),
+@@ -22,7 +40,7 @@ def build(meter, readings, tariff):
+         "peak_kwh": f"{peak:.3f}",
+         "offpeak_kwh": f"{offpeak:.3f}",
+         "anomalies": 0,
+-        "energy_cost": f"{energy:.2f}",
+-        "standing_charge": f"{standing:.2f}",
+-        "total": f"{energy + standing:.2f}",
++        "energy_cost": str(energy),
++        "standing_charge": str(standing),
++        "total": str(energy + standing),
+     }

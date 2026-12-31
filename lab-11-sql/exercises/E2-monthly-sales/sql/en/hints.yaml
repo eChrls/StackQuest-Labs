@@ -1,0 +1,16 @@
+- file: queries/monthly_sales.sql
+  anchor: "-- E2:"
+  text: >-
+    Take each complaint on its own: count, average, end of June, missing bars.
+- file: queries/monthly_sales.sql
+  anchor: "count(*) AS orders"
+  text: >-
+    What is one row at the moment it is counted and averaged: an order or something smaller?
+- file: queries/monthly_sales.sql
+  anchor: "BETWEEN '2026-01-01' AND '2026-06-30'"
+  text: >-
+    ordered_at has a time of day. Which instant does '2026-06-30' stand for?
+- file: queries/monthly_sales.sql
+  anchor: "GROUP BY 1"
+  text: >-
+    A group only exists if it has rows. Where can a list of the six months come from if the data does not have them?

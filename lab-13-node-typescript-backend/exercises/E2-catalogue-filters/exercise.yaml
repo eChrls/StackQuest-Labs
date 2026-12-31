@@ -1,0 +1,32 @@
+id: E2
+level: easy
+family: debugging/validation
+minutes: 30
+variants:
+  typescript:
+    label: TypeScript
+    image: node
+    source: lab-13-node-typescript-backend
+    open: src/routes/products.ts
+    test: npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml tests/catalogue-filters.test.ts tests/smoke.test.ts
+    suite: npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-13/node_modules
+    env:
+      DATABASE_URL: postgres://lab13:lab13_dev@postgres:5432/lab13
+      PGHOST: postgres
+      PGUSER: lab13
+      PGPASSWORD: lab13_dev
+      PGDATABASE: lab13
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lab13, POSTGRES_USER: lab13, POSTGRES_PASSWORD: lab13_dev}
+        ready: pg_isready -h 127.0.0.1 -U lab13 -d lab13
+        # Every run starts from an empty database.
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab13 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab13 WITH (FORCE)'
+          -c 'CREATE DATABASE lab13'

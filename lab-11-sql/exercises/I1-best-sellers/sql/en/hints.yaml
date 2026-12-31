@@ -1,0 +1,16 @@
+- file: queries/best_sellers.sql
+  anchor: "-- I1:"
+  text: >-
+    Make two products of one category sell the same and think about which number each one gets.
+- file: queries/best_sellers.sql
+  anchor: "row_number() OVER"
+  text: >-
+    PostgreSQL has three numbering window functions. Write what each gives for the units 9, 5, 5, 2.
+- file: queries/best_sellers.sql
+  anchor: "sum(units) OVER (PARTITION BY category)"
+  text: >-
+    Window functions run after WHERE. Which rows does this sum see?
+- file: queries/best_sellers.sql
+  anchor: "WHERE position <= 3"
+  text: >-
+    Use rank(), and calculate the share in the CTE, before the filter.

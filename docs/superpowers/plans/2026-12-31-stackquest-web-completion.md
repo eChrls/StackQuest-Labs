@@ -35,8 +35,10 @@
 | 3 | `sql-and-tests` | SQL lab (6), write-the-tests (3) | Sonnet 5.6, high | wave 1 |
 | 3 | `node-backend` | Node.js and TypeScript lab (6), build from scratch (2) | Sonnet 5.6, high | `web-platform` |
 | 4 | `interview` | Interview mode | Opus 5.6, high | `delivery` |
-| 4 | `dotnet` | C# and .NET lab (6) | Sonnet 5.6, high | `delivery` |
+| 4 | `dotnet` | C# and .NET lab (6) | Sonnet 5.6, high | the base image of `delivery` |
 | 5 | `code-review` | Code review format (4) | Opus 5.6, medium | `interview` |
+
+The new content is in labs 11 (SQL), 12 (write the tests), 13 (Node.js), 14 (build from scratch), 15 (C#) and 16 (code review).
 
 At most four sessions run at once: Docker has 8 CPUs and 12 GB of memory here.
 
