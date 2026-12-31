@@ -1,0 +1,14 @@
+- file: backend/public/index.php
+  anchor: /complete$#
+  text: >-
+    Follow the request from here. Where is it decided whether this customer may complete this task?
+- file: backend/app/Services/TaskService.php
+  anchor: SELECT t.*, c.active
+  text: >-
+    The query already reads everything needed to decide. Which of the columns is used afterwards, and
+    which is ignored?
+- file: backend/app/Services/TaskService.php
+  anchor: $row['customer_id'] != $customer
+  text: >-
+    Ownership is checked, the state of the customer is not. Also think about the transaction that is
+    open when you throw: who closes it?

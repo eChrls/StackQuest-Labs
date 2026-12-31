@@ -1,0 +1,12 @@
+--- a/backend/app/Services/TaskService.php
++++ b/backend/app/Services/TaskService.php
+@@ -47,7 +47,8 @@
+         if (!$row) {
+             throw new RuntimeException('Not found');
+         }
+-        if ($row['customer_id'] != $customer) {
++        // The rule lives in the service, so no caller can skip it.
++        if ($row['customer_id'] != $customer || !$row['active']) {
+             throw new RuntimeException('Forbidden');
+         }
+         $update = $this->db->prepare("UPDATE tasks SET status='DONE' WHERE id=?");

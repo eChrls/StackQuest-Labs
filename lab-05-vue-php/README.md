@@ -1,5 +1,9 @@
 # Lab 05 — Vue + PHP Full‑Stack
 
+## Play in the browser
+
+The five tickets (E1, E2, E3, I1, I2) are playable in [StackQuest Web](../README.md#play-in-the-browser), with the running app next to the editor. The rest of this page is for working on the Lab in your own VS Code.
+
 ## Docker-first setup
 
 Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Open this Lab and choose **Dev Containers: Reopen in Container**. PHP/Composer, Node/npm and MySQL remain in Docker. Run `docker compose --profile test run --rm backend-test`, `docker compose run --rm frontend npm run build` and `docker compose run --rm frontend npm test` for the baseline.
@@ -20,7 +24,7 @@ From the repository root: `docker compose -f lab-05-vue-php/compose.yml config`,
 
 ## Domain and baseline
 
-Customers own tasks. An active customer has OPEN/DONE tasks; notes are nullable. MySQL schema and deterministic seed live in `backend/database/schema.sql`. Baseline has five independent deliberate failures, one per ticket: two frontend tests (E1, E2) and three backend checks (E3, I1, I2). The other tests are guards that must stay green. Frontend tests load the real page against a fake API, so they do not depend on the backend tickets. Infrastructure, dependency downloads and MySQL health are not challenge failures.
+Customers own tasks. An active customer has OPEN/DONE tasks; notes are nullable. MySQL schema and deterministic seed live in `backend/database/schema.sql`: customer 1 is active, customer 2 is inactive and has the open task 3. Baseline has five independent deliberate failures, one per ticket: two frontend tests (E1, E2) and three backend checks (E3, I1, I2). The other tests are guards that must stay green. Frontend tests load the real page against a fake API, so they do not depend on the backend tickets. Infrastructure, dependency downloads and MySQL health are not challenge failures.
 
 ## Easy
 
@@ -53,7 +57,7 @@ Candidate-facing symptoms hide root causes. Verified mentor roots: E1 stale/non-
 | Area | Evidence |
 |---|---|
 | Compose | config parses; MySQL healthy |
-| Backend | Composer install, PHP syntax, PHP service checks, schema/seed |
+| Backend | Composer install, PHP syntax, PHP service checks (`tests/run.php`, optional `--only=<regex>` and `--junit=<file>`), schema/seed |
 | Frontend | Vite build/typecheck; Vue challenge tests |
 | Baseline | exactly 5 independent deliberate failures |
 | Green proof | temporary E1/E2/E3/I1/I2 fixes pass; then defects restored |

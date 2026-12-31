@@ -1,0 +1,17 @@
+--- a/backend/app/Services/TaskService.php
++++ b/backend/app/Services/TaskService.php
+@@ -17,12 +17,8 @@
+         $query = $this->db->prepare("SELECT * FROM tasks WHERE customer_id=? AND status <> 'CLOSED' ORDER BY id");
+         $query->execute([$customer]);
+ 
+-        return array_map(function ($row) {
+-            if ($row['note'] === null) {
+-                $row['note'] = '';
+-            }
+-            return $row;
+-        }, $query->fetchAll(PDO::FETCH_ASSOC));
++        // NULL means "no note" and travels as null: an empty text would be a different value.
++        return $query->fetchAll(PDO::FETCH_ASSOC);
+     }
+ 
+     public function create(int $customer, string $title): array

@@ -1,0 +1,12 @@
+--- a/frontend/src/main.ts
++++ b/frontend/src/main.ts
+@@ -53,7 +53,8 @@
+     <h1>Task desk</h1>
+     <form @submit.prevent="add" novalidate>
+       <input v-model="title" required placeholder="New task">
+-      <button :disabled="!title">Add</button>
++      <!-- Same rule as the server: spaces alone are not a title. -->
++      <button :disabled="!title.trim()">Add</button>
+     </form>
+     <p v-if="error" role="alert">{{ error }}</p>
+     <ul>

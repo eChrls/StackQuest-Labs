@@ -1,0 +1,12 @@
+--- a/backend/app/Services/TaskService.php
++++ b/backend/app/Services/TaskService.php
+@@ -14,7 +14,8 @@
+ 
+     public function listOpen(int $customer): array
+     {
+-        $query = $this->db->prepare("SELECT * FROM tasks WHERE customer_id=? AND status <> 'CLOSED' ORDER BY id");
++        // Name the status that is wanted: excluding one lets every other value through.
++        $query = $this->db->prepare("SELECT * FROM tasks WHERE customer_id=? AND status = 'OPEN' ORDER BY id");
+         $query->execute([$customer]);
+ 
+         return array_map(function ($row) {
