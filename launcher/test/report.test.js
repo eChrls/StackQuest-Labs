@@ -60,6 +60,12 @@ test('the text of the report has the facts and no verdict', () => {
   assert.doesNotMatch(text, /hire|score|undefined|null,|NaN/i);
 });
 
+test('tests that no longer run are in the headline, also when there are many', () => {
+  const [round] = report.rounds;
+  const text = toMarkdown({ ...report, rounds: [{ ...round, suite: { total: 4, compared: { before: 30, broken: [], missing: Array.from({ length: 26 }, (_, i) => `t${i}`) } } }] });
+  assert.match(text, /0 of the 30 that passed at the start fail, and 26 no longer run/);
+});
+
 test('the report says what could not be known', () => {
   const [round] = report.rounds;
   const text = toMarkdown({ ...report, ended: 'time', rounds: [{ ...round, ended: 'time', confirmed: false, runs: [], tests: { total: 0, passed: 0, failed: [], timedOut: true }, suite: { total: 0, compared: null }, changes: { files: [], added: 0, removed: 0 } }] });

@@ -40,8 +40,8 @@ function section(r, number) {
     `- **How it ended:** ${ENDED[r.ended]} after ${clock(r.usedMs)}`,
     `- **Tests of the exercise:** ${outcome(r.tests)}`,
     ...list(r.tests.failed.map((n) => `Fails: ${n}`)),
-    ...(compared ? [`- **Tests broken:** ${compared.broken.length} of the ${compared.before} that passed at the start`,
-      ...list(compared.broken.map((n) => `Broken: ${n}`)), ...list(compared.missing.map((n) => `No longer runs: ${n}`))]
+    ...(compared ? [`- **Tests broken:** ${compared.broken.length} of the ${compared.before} that passed at the start fail${compared.missing.length ? `, and ${compared.missing.length} no longer run` : ''}`,
+      ...list(compared.broken.map((n) => `Broken: ${n}`)), ...list(compared.missing.map((n) => `Does not run: ${n}`))]
       : ['- **Tests broken:** could not be compared, because a run of the whole suite gave no results']),
     `- **Times "Test" was pressed:** ${r.runs.length || 'never'}`,
     ...list(r.runs.map((x) => `${clock(x.atMs)}: ${outcome(x)}`)),

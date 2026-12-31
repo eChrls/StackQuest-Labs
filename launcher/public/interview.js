@@ -88,9 +88,12 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
   }
 
   const outcome = (t) => (t.timedOut ? 'did not finish in time' : t.total ? `${t.passed} of ${t.total} pass` : 'could not run');
-  const lines = (list) => (list.length ? [el('ul', {}, ...list.map((x) => el('li', {}, ...[x].flat())))] : []);
+  /** A project that does not compile loses all its tests at once: the saved copy has the whole list. */
+  const MOST = 12;
+  const lines = (list) => (list.length ? [el('ul', {}, ...list.slice(0, MOST).map((x) => el('li', {}, ...[x].flat())),
+    ...(list.length > MOST ? [el('li', { textContent: `and ${list.length - MOST} more` })] : []))] : []);
   const fact = (name, text, list = []) => [el('dt', { textContent: name }), el('dd', {}, text, ...lines(list))];
-  const mark = (status, name) => [el('span', { className: status, textContent: { fail: 'Fails: ', broken: 'Broken: ', gone: 'No longer runs: ' }[status] ?? '' }), name];
+  const mark = (status, name) => [el('span', { className: status, textContent: { fail: 'Fails: ', broken: 'Broken: ', gone: 'Does not run: ' }[status] ?? '' }), name];
 
   function round(r, n) {
     const head = [el('h3', { textContent: `${n + 1}. ${r.title}` })];
@@ -99,7 +102,7 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
     return el('section', { className: 'round' }, ...head, el('p', { className: 'from', textContent: `${r.variant}. ${LEVELS[r.level]} level.` }), el('dl', { className: 'facts' },
       ...fact('Time', `${clock(r.usedMs)}, ${r.ended === 'time' ? 'until time ran out' : 'submitted by you'}`),
       ...fact('Its tests', outcome(r.tests), r.tests.failed.map((t) => mark('fail', t))),
-      ...(compared ? fact('Tests broken', `${compared.broken.length} of the ${compared.before} that passed at the start`, [...compared.broken.map((t) => mark('broken', t)), ...compared.missing.map((t) => mark('gone', t))])
+      ...(compared ? fact('Tests broken', `${compared.broken.length} of the ${compared.before} that passed at the start fail${compared.missing.length ? `, and ${compared.missing.length} no longer run` : ''}`, [...compared.broken.map((t) => mark('broken', t)), ...compared.missing.map((t) => mark('gone', t))])
         : fact('Tests broken', 'Unknown: a run of the whole suite gave no results')),
       ...fact('"Test" pressed', r.runs.length ? some(r.runs.length, 'time') : 'Never', r.runs.map((x) => `${clock(x.atMs)}: ${outcome(x)}`)),
       ...fact('Changes', r.changes.files.length ? `${some(r.changes.files.length, 'file')}, +${r.changes.added} -${r.changes.removed} lines` : 'No file was changed', r.changes.files.map((f) => `${f.file} +${f.added} -${f.removed}`)),
