@@ -1,52 +1,52 @@
-# Guía: cobros concurrentes idempotentes
+# Guide: idempotent concurrent captures
 
-## Qué te están preguntando
+## What you are being asked
 
-Una operación es **idempotente** si repetirla no cambia nada más. Es un requisito habitual al recibir avisos por red, porque quien envía no puede distinguir «no llegó» de «llegó, pero se perdió la respuesta».
+An operation is **idempotent** if repeating it changes nothing more. It is a common requirement when receiving notifications over a network, because the sender cannot tell "it did not arrive" from "it arrived, but the answer was lost".
 
-Hay que resolver dos cosas distintas: recordar lo que ya se hizo y evitar que dos avisos simultáneos se cuelen a la vez.
+There are two different things to solve: remembering what has already been done, and stopping two simultaneous notifications from slipping through together.
 
-## Paso 1: Recordar cada aviso en la base de datos
+## Step 1: Record every notification in the database
 
-La tabla `payment_capture_events` guarda cada aviso con `event_id` como clave primaria. Es una prueba duradera: sobrevive a reinicios y la comparten todas las copias de la aplicación.
+The `payment_capture_events` table stores each notification with `event_id` as the primary key. It is durable evidence: it survives restarts and every copy of the application shares it.
 
-`CaptureService.capture` lo hace todo en una transacción:
+`CaptureService.capture` does everything in one transaction:
 
-1. Busca el pago; si no existe, 404.
-2. Si el aviso ya está guardado, comprueba que sea para el mismo pago y la misma referencia. Si coincide, responde bien sin hacer nada; si no, 409.
-3. Si el pago no está pendiente, 409.
-4. Guarda el aviso y marca el pago como cobrado.
+1. Find the payment; if it does not exist, 404.
+2. If the notification is already stored, check that it is for the same payment and the same reference. If it matches, answer successfully without doing anything; if not, 409.
+3. If the payment is not pending, 409.
+4. Save the notification and mark the payment as captured.
 
-El orden de 2 y 3 importa: en una repetición el pago ya está cobrado, y comprobar antes el estado daría un 409 a un aviso correcto.
+The order of 2 and 3 matters: on a repeat the payment is already captured, and checking the status first would give a 409 to a correct notification.
 
-Los avisos de uno en uno ya funcionan. Los simultáneos no: dos pueden pasar por la comprobación antes de que ninguno haya guardado.
+Notifications one at a time already work. Simultaneous ones do not: two can pass the check before either has saved.
 
-## Paso 2: Hacer esperar al segundo aviso
+## Step 2: Make the second notification wait
 
-Ahora el pago se lee con un bloqueo de escritura, que en PostgreSQL es `SELECT … FOR UPDATE`. El segundo aviso se queda esperando en esa línea hasta que el primero confirma. Cuando continúa, encuentra el aviso guardado y sigue el camino de la repetición.
+The payment is now read with a write lock, which in PostgreSQL is `SELECT … FOR UPDATE`. The second notification waits on that line until the first commits. When it continues, it finds the stored notification and follows the repeat path.
 
-El bloqueo es solo de esa fila: los avisos de otros pagos no esperan.
+The lock is on that row only: notifications for other payments do not wait.
 
-Queda un caso que el bloqueo no cubre: el mismo `eventId` a la vez para **dos pagos distintos**, que bloquean filas distintas. Ahí actúa la clave primaria: uno de los dos no se puede guardar, su transacción se deshace entera y se responde 409.
+One case remains that the lock does not cover: the same `eventId` at once for **two different payments**, which lock different rows. There the primary key acts: one of the two cannot be saved, its whole transaction rolls back and the answer is 409.
 
-Para eso, guardar tiene que **insertar** siempre. Con un identificador puesto a mano, `save()` de Spring Data primero mira si ya existe y, si lo encuentra, lo actualiza: el segundo pago sobrescribiría el aviso del primero y se cobrarían los dos. `CaptureEvent` implementa `Persistable` y se declara siempre nuevo, con lo que `save()` inserta y PostgreSQL puede rechazar el duplicado.
+For that, saving must always **insert**. With an identifier set by hand, Spring Data's `save()` first looks for an existing one and, if it finds it, updates it: the second payment would overwrite the first one's notification and both would be captured. `CaptureEvent` implements `Persistable` and always declares itself new, so `save()` inserts and PostgreSQL can reject the duplicate.
 
-## Errores habituales
+## Common mistakes
 
-- Usar `synchronized` o un mapa en memoria: con dos copias de la aplicación deja de proteger.
-- Comprobar y guardar sin bloqueo, confiando en que «casi nunca» coinciden.
-- Bloquear después de comprobar: la comprobación ya puede ser falsa.
-- Guardar el aviso en otra transacción: si falla el cambio del pago, el aviso queda como aplicado y el cobro se pierde.
-- Dar por hecho que `save()` inserta: con identificadores propios puede sobrescribir.
-- Probar la concurrencia con llamadas seguidas: nunca coinciden.
+- Using `synchronized` or an in-memory map: with two copies of the application it stops protecting.
+- Checking and saving without a lock, trusting that they "almost never" coincide.
+- Locking after checking: the check may already be false.
+- Saving the notification in another transaction: if the payment change fails, the notification stays marked as applied and the capture is lost.
+- Assuming that `save()` inserts: with your own identifiers it can overwrite.
+- Testing concurrency with calls one after another: they never coincide.
 
-## Alternativas
+## Alternatives
 
-- **Insertar primero:** `INSERT … ON CONFLICT DO NOTHING` y mirar si se insertó. Evita el bloqueo explícito, pero reparte la lógica entre SQL y Java.
-- **Bloqueo optimista con `@Version`:** el segundo falla y reintenta. Va mejor cuando los choques son raros.
+- **Insert first:** `INSERT … ON CONFLICT DO NOTHING` and check whether it inserted. It avoids the explicit lock, but splits the logic between SQL and Java.
+- **Optimistic locking with `@Version`:** the second one fails and retries. Better when collisions are rare.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si se guarda todo pero la respuesta no llega?** El proveedor repite, el aviso ya está guardado y recibe un 200. Es justo el caso para el que se diseña.
-- **¿Hay que guardar los avisos para siempre?** Al menos durante el plazo en que el proveedor puede repetirlos.
-- **¿Cómo sabes que el aviso es del proveedor?** Comprobando su firma. Aquí no se pide, pero en producción es imprescindible.
+- **What if everything is saved but the answer never arrives?** The provider repeats, the notification is already stored and it gets a 200. This is exactly the case the design is for.
+- **Do notifications have to be kept forever?** At least for as long as the provider may repeat them.
+- **How do you know the notification comes from the provider?** By verifying its signature. It is not asked here, but in production it is essential.

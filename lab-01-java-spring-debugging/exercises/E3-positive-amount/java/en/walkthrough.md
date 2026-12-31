@@ -1,32 +1,32 @@
-# Guía: el importe debe ser positivo
+# Guide: the amount must be positive
 
-## Qué te están preguntando
+## What you are being asked
 
-Dónde se colocan las reglas de entrada y si cuidas los **límites**. El caso negativo es evidente; el cero es el que distingue una solución correcta de una casi correcta.
+Where input rules belong, and whether you mind the **boundaries**. The negative case is obvious; zero is what separates a correct solution from an almost correct one.
 
-## Diagnóstico
+## Diagnosis
 
-El controlador recibe la petición con `@Valid`, así que la validación funciona: sin comercio ya responde 400. En `PaymentCreateRequest`, el importe solo tiene `@NotNull`. La única regla es que exista, no que tenga sentido.
+The controller receives the request with `@Valid`, so validation works: without a merchant it already answers 400. In `PaymentCreateRequest`, the amount only has `@NotNull`. The only rule is that it exists, not that it makes sense.
 
-## Paso 1: Declarar que el importe es positivo
+## Step 1: Declare that the amount is positive
 
-`@Positive` exige un valor estrictamente mayor que cero. Con esa anotación, Spring rechaza la petición antes de llegar al servicio y `RestExceptionHandler` responde 400 con el nombre del campo.
+`@Positive` requires a value strictly greater than zero. With that annotation, Spring rejects the request before it reaches the service and `RestExceptionHandler` answers 400 with the field name.
 
-`@NotNull` se conserva: `@Positive` da por bueno un valor nulo, porque cada anotación comprueba una sola cosa.
+`@NotNull` stays: `@Positive` accepts a null value, because each annotation checks a single thing.
 
-## Errores habituales
+## Common mistakes
 
-- Usar `@PositiveOrZero` o `@Min(0)`: aceptan el cero.
-- Quitar `@NotNull` creyendo que `@Positive` ya lo cubre.
-- Usar `@Min(1)`: rechazaría 0,50, que es un pago válido.
-- Comprobarlo solo en el servicio con una excepción sin tratar: acabaría en un error 500.
+- Using `@PositiveOrZero` or `@Min(0)`: they accept zero.
+- Removing `@NotNull` in the belief that `@Positive` already covers it.
+- Using `@Min(1)`: it would reject 0.50, which is a valid payment.
+- Checking it only in the service with an unhandled exception: it would end in a 500 error.
 
-## Alternativas
+## Alternatives
 
-`@DecimalMin(value = "0.00", inclusive = false)` expresa lo mismo y sirve si el mínimo cambia, por ejemplo a 0,50.
+`@DecimalMin(value = "0.00", inclusive = false)` says the same and helps if the minimum changes, to 0.50 for example.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Basta con validar la petición?** Protege esta entrada. Si otro proceso escribe en la tabla, conviene además una restricción `CHECK (amount > 0)` en PostgreSQL.
-- **¿Y si llegan tres decimales?** La columna guarda dos y PostgreSQL redondea. `@Digits(integer = 17, fraction = 2)` lo rechazaría en vez de cambiar el importe en silencio.
-- **¿Cómo se registra una devolución?** Con su propia operación y estado, no con un importe negativo.
+- **Is validating the request enough?** It protects this entry point. If another process writes to the table, a `CHECK (amount > 0)` constraint in PostgreSQL is also worth having.
+- **What if three decimals arrive?** The column stores two and PostgreSQL rounds. `@Digits(integer = 17, fraction = 2)` would reject it instead of changing the amount silently.
+- **How is a refund recorded?** With its own operation and status, not with a negative amount.

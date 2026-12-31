@@ -12,7 +12,7 @@
      @NotNull
      private String merchantId;
  
-+    // @Positive acepta null, por eso se mantiene @NotNull. El cero también se rechaza.
++    // @Positive accepts null, so @NotNull stays. Zero is rejected too.
      @NotNull
 +    @Positive
      private BigDecimal amount;

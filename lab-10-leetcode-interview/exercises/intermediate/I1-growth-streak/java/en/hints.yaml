@@ -1,20 +1,19 @@
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: growthStreak(
   text: >-
-    Elegir siempre el siguiente valor mayor no funciona. Pruébalo con `1, 10, 2, 3, 4`: ¿qué racha
-    pierdes si coges el 10?
+    Always picking the next larger value does not work. Try it with `1, 10, 2, 3, 4`: which streak do
+    you lose if you take the 10?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: growthStreak(
   text: >-
-    Cambia la pregunta por una más pequeña: ¿cuánto mide la mejor racha que **termina** exactamente en
-    este día?
+    Swap the question for a smaller one: how long is the best streak that **ends** exactly on this day?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: growthStreak(
   text: >-
-    Para el día `i`, mira todos los días anteriores con un valor menor. La mejor racha que termina en
-    `i` es la mejor de ellos más uno, o uno si no hay ninguno.
+    For day `i`, look at all earlier days with a smaller value. The best streak that ends at `i` is the
+    best of those plus one, or one if there are none.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: growthStreak(
   text: >-
-    Guarda esos resultados en un array y devuelve el máximo, no el último. Con la lista vacía no hay
-    máximo: trátala antes.
+    Keep those results in an array and return the maximum, not the last one. With an empty list there is
+    no maximum: handle it first.

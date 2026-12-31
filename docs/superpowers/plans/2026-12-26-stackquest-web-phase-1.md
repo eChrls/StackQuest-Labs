@@ -1,129 +1,129 @@
-# StackQuest Web, fase 1: plan de implementación
+# StackQuest Web, phase 1: implementation plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** `docker compose up` abre en el navegador un menú con los 67 ejercicios y permite jugar dos completos: lab 10 E1 (Python y Java) y lab 01 E1.
+**Goal:** `docker compose up` opens a menu in the browser with the 67 exercises and lets two complete ones be played: lab 10 E1 (Python and Java) and lab 01 E1.
 
-**Architecture:** Un contenedor lanzador (Node) lee el repo en solo lectura, crea sesiones con la CLI de Docker y reenvía el editor por un único puerto. Cada sesión es un volumen, un contenedor de trabajo con code-server y sus servicios. Una extensión propia pinta las pistas y las comparaciones dentro del editor.
+**Architecture:** A launcher container (Node) reads the repo read-only, creates sessions with the Docker CLI and forwards the editor through a single port. Each session is a volume, a work container with code-server and its services. A custom extension draws the hints and comparisons inside the editor.
 
-**Tech Stack:** Node 24 (ESM, `node:test`), `yaml`, `marked`, Docker CLI, code-server 4.151.0 sobre Debian, API de extensiones de VS Code.
+**Tech Stack:** Node 24 (ESM, `node:test`), `yaml`, `marked`, Docker CLI, code-server 4.151.0 on Debian, VS Code extension API.
 
 **Spec:** `docs/superpowers/specs/2026-12-26-stackquest-web-design.md`
 
 ## Global Constraints
 
-- El usuario solo necesita Docker con Compose v2, git y un navegador.
-- El repo se monta en solo lectura; lo único escribible es `intentos/`, ignorado por git.
-- Un único puerto en `127.0.0.1`: `STACKQUEST_PORT`, por defecto `17300`.
-- El `compose.yml` raíz usa `network_mode: bridge`, para arrancar aunque no queden rangos de red.
-- Todo recurso de Docker creado lleva la etiqueta `stackquest=1` y nombre `stackquest-*`. Nunca se borra otro.
-- Los contenedores de sesión no reciben el socket de Docker y llevan límite de memoria.
-- Los ajustes del editor van en `Machine/settings.json`, con `chat.disableAIFeatures: true` y `git.enabled: false`.
-- Los 67 ejercicios conservan lab, identificador y nivel.
-- Textos visibles en español. Ninguna ruta versionada contiene `solution`, `solved`, `answer` ni `backup`.
+- The user only needs Docker with Compose v2, git and a browser.
+- The repo is mounted read-only; the only writable thing is `intentos/`, ignored by git.
+- A single port on `127.0.0.1`: `STACKQUEST_PORT`, `17300` by default.
+- The root `compose.yml` uses `network_mode: bridge`, so it starts even if no network ranges are left.
+- Every Docker resource created carries the label `stackquest=1` and a name `stackquest-*`. Nothing else is ever deleted.
+- Session containers do not receive the Docker socket and have a memory limit.
+- Editor settings go in `Machine/settings.json`, with `chat.disableAIFeatures: true` and `git.enabled: false`.
+- The 67 exercises keep lab, identifier and level.
+- Visible texts in English (originally Spanish; see the completion plan). No versioned path contains `solution`, `solved`, `answer` or `backup`.
 
 ## Review Focus
 
-- Clon de Windows con CRLF: los parches se aplican igual y la sesión recibe LF (tarea 2).
-- Rangos de red de Docker agotados: la sesión arranca con una subred propia (tarea 3).
-- El usuario cambia o borra la línea ancla: la pista sale al inicio del fichero (tarea 5).
-- Código que no compila o test que no termina: "Probar" muestra la salida y corta a los 180 s (tarea 4).
-- Reiniciar el lanzador o el PC con una sesión a medias: "Continuar" recupera código, pistas y tiempo (tarea 4).
+- Windows clone with CRLF: patches apply the same and the session receives LF (task 2).
+- Docker network ranges exhausted: the session starts with its own subnet (task 3).
+- The user changes or deletes the anchor line: the hint appears at the top of the file (task 5).
+- Code that does not compile or a test that does not finish: "Test" shows the output and cuts off at 180 s (task 4).
+- Restarting the launcher or the PC with a session halfway: "Continue" recovers code, hints and time (task 4).
 
 ## File Structure
 
-| Ruta | Responsabilidad |
+| Path | Responsibility |
 |---|---|
-| `compose.yml`, `start.cmd`, `start.sh` | Arranque |
-| `launcher/catalog.yaml` | Los 67 ejercicios: lab, id, nivel, título, `path` si está convertido |
-| `launcher/src/catalog.js` | Leer y validar catálogo y ejercicios |
-| `launcher/src/staging.js` | Copiar un ejercicio, normalizar finales de línea, aplicar pasos |
-| `launcher/src/junit.js` | Interpretar informes de tests |
-| `launcher/src/docker.js` | Única puerta a la CLI de Docker; red y comprobaciones previas |
-| `launcher/src/sessions.js` | Ciclo de vida y estado de las sesiones |
-| `launcher/src/server.js`, `proxy.js` | API, páginas, seguridad y reenvío del editor |
-| `launcher/public/` | Menú y pantalla de juego |
-| `launcher/bin/verify.js` | Verificación de ejercicios para la CI |
-| `workbench/common/` | Ajustes y extensión de StackQuest |
-| `workbench/python/`, `workbench/java/` | Imágenes de trabajo |
+| `compose.yml`, `start.cmd`, `start.sh` | Startup |
+| `launcher/catalog.yaml` | The 67 exercises: lab, id, level, title, `path` if converted |
+| `launcher/src/catalog.js` | Read and validate catalogue and exercises |
+| `launcher/src/staging.js` | Copy an exercise, normalise line endings, apply steps |
+| `launcher/src/junit.js` | Interpret test reports |
+| `launcher/src/docker.js` | Single door to the Docker CLI; network and preflight checks |
+| `launcher/src/sessions.js` | Lifecycle and state of sessions |
+| `launcher/src/server.js`, `proxy.js` | API, pages, security and editor forwarding |
+| `launcher/public/` | Menu and play screen |
+| `launcher/bin/verify.js` | Exercise verification for CI |
+| `workbench/common/` | StackQuest settings and extension |
+| `workbench/python/`, `workbench/java/` | Work images |
 
 ---
 
-### Task 1: Catálogo
+### Task 1: Catalogue
 
 **Files:** Create `launcher/package.json`, `launcher/catalog.yaml`, `launcher/src/catalog.js`; Test `launcher/test/catalog.test.js`
 
 **Interfaces — Produces:**
-- `loadCatalog(repoRoot): {labs: [{id, dir, title, exercises: [{key, id, level, title, playable, variants: [{id,label}]}]}]}`; `key` es `lab-10/E1`.
-- `loadExercise(repoRoot, key): {key, id, title, level, minutes, dir, statement, variants}`; cada variante: `{id, label, image, source, exclude, open, test, report, env, services, hints: [{text,file,anchor}], walkthrough, steps: [{title, patch}]}`.
+- `loadCatalog(repoRoot): {labs: [{id, dir, title, exercises: [{key, id, level, title, playable, variants: [{id,label}]}]}]}`; `key` is `lab-10/E1`.
+- `loadExercise(repoRoot, key): {key, id, title, level, minutes, dir, statement, variants}`; each variant: `{id, label, image, source, exclude, open, test, report, env, services, hints: [{text,file,anchor}], walkthrough, steps: [{title, patch}]}`.
 
-- [ ] Tests: hay 67 ejercicios y los recuentos por lab son `7,6,9,4,4,8,6,6,3,14`; las claves son únicas; `level` es `easy|intermediate|advanced|sql`; `loadExercise` rechaza una clave desconocida y una ruta que sale del repo; todo ejercicio con `path` tiene enunciado, al menos 3 pistas, guía y al menos un paso.
-- [ ] Ejecutar `npm test` en `launcher/`: falla. Implementar. Repetir: aprueba. Commit.
+- [ ] Tests: there are 67 exercises and the counts per lab are `7,6,9,4,4,8,6,6,3,14`; keys are unique; `level` is `easy|intermediate|advanced|sql`; `loadExercise` rejects an unknown key and a path that leaves the repo; every exercise with `path` has a statement, at least 3 hints, a guide and at least one step.
+- [ ] Run `npm test` in `launcher/`: fails. Implement. Repeat: passes. Commit.
 
-### Task 2: Preparación de ficheros y resultados
+### Task 2: File preparation and results
 
 **Files:** Create `launcher/src/staging.js`, `launcher/src/junit.js`; Test `launcher/test/staging.test.js`, `launcher/test/junit.test.js`
 
 **Interfaces — Produces:**
-- `stage(repoRoot, variant, destDir): Promise<void>`: copia `source` sin `exclude` ni `.git, target, node_modules, __pycache__, .pytest_cache, .devcontainer, .vscode, compose.yml, Dockerfile, .dockerignore, README*, reference`; convierte CRLF a LF en ficheros de texto.
-- `applyStep(destDir, patchText): Promise<string[]>`: aplica con `patch -p1` y devuelve los ficheros cambiados; lanza si no encaja.
+- `stage(repoRoot, variant, destDir): Promise<void>`: copies `source` without `exclude` or `.git, target, node_modules, __pycache__, .pytest_cache, .devcontainer, .vscode, compose.yml, Dockerfile, .dockerignore, README*, reference`; converts CRLF to LF in text files.
+- `applyStep(destDir, patchText): Promise<string[]>`: applies with `patch -p1` and returns the changed files; throws if it does not fit.
 - `changedFiles(baseDir, otherDir): Promise<string[]>`.
-- `parseJUnit(xml): {total, failed, cases: [{name, status, message}]}`; `status` es `pass|fail|skip`.
+- `parseJUnit(xml): {total, failed, cases: [{name, status, message}]}`; `status` is `pass|fail|skip`.
 
-- [ ] Tests: un origen CRLF queda en LF; un binario no cambia; `reference/` y README no se copian; un parche CRLF se aplica sobre LF; un parche que no encaja lanza; JUnit de pytest y de Surefire con aprobado, fallo, error y omitido.
-- [ ] Ver fallar, implementar, ver aprobar, commit.
+- [ ] Tests: a CRLF source ends in LF; a binary does not change; `reference/` and README are not copied; a CRLF patch applies over LF; a patch that does not fit throws; pytest and Surefire JUnit with pass, failure, error and skipped.
+- [ ] See fail, implement, see pass, commit.
 
 ### Task 3: Docker
 
-**Files:** Create `launcher/src/docker.js`; Test `launcher/test/docker.test.js` con una función `run` simulada
+**Files:** Create `launcher/src/docker.js`; Test `launcher/test/docker.test.js` with a simulated `run` function
 
-**Interfaces — Produces:** `createDocker(run)` con `ensureNetwork()`, `preflight(): {ok, problems: string[]}`, `buildImage(name, onLine)`, `startService(sid, service)`, `startWorkbench(sid, opts)`, `writeVolume(volume, dir)`, `readWorkspace(sid, destDir)`, `exec(sid, cmd, timeoutMs)`, `stop(sid)`, `resume(sid)`, `remove(sid)`.
+**Interfaces — Produces:** `createDocker(run)` with `ensureNetwork()`, `preflight(): {ok, problems: string[]}`, `buildImage(name, onLine)`, `startService(sid, service)`, `startWorkbench(sid, opts)`, `writeVolume(volume, dir)`, `readWorkspace(sid, destDir)`, `exec(sid, cmd, timeoutMs)`, `stop(sid)`, `resume(sid)`, `remove(sid)`.
 
-- [ ] Tests: con `all predefined address pools` prueba `10.231.X.0/24`; con `Pool overlaps` pasa al siguiente; si ninguno vale, el mensaje explica cómo liberar redes y no borra nada; todo `run`, `volume create` y `network create` lleva `stackquest=1`; `remove` solo toca nombres de esa sesión.
-- [ ] Ver fallar, implementar, ver aprobar, commit.
+- [ ] Tests: on `all predefined address pools` it tries `10.231.X.0/24`; on `Pool overlaps` it moves to the next; if none works, the message explains how to free networks and deletes nothing; every `run`, `volume create` and `network create` carries `stackquest=1`; `remove` only touches names of that session.
+- [ ] See fail, implement, see pass, commit.
 
-### Task 4: Sesiones y servidor
+### Task 4: Sessions and server
 
 **Files:** Create `launcher/src/sessions.js`, `launcher/src/proxy.js`, `launcher/src/server.js`, `launcher/Dockerfile`, `compose.yml`, `start.cmd`, `start.sh`; Modify `.gitignore`, `.gitattributes`; Test `launcher/test/sessions.test.js`, `launcher/test/server.test.js`
 
 **Interfaces — Produces:**
-- Estado en `/state/<sid>.json`: `{id, exercise, variant, status, createdAt, elapsedMs, hintsShown, gaveUp, view, lastTest}`; `status` es `preparing|running|stopped|failed`.
-- `POST /api/sessions {exercise, variant}` y `POST /api/sessions/:id/{resume|test|hint|give-up|show-step|apply-step|save|reset|finish}`; `GET /api/catalog`, `/api/sessions`, `/api/sessions/:id`.
-- `GET /internal/state` y `/internal/file?step=&path=` para la extensión, con cabecera `x-stackquest-token`.
-- `/edit/<sid>/` reenvía HTTP y WebSocket al puerto 8080 del contenedor de trabajo.
+- State in `/state/<sid>.json`: `{id, exercise, variant, status, createdAt, elapsedMs, hintsShown, gaveUp, view, lastTest}`; `status` is `preparing|running|stopped|failed`.
+- `POST /api/sessions {exercise, variant}` and `POST /api/sessions/:id/{resume|test|hint|give-up|show-step|apply-step|save|reset|finish}`; `GET /api/catalog`, `/api/sessions`, `/api/sessions/:id`.
+- `GET /internal/state` and `/internal/file?step=&path=` for the extension, with header `x-stackquest-token`.
+- `/edit/<sid>/` forwards HTTP and WebSocket to port 8080 of the work container.
 
-- [ ] Tests: una pista cada vez y nunca más de las que hay; los pasos no se entregan antes de `give-up`; empezar otra sesión detiene la activa; el estado sobrevive a recrear el gestor; `test` corta a los 180 s y devuelve la salida; `save` escribe solo los ficheros cambiados; `Host` u `Origin` ajenos reciben 403; sin cookie, 403; `/internal` sin token, 403.
-- [ ] Ver fallar, implementar, ver aprobar, commit.
+- [ ] Tests: one hint at a time and never more than there are; steps are not delivered before `give-up`; starting another session stops the active one; state survives recreating the manager; `test` cuts off at 180 s and returns the output; `save` writes only the changed files; foreign `Host` or `Origin` get 403; no cookie, 403; `/internal` without token, 403.
+- [ ] See fail, implement, see pass, commit.
 
-### Task 5: Imágenes y extensión
+### Task 5: Images and extension
 
 **Files:** Create `workbench/common/settings.json`, `workbench/common/extension/{package.json,extension.js}`, `workbench/python/Dockerfile`, `workbench/java/Dockerfile`; Test `launcher/test/anchor.test.js`
 
-**Interfaces — Produces:** `findAnchor(text, anchor): number` en `workbench/common/extension/anchor.js`, línea basada en 0 y `0` si no aparece. La extensión consulta `/internal/state` cada segundo, crea un hilo de comentario por pista y abre `vscode.diff` cuando cambia `view`.
+**Interfaces — Produces:** `findAnchor(text, anchor): number` in `workbench/common/extension/anchor.js`, 0-based line and `0` if absent. The extension polls `/internal/state` every second, creates a comment thread per hint and opens `vscode.diff` when `view` changes.
 
-- [ ] Tests de `findAnchor`: presente, ausente, con distinta sangría, fichero vacío.
-- [ ] Construir ambas imágenes con contexto en la raíz. Las dependencias de los pilotos quedan dentro: los tests corren con `--network none` salvo el lab 01, que solo necesita su PostgreSQL.
+- [ ] `findAnchor` tests: present, absent, with different indentation, empty file.
+- [ ] Build both images with the context at the root. Pilot dependencies are included: tests run with `--network none` except lab 01, which only needs its PostgreSQL.
 - [ ] Commit.
 
-### Task 6: Interfaz
+### Task 6: Interface
 
 **Files:** Create `launcher/public/{index.html,play.html,app.css,menu.js,play.js}`
 
-- [ ] Menú: labs, niveles, filtros por nivel y lenguaje, sesiones por continuar. Los no convertidos muestran "Aún sin versión web" y enlazan a su README en GitHub.
-- [ ] Juego: cronómetro, Probar, Pista n/N, Me rindo, Guardar, Reiniciar, Terminar, pantalla completa con `keyboard.lock(['Escape'])`, y panel con enunciado, resultado, pistas y guía. Confirmar antes de rendirse, reiniciar o terminar.
+- [ ] Menu: labs, levels, filters by level and language, sessions to continue. Unconverted ones show "No web version yet" and link to their README on GitHub.
+- [ ] Play: timer, Test, Hint n/N, Give up, Save, Reset, Finish, full screen with `keyboard.lock(['Escape'])`, and a panel with statement, result, hints and guide. Confirm before giving up, resetting or finishing.
 - [ ] Commit.
 
-### Task 7: Pilotos, verificación y CI
+### Task 7: Pilots, verification and CI
 
-**Files:** Modify `lab-10-leetcode-interview/exercises/easy/E1-pair-transactions/exercise.yaml`; Create su contenido y `lab-01-java-spring-debugging/exercises/E1-captured-total/`; Create `launcher/bin/verify.js`, `.github/workflows/exercises.yml`; Modify `docs/LAB_SPEC.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/INTERVIEW_RESEARCH_AND_EDITORIAL_GUIDE.md`, `README.md`, `README.es.md`
+**Files:** Modify `lab-10-leetcode-interview/exercises/easy/E1-pair-transactions/exercise.yaml`; Create its content and `lab-01-java-spring-debugging/exercises/E1-captured-total/`; Create `launcher/bin/verify.js`, `.github/workflows/exercises.yml`; Modify `docs/LAB_SPEC.md`, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `docs/INTERVIEW_RESEARCH_AND_EDITORIAL_GUIDE.md`, `README.md`
 
-- [ ] `verify.js`: por variante, los tests fallan al inicio, aprueban tras los pasos, y los fallos del resto de la suite no aumentan.
-- [ ] Contenido en español de los tres pilotos, con código comentado en cada paso.
-- [ ] La CI ejecuta los tests del lanzador y `verify.js`.
+- [ ] `verify.js`: per variant, tests fail at the start, pass after the steps, and failures in the rest of the suite do not increase.
+- [ ] Content for the three pilots, with commented code in each step.
+- [ ] CI runs the launcher tests and `verify.js`.
 - [ ] Commit.
 
-### Task 8: Prueba de principio a fin
+### Task 8: End-to-end test
 
-- [ ] Con Chromium automatizado, en los tres pilotos: empezar, ver el fichero abierto, probar en rojo, pedir pistas, rendirse, aplicar pasos, probar en verde, guardar, reiniciar y terminar.
-- [ ] Comprobar: `git status` limpio, ningún elemento ni comando de IA, ni pistas ni pasos en `/workspace`, arranque con las redes agotadas y cero recursos `stackquest-*` tras terminar.
-- [ ] Repetir los tests del lanzador en un contenedor Linux sobre un clon con LF.
+- [ ] With automated Chromium, on the three pilots: start, see the file open, test red, ask for hints, give up, apply steps, test green, save, reset and finish.
+- [ ] Check: clean `git status`, no AI element or command, no hints or steps in `/workspace`, startup with exhausted networks and zero `stackquest-*` resources after finishing.
+- [ ] Repeat the launcher tests in a Linux container on an LF clone.

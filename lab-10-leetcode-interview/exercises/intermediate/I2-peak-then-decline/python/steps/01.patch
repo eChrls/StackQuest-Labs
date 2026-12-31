@@ -6,7 +6,7 @@
      """Return the length of the longest bitonic subsequence."""
 -    raise NotImplementedError("Implement longest_peak_then_decline for ticket I2")
 +    size = len(activity)
-+    # rising[i]: la mejor subida que termina en el día i.
++    # rising[i]: the best climb that ends on day i.
 +    rising = [1] * size
 +    for i in range(size):
 +        for j in range(i):

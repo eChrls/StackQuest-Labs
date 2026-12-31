@@ -6,10 +6,10 @@
          List<List<String>> shuffled = new ArrayList<>(playlist.size());
 +        String previousArtist = null;
          while (!artists.isEmpty()) {
-             // Sale de la cola antes de cambiar cuántas canciones le quedan.
+             // Leave the queue before changing how many songs are left.
              ArtistSongs selected = artists.remove();
 +            if (selected.artist.equals(previousArtist) && !artists.isEmpty()) {
-+                // Acaba de sonar y hay otro: suena el siguiente y este vuelve a la cola.
++                // This one just played and there is another: play the next and put this one back in the queue.
 +                ArtistSongs repeated = selected;
 +                selected = artists.remove();
 +                artists.add(repeated);

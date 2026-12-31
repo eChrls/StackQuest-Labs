@@ -84,7 +84,7 @@ class CaptureCallbackTest {
     @Test void invalidRequestsAreRejected() throws Exception {
         assertEquals(400, send(payment(PaymentStatus.PENDING), "{\"providerReference\":\"PROVIDER-1\"}"));
         assertEquals(400, send(payment(PaymentStatus.PENDING), "{\"eventId\":\"" + event() + "\"}"));
-        // Con el 404 se comprueba además que la ruta existe: un pago pendiente sí responde 200.
+        // The 404 check also proves that the route exists: a pending payment does answer 200.
         assertEquals(200, callback(payment(PaymentStatus.PENDING), event(), "PROVIDER-1"));
         assertEquals(404, callback(UUID.randomUUID(), event(), "PROVIDER-1"));
     }

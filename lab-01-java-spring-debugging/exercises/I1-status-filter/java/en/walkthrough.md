@@ -1,38 +1,38 @@
-# Guía: el filtro por estado se ignora
+# Guide: the status filter is ignored
 
-## Qué te están preguntando
+## What you are being asked
 
-Seguir un dato a través de varias capas y encontrar **dónde se pierde**, sin tocar las que funcionan.
+To follow a value through several layers and find **where it gets lost**, without touching the ones that work.
 
-## Diagnóstico
+## Diagnosis
 
-1. **Controlador:** recibe `status`, lo convierte y se lo pasa al servicio. Llega bien.
-2. **Servicio:** distingue si el estado es nulo, pero en los dos casos llama al mismo método, el que no filtra. Aquí se pierde.
-3. **Repositorio:** ya tiene la consulta filtrada, y nadie la usa.
+1. **Controller:** receives `status`, converts it and passes it to the service. It arrives fine.
+2. **Service:** checks whether the status is null, but in both cases calls the same method, the one that does not filter. This is where it is lost.
+3. **Repository:** already has the filtered query, and nobody uses it.
 
-Un test que solo pruebe el repositorio aprueba aunque la aplicación falle. Por eso conviene probar desde la entrada.
+A test that only exercises the repository passes even though the application fails. That is why it is worth testing from the entry point.
 
-## Paso 1: Usar la consulta que filtra
+## Step 1: Use the query that filters
 
-Cuando hay estado, el servicio llama a `findByMerchant_IdAndStatusOrderByCreatedAtDesc`. PostgreSQL devuelve solo las filas necesarias y el orden se mantiene. Sin estado no cambia nada.
+When there is a status, the service calls `findByMerchant_IdAndStatusOrderByCreatedAtDesc`. PostgreSQL returns only the rows needed and the order is kept. Without a status nothing changes.
 
-## Paso 2: Responder 400 a un estado desconocido
+## Step 2: Answer 400 to an unknown status
 
-El controlador recibía un texto y lo convertía con `valueOf`, que lanza `IllegalArgumentException`. Nadie la trata, así que el cliente veía un error 500 por un fallo suyo.
+The controller received text and converted it with `valueOf`, which throws `IllegalArgumentException`. Nobody handles it, so the client saw a 500 error for its own mistake.
 
-Si el parámetro es de tipo `PaymentStatus`, Spring lo convierte y responde 400 cuando no puede. Además desaparece la conversión manual, y la firma del método ya dice qué valores acepta.
+If the parameter is of type `PaymentStatus`, Spring converts it and answers 400 when it cannot. The manual conversion also disappears, and the method signature now says which values it accepts.
 
-## Errores habituales
+## Common mistakes
 
-- Filtrar en memoria con un stream después de cargar todo: el resultado es correcto, pero con miles de pagos es un desperdicio.
-- Devolver una lista vacía ante un estado desconocido: el cliente no sabrá que lo ha escrito mal.
-- Capturar cualquier `IllegalArgumentException` y convertirla en 400: ocultaría errores internos.
+- Filtering in memory with a stream after loading everything: the result is correct, but with thousands of payments it is wasteful.
+- Returning an empty list for an unknown status: the client will not know it was misspelled.
+- Catching any `IllegalArgumentException` and turning it into a 400: it would hide internal errors.
 
-## Alternativas
+## Alternatives
 
-Una sola consulta con `(:status is null or p.status = :status)` evita la condición en el servicio. A cambio es menos clara y puede dar peores planes de ejecución.
+A single query with `(:status is null or p.status = :status)` avoids the condition in the service. In exchange it is less clear and can produce worse execution plans.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si se añaden filtros por fecha e importe?** Un método por combinación no escala: se pasa a `Specification` o a una consulta dinámica.
-- **¿Y si un comercio tiene un millón de pagos?** Hace falta paginar, con un índice por comercio, estado y fecha.
+- **What if date and amount filters are added?** One method per combination does not scale: move to `Specification` or a dynamic query.
+- **What if a merchant has a million payments?** It needs pagination, with an index on merchant, status and date.

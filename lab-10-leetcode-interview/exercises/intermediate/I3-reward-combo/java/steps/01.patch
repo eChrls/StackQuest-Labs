@@ -6,14 +6,14 @@
      public static int peakThenDecline(int[] values) { throw pending("I2"); }
 -    public static int minRewards(int[] values, int target) { throw pending("I3"); }
 +    public static int minRewards(int[] values, int target) {
-+        // Un valor imposible de alcanzar: ni con recompensas de un punto harían falta tantas.
++        // An unreachable value: not even one-point rewards would need that many.
 +        int unreachable = target + 1;
-+        // fewest[p]: el mínimo de recompensas que suman exactamente p puntos.
++        // fewest[p]: the minimum number of rewards that add up to exactly p points.
 +        int[] fewest = new int[target + 1];
 +        for (int points = 1; points <= target; points++) {
 +            fewest[points] = unreachable;
 +            for (int reward : values) {
-+                // Si la última recompensa es esta, el resto ya está resuelto.
++                // If this is the last reward, the rest is already solved.
 +                if (reward <= points) {
 +                    fewest[points] = Math.min(fewest[points], fewest[points - reward] + 1);
 +                }

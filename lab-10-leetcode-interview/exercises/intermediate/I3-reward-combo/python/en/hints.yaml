@@ -1,20 +1,20 @@
 - file: app/reward_combo.py
   anchor: raise NotImplementedError
   text: >-
-    Coger siempre la recompensa más grande parece razonable. Pruébalo con `1, 3, 4` y 6 puntos: ¿cuántas
-    usas y cuántas bastan?
+    Always taking the largest reward sounds reasonable. Try it with `1, 3, 4` and 6 points: how many do
+    you use and how many are enough?
 - file: app/reward_combo.py
   anchor: raise NotImplementedError
   text: >-
-    Imagina que ya has elegido la **última** recompensa. ¿Qué cantidad queda por completar, y con
-    cuántas recompensas como mínimo?
+    Imagine you have already chosen the **last** reward. What amount is left to complete, and with how
+    many rewards at least?
 - file: app/reward_combo.py
   anchor: raise NotImplementedError
   text: >-
-    Resuelve todas las cantidades desde 0 hasta la pedida y guarda el mínimo de cada una. Cada cantidad
-    se apoya en otras más pequeñas, que ya están resueltas.
+    Solve every amount from 0 to the requested one and store the minimum for each. Each amount builds on
+    smaller ones that are already solved.
 - file: app/reward_combo.py
   anchor: raise NotImplementedError
   text: >-
-    Empieza cada cantidad con un valor tan alto que signifique «imposible», como puntos + 1. Si la
-    cantidad pedida termina con ese valor, devuelve `-1`.
+    Start each amount with a value so high that it means "impossible", such as points + 1. If the
+    requested amount ends with that value, return `-1`.

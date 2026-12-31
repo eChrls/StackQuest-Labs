@@ -1,20 +1,20 @@
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: maxNonOverlapping(
   text: >-
-    Recorre las ventanas y acepta cada una que no choque con la última aceptada. ¿Qué dato de la última
-    necesitas recordar?
+    Walk through the windows and accept each one that does not clash with the last accepted one. Which
+    piece of data about the last one do you need to remember?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: maxNonOverlapping(
   text: >-
-    Ese recorrido depende del orden. Con `1-10, 2-3, 4-5, 6-7`, aceptar la primera impide las otras
-    tres. ¿Qué ventana conviene atender antes?
+    That walk depends on the order. With `1-10, 2-3, 4-5, 6-7`, accepting the first one blocks the other
+    three. Which window is it better to handle first?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: maxNonOverlapping(
   text: >-
-    La que **termina** antes deja más tiempo libre para el resto. Ni la que empieza antes ni la más
-    corta garantizan el máximo.
+    The one that **ends** first leaves the most free time for the rest. Neither the one that starts
+    first nor the shortest guarantees the maximum.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: maxNonOverlapping(
   text: >-
-    Ordena por la hora de fin y acepta cada ventana cuyo inicio sea mayor **o igual** que el fin de la
-    última aceptada.
+    Sort by end time and accept every window whose start is greater than **or equal to** the end of the
+    last accepted one.

@@ -1,4 +1,4 @@
-# Las imágenes de trabajo solo necesitan estos ficheros.
+# The work images only need these files.
 *
 !workbench
 !lab-01-java-spring-debugging/pom.xml

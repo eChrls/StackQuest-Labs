@@ -23,7 +23,7 @@
  
      @Transactional(readOnly = true)
      public MerchantSummaryResponse summarize(String merchantId) {
-+        // Un comercio sin pagos responde con ceros; uno que no existe, con un 404.
++        // A merchant without payments answers with zeros; an unknown one, with a 404.
 +        if (!merchantRepository.existsById(merchantId)) {
 +            throw new ResourceNotFoundException("Merchant not found: " + merchantId);
 +        }

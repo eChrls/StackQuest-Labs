@@ -9,7 +9,7 @@
 +        int accepted = 0;
 +        int lastEnd = Integer.MIN_VALUE;
 +        for (int[] window : windows) {
-+            // El fin no está incluido: empezar justo entonces es compatible.
++            // The end is not included: starting exactly then is compatible.
 +            if (window[0] >= lastEnd) {
 +                accepted++;
 +                lastEnd = window[1];

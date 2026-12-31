@@ -32,7 +32,7 @@
 +        return shuffled;
 +    }
 +
-+    /** Canciones pendientes de un artista, en su orden original. */
++    /** Songs an artist has left to play, in their original order. */
 +    private static final class ArtistSongs {
 +        private final String artist;
 +        private final int firstPosition;

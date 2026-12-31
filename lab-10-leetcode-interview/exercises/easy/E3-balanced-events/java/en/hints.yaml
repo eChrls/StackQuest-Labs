@@ -1,19 +1,20 @@
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: balancedEvents(
   text: >-
-    Contar aperturas y cierres parece suficiente. Pruébalo a mano con `([)]`: ¿qué información te falta?
+    Counting openings and closings seems enough. Try it by hand with `([)]`: what information are you
+    missing?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: balancedEvents(
   text: >-
-    Al llegar a un cierre, el único bloque que puede cerrarse es el último que se abrió. ¿Qué estructura
-    devuelve primero lo último que guardaste?
+    When you reach a closing symbol, the only block that can close is the last one opened. Which
+    structure gives back first the last thing you stored?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: balancedEvents(
   text: >-
-    Usa una pila: un `ArrayDeque` con `push` y `pop`. Guarda cada apertura y, con cada cierre, saca la
-    última y comprueba que forman pareja.
+    Use a stack: an `ArrayDeque` with `push` and `pop`. Store every opening and, on each closing, take
+    the last one and check that they make a pair.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: balancedEvents(
   text: >-
-    Quedan dos casos límite: un cierre cuando la pila está vacía y aperturas que siguen en la pila al
-    terminar. Los dos significan que la línea no está equilibrada.
+    Two edge cases remain: a closing symbol when the stack is empty, and openings still on the stack at
+    the end. Both mean that the line is not balanced.

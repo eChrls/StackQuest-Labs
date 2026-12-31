@@ -1,29 +1,29 @@
-# El filtro por estado se ignora
+# The status filter is ignored
 
-Operaciones revisa a diario los pagos cobrados de cada comercio. Pide solo los cobrados y **recibe todos**.
+Operations reviews the captured payments of each merchant every day. They ask for the captured ones only and **get all of them**.
 
-## Qué pasa
+## What happens
 
-- `GET /api/merchants/{id}/payments?status=CAPTURED` devuelve también los fallidos y los pendientes.
-- `?status=INVENTADO` provoca un error interno.
+- `GET /api/merchants/{id}/payments?status=CAPTURED` also returns failed and pending payments.
+- `?status=MADEUP` causes an internal error.
 
-## Qué debería pasar
+## What should happen
 
-- Con `status`, solo llegan los pagos con ese estado.
-- Sin `status`, siguen llegando todos.
-- Un estado que no existe se rechaza con **HTTP 400**: la petición es incorrecta, el servidor no ha fallado.
+- With `status`, only payments in that status arrive.
+- Without `status`, all of them keep arriving.
+- A status that does not exist is rejected with **HTTP 400**: the request is wrong, the server has not failed.
 
-## Reglas
+## Rules
 
-- El orden no cambia: primero los más recientes.
-- El filtro lo hace la base de datos. No cargues todos los pagos para descartar después.
+- The order does not change: most recent first.
+- The database does the filtering. Do not load every payment and discard afterwards.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar** y mira cuántos pagos se esperaban y cuántos llegan.
-2. Sigue el valor de `status` desde el controlador hasta la consulta. ¿En qué punto deja de usarse?
+1. Press **Test** and see how many payments were expected and how many arrive.
+2. Follow the value of `status` from the controller to the query. At which point is it no longer used?
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes señalar la capa exacta donde se perdía el filtro.
+- The exercise tests are green.
+- You can point to the exact layer where the filter was lost.

@@ -1,22 +1,22 @@
 - file: src/main/java/com/lab1/service/PaymentService.java
   anchor: public class PaymentService {
   text: >-
-    ¿Cómo sabrás mañana, tras un reinicio, que este aviso ya se aplicó? Ese hecho debe quedar guardado
-    en PostgreSQL, con el `eventId` como clave única.
+    How will you know tomorrow, after a restart, that this notification was already applied? That fact
+    has to be stored in PostgreSQL, with `eventId` as a unique key.
 - file: src/main/java/com/lab1/service/PaymentService.java
   anchor: public Payment createPayment(
   text: >-
-    Crea una tabla de avisos con una migración `V3__…sql` y un servicio con un único método
-    `@Transactional`: busca el aviso, comprueba el estado del pago, guarda el aviso y cambia el pago.
-    Así todo se confirma junto.
+    Create a notifications table with a `V3__…sql` migration, and a service with a single
+    `@Transactional` method: look up the notification, check the payment status, save the notification
+    and change the payment. That way everything commits together.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: extends JpaRepository<Payment, UUID>
   text: >-
-    Dos avisos simultáneos pueden comprobar a la vez que no hay nada guardado y seguir los dos.
-    Necesitas que el segundo espere al primero **antes** de comprobar nada.
+    Two simultaneous notifications can both check at once that nothing is stored and both carry on. You
+    need the second one to wait for the first **before** checking anything.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: extends JpaRepository<Payment, UUID>
   text: >-
-    Añade una consulta del pago con `@Lock(LockModeType.PESSIMISTIC_WRITE)`. Bloquea su fila hasta el
-    final de la transacción. Si es lo primero que hace el servicio, el segundo aviso ya verá el
-    resultado del primero.
+    Add a payment query with `@Lock(LockModeType.PESSIMISTIC_WRITE)`. It locks the row until the
+    transaction ends. If that is the first thing the service does, the second notification will already
+    see the result of the first.

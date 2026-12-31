@@ -1,27 +1,27 @@
-# El importe debe ser positivo
+# The amount must be positive
 
-La API permite crear pagos de **cero o de importe negativo**. Un pago negativo resta dinero en los informes sin que nadie haya hecho una devolución.
+The API allows payments of **zero or a negative amount** to be created. A negative payment takes money out of the reports without anyone having made a refund.
 
-## Qué pasa
+## What happens
 
-`POST /api/payments` acepta `0.00` y `-10.00`, y los guarda.
+`POST /api/payments` accepts `0.00` and `-10.00`, and saves them.
 
-## Qué debería pasar
+## What should happen
 
-Los dos se rechazan con **HTTP 400** y no se guarda nada. Un importe positivo, por pequeño que sea, se sigue aceptando.
+Both are rejected with **HTTP 400** and nothing is saved. A positive amount, however small, is still accepted.
 
-## Reglas
+## Rules
 
-- El importe debe ser estrictamente mayor que cero.
-- El rechazo ocurre al recibir la petición, no al guardar.
-- La respuesta indica qué campo es incorrecto.
+- The amount must be strictly greater than zero.
+- The rejection happens when the request is received, not when saving.
+- The response says which field is wrong.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar** y mira qué código HTTP se esperaba y cuál ha llegado.
-2. Mira cómo se rechaza hoy una petición sin comercio o sin estado.
+1. Press **Test** and see which HTTP code was expected and which one arrived.
+2. Look at how a request without a merchant or a status is rejected today.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar por qué la regla está ahí y no solo en la base de datos.
+- The exercise tests are green.
+- You can explain why the rule is there and not only in the database.

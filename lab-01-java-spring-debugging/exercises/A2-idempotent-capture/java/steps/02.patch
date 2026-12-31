@@ -12,7 +12,7 @@
          return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", ex.getMessage()));
      }
  
-+    /** El mismo aviso llegó a la vez para dos pagos: la clave primaria solo deja guardar uno. */
++    /** The same notification arrived at once for two payments: the primary key lets only one be saved. */
 +    @ExceptionHandler(DataIntegrityViolationException.class)
 +    public ResponseEntity<Map<String, String>> handleDuplicate(DataIntegrityViolationException ex) {
 +        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", "The request conflicts with existing data"));
@@ -32,7 +32,7 @@
  import java.time.Instant;
  import java.util.UUID;
 @@ -11,7 +12,7 @@
- /** Aviso de cobro ya aplicado. Su existencia es lo que hace inofensiva una repetición. */
+ /** Capture notification already applied. Its existence is what makes a repeat harmless. */
  @Entity
  @Table(name = "payment_capture_events")
 -public class CaptureEvent {
@@ -46,10 +46,10 @@
  
 +    @Override public String getId() { return eventId; }
 +
-+    /** Un aviso guardado nunca se modifica: así save() siempre inserta y no puede sobrescribir otro. */
++    /** A saved notification is never modified: so save() always inserts and cannot overwrite another one. */
 +    @Override public boolean isNew() { return true; }
 +
-     /** Una repetición legítima trae exactamente los mismos datos. */
+     /** A legitimate repeat carries exactly the same data. */
      public boolean isSameCapture(UUID paymentId, String providerReference) {
          return this.paymentId.equals(paymentId) && this.providerReference.equals(providerReference);
 --- a/src/main/java/com/lab1/repository/PaymentRepository.java
@@ -73,7 +73,7 @@
      List<Payment> findByMerchant_IdOrderByCreatedAtDesc(String merchantId);
      List<Payment> findByMerchant_IdAndStatusOrderByCreatedAtDesc(String merchantId, PaymentStatus status);
  
-+    /** SELECT … FOR UPDATE: otro aviso para el mismo pago espera aquí hasta que termine esta transacción. */
++    /** SELECT … FOR UPDATE: another notification for the same payment waits here until this transaction ends. */
 +    @Lock(LockModeType.PESSIMISTIC_WRITE)
 +    @Query("select p from Payment p where p.id = :id")
 +    Optional<Payment> findByIdForUpdate(@Param("id") UUID id);
@@ -84,12 +84,12 @@
 --- a/src/main/java/com/lab1/service/CaptureService.java
 +++ b/src/main/java/com/lab1/service/CaptureService.java
 @@ -27,7 +27,8 @@
-     /** El aviso y el cambio del pago van en la misma transacción: se guardan los dos o ninguno. */
+     /** The notification and the payment change share one transaction: both are saved or neither. */
      @Transactional
      public Payment capture(UUID paymentId, String eventId, String providerReference) {
 -        Payment payment = paymentRepository.findById(paymentId)
-+        // El bloqueo va antes que cualquier comprobación. Si no, dos avisos podrían ver a la vez "no hay nada guardado".
++        // The lock comes before any check. Otherwise two notifications could both see "nothing saved yet".
 +        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                  .orElseThrow(() -> new ResourceNotFoundException("Payment not found: " + paymentId));
  
-         // Primero la repetición: en ese caso el pago ya está cobrado y no es un error.
+         // Check for a repeat first: then the payment is already captured and that is not an error.

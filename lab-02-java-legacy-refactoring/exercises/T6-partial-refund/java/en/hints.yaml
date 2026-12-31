@@ -1,22 +1,21 @@
 - file: src/main/java/com/example/lab2/domain/Refund.java
   anchor: public class Refund
   text: >-
-    La tabla, la entidad y el repositorio ya existen. Faltan una entrada HTTP y un servicio que decida.
-    Empieza por el caso más simple: un reembolso que cabe.
+    The table, the entity and the repository already exist. An HTTP entry point and a service that
+    decides are missing. Start with the simplest case: a refund that fits.
 - file: src/main/java/com/example/lab2/domain/repository/RefundRepository.java
   anchor: extends JpaRepository<Refund,UUID>
   text: >-
-    Para saber cuánto queda necesitas la suma de lo ya devuelto. Pídesela a la base de datos con una
-    consulta `sum`, y ten en cuenta que sin reembolsos la suma es nula.
+    To know how much is left you need the sum of what has been refunded. Ask the database for it with a
+    `sum` query, and bear in mind that with no refunds the sum is null.
 - file: src/main/java/com/example/lab2/exception/DomainException.java
   anchor: public class DomainException
   text: >-
-    Esta excepción acaba en un error 500. Para responder 404 o 409 puedes lanzar
-    `ResponseStatusException`. Los importes no válidos se pueden rechazar antes, con anotaciones de
-    validación en el cuerpo de la petición.
+    This exception ends in a 500 error. To answer 404 or 409 you can throw `ResponseStatusException`.
+    Invalid amounts can be rejected earlier, with validation annotations on the request body.
 - file: src/main/java/com/example/lab2/domain/repository/PaymentRepository.java
   anchor: extends JpaRepository<Payment,UUID>
   text: >-
-    Dos reembolsos simultáneos pueden leer la misma suma y creer los dos que caben. El segundo tiene que
-    esperar **antes** de leerla. Todos los reembolsos de un pago comparten una fila: la del propio pago.
-    Bloquéala con `@Lock(LockModeType.PESSIMISTIC_WRITE)`.
+    Two simultaneous refunds can read the same sum and both believe they fit. The second has to wait
+    **before** reading it. All refunds of a payment share one row: the payment's own. Lock it with
+    `@Lock(LockModeType.PESSIMISTIC_WRITE)`.

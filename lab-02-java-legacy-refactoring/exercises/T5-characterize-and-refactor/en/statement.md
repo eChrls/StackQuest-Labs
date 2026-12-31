@@ -1,32 +1,32 @@
-# Caracterizar y refactorizar
+# Characterize and refactor
 
-`LegacyPaymentProcessor` funciona, pero nadie se atreve a tocarlo. Los cuatro fallos anteriores (T1 a T4) ya están corregidos. Ahora toca poder cambiarlo **sin miedo**.
+`LegacyPaymentProcessor` works, but nobody dares to touch it. The four earlier bugs (T1 to T4) are already fixed. Now it is time to be able to change it **without fear**.
 
-## Qué hay que hacer
+## What you need to do
 
-1. **Caracterizar.** Escribe en `CharacterizationTest` lo que el procesador hace hoy, aunque te parezca raro. Hay un test de ejemplo y métodos de ayuda.
-2. **Refactorizar.** Simplifica `LegacyPaymentProcessor` sin cambiar nada de lo que hace.
+1. **Characterize.** Write in `CharacterizationTest` what the processor does today, even if it looks odd to you. There is a sample test and some helper methods.
+2. **Refactor.** Simplify `LegacyPaymentProcessor` without changing anything it does.
 
-## Cómo se comprueba
+## How it is checked
 
-`RefactoringTest` mira tres cosas:
+`RefactoringTest` looks at three things:
 
-- **Tus tests sirven.** Los ejecuta contra versiones del procesador estropeadas a propósito. En cada una debe fallar al menos un test tuyo.
-- **El comportamiento es el mismo.** Compara tu versión con la original en cientos de casos: resultado, auditorías, avisos y estado del pago.
-- **El código es más simple.** `processPayment` tiene como mucho 25 líneas con código, de hasta 120 caracteres, y no quedan métodos privados sin usar.
+- **Your tests are useful.** It runs them against deliberately broken versions of the processor. At least one of your tests must fail on each.
+- **The behaviour is the same.** It compares your version with the original in hundreds of cases: result, audit records, notifications and payment state.
+- **The code is simpler.** `processPayment` has at most 25 lines with code, of up to 120 characters, and no unused private methods remain.
 
-## Reglas
+## Rules
 
-- El constructor y `processPayment` conservan su firma.
-- No edites `RefactoringTest` ni la carpeta `support`.
-- Si encuentras algo que parece un error, anótalo. No lo corrijas en la misma tanda.
-- Los mensajes del registro no forman parte del contrato.
+- The constructor and `processPayment` keep their signature.
+- Do not edit `RefactoringTest` or the `support` folder.
+- If you find something that looks like a bug, write it down. Do not fix it in the same batch.
+- Log messages are not part of the contract.
 
-## Cómo empezar
+## How to start
 
-Escribe primero los tests, con el procesador intacto. Después, cambia una sola cosa cada vez y pulsa **Probar**.
+Write the tests first, with the processor untouched. Then change one thing at a time and press **Test**.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- Puedes nombrar algún comportamiento sorprendente que has conservado.
+- All the exercise tests are green.
+- You can name some surprising behaviour that you have preserved.

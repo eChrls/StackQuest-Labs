@@ -7,7 +7,7 @@ variants:
     label: Java
     image: java
     source: lab-01-java-spring-debugging
-    # Empieza con I2 ya resuelto: aplica los pasos de su guía al preparar la sesión.
+    # Starts with I2 already solved: the steps of its guide are applied when the session is prepared.
     after: I2
     open: src/main/java/com/lab1/service/MerchantSummaryService.java
     test: stackquest-mvn -Dtest=MerchantSummaryPerformanceTest,MerchantSummaryTest -Dspring.profiles.active=test
@@ -20,7 +20,7 @@ variants:
         aliases: [postgres, postgres-test]
         env: {POSTGRES_DB: lab1, POSTGRES_USER: lab1, POSTGRES_PASSWORD: lab1_dev}
         ready: pg_isready -h 127.0.0.1 -U lab1 -d lab1
-        # Cada prueba parte de una base de datos vacía: los tests insertan siempre los mismos pagos.
+        # Every run starts from an empty database: the tests always insert the same payments.
         reset: >-
           psql -v ON_ERROR_STOP=1 -U lab1 -d postgres
           -c 'DROP DATABASE IF EXISTS lab1_test WITH (FORCE)'

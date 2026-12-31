@@ -5,8 +5,8 @@
          for (Payment payment : payments) {
              if (payment.getStatus() == PaymentStatus.CAPTURED && payment.getMerchant().getId().equals(merchantId)) {
 -                total.add(payment.getAmount());
-+                // BigDecimal es inmutable: add() no cambia "total", devuelve un valor nuevo.
-+                // Sin guardar ese resultado, la suma se calcula y se pierde.
++                // BigDecimal is immutable: add() does not change "total", it returns a new value.
++                // If that result is not stored, the sum is calculated and thrown away.
 +                total = total.add(payment.getAmount());
              }
          }

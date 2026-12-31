@@ -4,13 +4,13 @@
              if (fields.length != 4 || !"APPROVED".equals(fields[3])) {
                  continue;
              }
--            // merge guarda el primer importe del usuario o lo suma al que ya había.
+-            // merge stores the user's first amount or adds it to the existing one.
 -            totals.merge(fields[1], new BigDecimal(fields[2]), BigDecimal::add);
 +            try {
-+                // merge guarda el primer importe del usuario o lo suma al que ya había.
++                // merge stores the user's first amount or adds it to the existing one.
 +                totals.merge(fields[1], new BigDecimal(fields[2]), BigDecimal::add);
 +            } catch (NumberFormatException invalidAmount) {
-+                // Una línea sucia se salta; el resto del lote continúa.
++                // A dirty line is skipped; the rest of the batch goes on.
 +            }
          }
          return totals;

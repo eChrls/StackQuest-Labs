@@ -23,7 +23,7 @@ class PaymentControllerSmokeTest {
         mockMvc.perform(get("/api/merchants/M1/payments"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.status=='PENDING')]").isNotEmpty())
-                // Ausente o null, pero nunca inventada.
+                // Absent or null, but never made up.
                 .andExpect(jsonPath("$[?(@.status=='PENDING')].providerReference").value(everyItem(nullValue())))
                 .andExpect(jsonPath("$[?(@.id=='11111111-1111-4111-8111-111111111111')].providerReference").value("PROVIDER-123"));
     }

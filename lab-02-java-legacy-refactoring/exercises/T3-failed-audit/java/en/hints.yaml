@@ -1,15 +1,15 @@
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: private void saveAudit(UUID paymentId, String action)
   text: >-
-    El guardado de la auditoría avisa bien del problema: lanza una excepción. Busca quién la recoge y
-    qué hace con ella.
+    Saving the audit record reports the problem properly: it throws an exception. Find who catches it
+    and what they do with it.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: try { saveAudit(id, PROCESSED); } catch (RuntimeException ex) {
   text: >-
-    Este `catch` convierte un fallo en un éxito: escribe una línea en el registro y sigue como si nada.
-    ¿Qué estado deja en el pago?
+    This `catch` turns a failure into a success: it writes a line in the log and carries on as if
+    nothing happened. What state does it leave the payment in?
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: log.warn("Could not save processing audit for payment {}", id);
   text: >-
-    El método es `@Transactional`. Si la excepción sale de él, Spring deshace todos los cambios. Quizá
-    no necesites recogerla aquí.
+    The method is `@Transactional`. If the exception leaves it, Spring rolls back every change. Perhaps
+    you do not need to catch it here.

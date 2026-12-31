@@ -1,9 +1,9 @@
 --- a/app/balanced_events.py
 +++ b/app/balanced_events.py
 @@ -11,4 +11,5 @@
-             # Un cierre solo es válido si corresponde a la última apertura.
+             # A closing event is only valid if it matches the latest opening one.
              if not opened or opened.pop() != PAIRS[char]:
                  return False
 -    return True
-+    # Lo que quede en la pila son bloques sin cerrar.
++    # Whatever is left on the stack is an unclosed block.
 +    return not opened

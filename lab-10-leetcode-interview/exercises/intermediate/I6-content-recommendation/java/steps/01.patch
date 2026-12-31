@@ -15,7 +15,7 @@
              List<String> availableVideoTitles,
              List<String> availableVideoCategories) {
 -        throw pending("I6");
-+        // Dos listas paralelas pasan a ser una consulta inmediata por categoría.
++        // Two parallel lists become an instant lookup by category.
 +        Map<String, Integer> relevance = new HashMap<>();
 +        for (int i = 0; i < watchedCategories.size(); i++) {
 +            relevance.put(watchedCategories.get(i), watchedCategoryRelevance.get(i));

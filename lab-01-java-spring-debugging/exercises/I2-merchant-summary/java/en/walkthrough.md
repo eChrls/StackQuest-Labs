@@ -1,45 +1,45 @@
-# Guía: resumen del comercio
+# Guide: merchant summary
 
-## Qué te están preguntando
+## What you are being asked
 
-Añadir una función pequeña a un proyecto ajeno **respetando su estilo**. Se valora que el cambio sea proporcionado, que las reglas estén en su sitio y que cubras los casos que el enunciado deja caer.
+To add a small feature to someone else's project **while respecting its style**. What counts is that the change is proportionate, that the rules are where they belong and that you cover the cases the statement hints at.
 
-## Paso 1: El camino completo, de la consulta a la respuesta
+## Step 1: The whole path, from query to response
 
-Son tres piezas:
+There are three pieces:
 
-- **`MerchantSummaryResponse`**, un `record` con los cuatro campos. Es el contrato público, separado de la entidad.
-- **`MerchantSummaryService`**, que lee los pagos una vez y calcula las tres cifras en un bucle.
-- **El método del controlador**, que solo recibe el identificador y delega.
+- **`MerchantSummaryResponse`**, a `record` with the four fields. It is the public contract, separate from the entity.
+- **`MerchantSummaryService`**, which reads the payments once and calculates the three figures in a loop.
+- **The controller method**, which only receives the identifier and delegates.
 
-El servicio es una clase nueva porque el resumen es una responsabilidad distinta de crear y listar pagos. Añadirlo a `PaymentService` también sería aceptable en un proyecto tan pequeño.
+The service is a new class because the summary is a different responsibility from creating and listing payments. Adding it to `PaymentService` would also be acceptable in a project this small.
 
-Un comercio sin pagos da cero sin tratarlo aparte: es el valor inicial.
+A merchant without payments gives zero without special handling: it is the initial value.
 
-## Paso 2: Distinguir «sin pagos» de «no existe»
+## Step 2: Tell "no payments" apart from "does not exist"
 
-Hasta aquí, un comercio inventado también responde con ceros. Quien escriba mal el identificador creerá que el comercio no vende.
+So far, a made-up merchant also answers with zeros. Whoever mistypes the identifier will think the merchant sells nothing.
 
-Se comprueba primero si existe. Si no, se lanza `ResourceNotFoundException`, que el proyecto ya convierte en 404.
+First check that it exists. If it does not, throw `ResourceNotFoundException`, which the project already turns into a 404.
 
-## Paso 3: Un test propio de las reglas
+## Step 3: A test of your own for the rules
 
-El test que venía con el ejercicio recorre todo, base de datos incluida. Este prueba solo las reglas con repositorios simulados: tarda milisegundos y, si falla, señala el servicio.
+The test that came with the exercise goes through everything, database included. This one tests only the rules with mocked repositories: it takes milliseconds and, if it fails, it points at the service.
 
-Usa importes de 0,10 y 0,20 a propósito: con `double` sumarían 0,30000000000000004.
+It uses amounts of 0.10 and 0.20 on purpose: with `double` they would add up to 0.30000000000000004.
 
-## Errores habituales
+## Common mistakes
 
-- Devolver la entidad `Merchant` con campos añadidos.
-- Hacer tres consultas separadas: entre una y otra pueden entrar pagos y las cifras no cuadrarían entre sí.
-- Responder 200 con ceros para un comercio que no existe.
-- Construir un sistema de informes genérico para una sola consulta.
+- Returning the `Merchant` entity with extra fields.
+- Running three separate queries: payments can arrive between one and the next and the figures would not match.
+- Answering 200 with zeros for a merchant that does not exist.
+- Building a generic reporting system for a single query.
 
-## Alternativas
+## Alternatives
 
-Que sume PostgreSQL con `COUNT` y `SUM`. Con muchos pagos es lo correcto, y es exactamente el ejercicio A1. Empezar por lo sencillo y medir después es una buena respuesta en una entrevista.
+Let PostgreSQL add up with `COUNT` and `SUM`. With many payments that is the right choice, and it is exactly exercise A1. Starting simple and measuring afterwards is a good answer in an interview.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Qué pasa con un comercio de un millón de pagos?** Se cargan todos en memoria para devolver tres números. Es el punto débil de esta versión.
-- **¿Y si hay varias monedas?** No se pueden sumar: el resumen tendría un total por moneda.
+- **What happens with a merchant that has a million payments?** All of them are loaded into memory to return three numbers. It is the weak point of this version.
+- **What if there are several currencies?** They cannot be added together: the summary would have one total per currency.

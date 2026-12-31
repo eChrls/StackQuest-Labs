@@ -45,7 +45,7 @@
 +
 +import java.math.BigDecimal;
 +
-+/** Contrato público del resumen: no depende de cómo se guarden los pagos. */
++/** Public contract of the summary: it does not depend on how payments are stored. */
 +public record MerchantSummaryResponse(String merchantId, long capturedCount, BigDecimal capturedTotal, long failedCount) {
 +}
 --- /dev/null
@@ -74,7 +74,7 @@
 +        long capturedCount = 0;
 +        long failedCount = 0;
 +        BigDecimal capturedTotal = BigDecimal.ZERO;
-+        // Una sola lectura de los pagos sirve para las tres cifras.
++        // A single read of the payments is enough for all three figures.
 +        for (Payment payment : paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId)) {
 +            switch (payment.getStatus()) {
 +                case CAPTURED -> {
@@ -82,7 +82,7 @@
 +                    capturedTotal = capturedTotal.add(payment.getAmount());
 +                }
 +                case FAILED -> failedCount++;
-+                default -> { } // Pendientes y devueltos no forman parte del resumen.
++                default -> { } // Pending and refunded payments are not part of the summary.
 +            }
 +        }
 +        return new MerchantSummaryResponse(merchantId, capturedCount, capturedTotal, failedCount);

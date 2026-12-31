@@ -4,11 +4,11 @@
                      .computeIfAbsent(availableVideoCategories.get(i), category -> new ArrayList<>())
                      .add(availableVideoTitles.get(i));
          }
-+        // La relevancia mínima es 1: con un 0, las categorías no vistas quedan detrás.
++        // The minimum relevance is 1: with 0, unseen categories end up behind.
 +        Comparator<String> byRelevance = Comparator.comparingInt(category -> relevance.getOrDefault(category, 0));
          List<String> categories = new ArrayList<>(titlesByCategory.keySet());
 -        categories.sort(Comparator.naturalOrder());
-+        // Se invierte solo la relevancia; el desempate sigue siendo alfabético.
++        // Only relevance is reversed; ties are still broken alphabetically.
 +        categories.sort(byRelevance.reversed().thenComparing(Comparator.naturalOrder()));
          List<String> recommendations = new ArrayList<>(availableVideoTitles.size());
          for (String category : categories) {

@@ -1,8 +1,8 @@
-# Reembolso parcial y concurrencia
+# Partial refund and concurrency
 
-Un comercio puede devolver un pago en varias veces, pero **nunca más de lo que se cobró**.
+A merchant can refund a payment in several parts, but **never more than was captured**.
 
-## Qué hay que construir
+## What you need to build
 
 `POST /api/payments/{paymentId}/refunds`
 
@@ -10,30 +10,30 @@ Un comercio puede devolver un pago en varias veces, pero **nunca más de lo que 
 { "amount": 25.00 }
 ```
 
-Si se acepta, responde 201 con el reembolso creado: `id`, `paymentId` y `amount`.
+If accepted, it answers 201 with the created refund: `id`, `paymentId` and `amount`.
 
-## Qué responde
+## What it answers
 
-| Situación | Respuesta |
+| Situation | Response |
 |---|---|
-| El importe cabe en lo que queda por devolver | 201 |
-| El importe supera lo que queda | 409 |
-| El pago no está en estado `CAPTURED` | 409 |
-| El pago no existe | 404 |
-| El importe falta, es cero o negativo, o tiene más de dos decimales | 400 |
+| The amount fits in what is left to refund | 201 |
+| The amount exceeds what is left | 409 |
+| The payment is not in `CAPTURED` status | 409 |
+| The payment does not exist | 404 |
+| The amount is missing, zero or negative, or has more than two decimals | 400 |
 
-## Reglas
+## Rules
 
-- La suma de los reembolsos nunca supera el importe del pago, **tampoco si llegan varios a la vez**.
-- La protección debe seguir funcionando con varias copias de la aplicación en marcha. No vale `synchronized`, aunque el test lo acepte: no puede detectarlo.
-- El estado del pago no cambia. Lo devuelto se calcula con la tabla `refund`, que ya existe.
+- The sum of the refunds never exceeds the payment amount, **even if several arrive at once**.
+- The protection must keep working with several copies of the application running. `synchronized` is not valid, even though the test accepts it: it cannot detect it.
+- The payment status does not change. The refunded amount is calculated from the `refund` table, which already exists.
 
-## Cómo empezar
+## How to start
 
-1. Lee `RefundTest`: cubre cada fila de la tabla y lanza ocho reembolsos simultáneos.
-2. Haz que pasen los tests de uno en uno. Deja el de concurrencia para el final.
+1. Read `RefundTest`: it covers every row of the table and fires eight simultaneous refunds.
+2. Make the tests pass one at a time. Leave the concurrency one for last.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar qué ocurre, paso a paso, cuando dos reembolsos llegan en el mismo instante.
+- The exercise tests are green.
+- You can explain what happens, step by step, when two refunds arrive at the same instant.

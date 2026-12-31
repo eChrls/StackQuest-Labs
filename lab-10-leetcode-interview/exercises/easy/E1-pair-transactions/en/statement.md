@@ -1,25 +1,25 @@
-# Pareja de transacciones
+# Transaction pair
 
-El equipo de conciliación recibe una lista de importes y necesita encontrar **las dos transacciones que suman exactamente un objetivo**.
+The reconciliation team receives a list of amounts and needs to find **the two transactions that add up exactly to a target**.
 
-Implementa la función y devuelve los índices de esas dos transacciones, de menor a mayor. Si no existe ninguna pareja, indica que no hay resultado: `None` en Python o `null` en Java.
+Implement the function and return the indices of those two transactions, in ascending order. If there is no such pair, say there is no result: `None` in Python or `null` in Java.
 
-## Ejemplo
+## Example
 
-| Importes | Objetivo | Resultado | Motivo |
+| Amounts | Target | Result | Reason |
 |---|---|---|---|
 | `20, 70, 110, 150` | `90` | `0, 1` | 20 + 70 = 90 |
-| `10, 20, 30` | `100` | sin pareja | ninguna suma da 100 |
-| `30, 30, 45` | `60` | `0, 1` | dos importes iguales son dos transacciones |
+| `10, 20, 30` | `100` | no pair | no sum gives 100 |
+| `30, 30, 45` | `60` | `0, 1` | two equal amounts are two transactions |
 
-## Reglas
+## Rules
 
-- No puedes usar la misma transacción dos veces.
-- Puede haber importes repetidos y negativos.
-- Si hay varias parejas válidas, sirve cualquiera.
+- You cannot use the same transaction twice.
+- Amounts can be repeated or negative.
+- If there are several valid pairs, any of them will do.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- La lista se recorre una sola vez: coste **O(n)** en tiempo.
-- Sabes explicar qué guardas en memoria y por qué.
+- All the exercise tests are green.
+- The list is traversed only once: **O(n)** time.
+- You can explain what you keep in memory and why.

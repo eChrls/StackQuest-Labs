@@ -1,36 +1,36 @@
-# Guía: auditoría fallida
+# Guide: failed audit
 
-## Qué te están preguntando
+## What you are being asked
 
-Qué hacer cuando falla una operación **necesaria**. Recoger una excepción es una decisión: hay que saber qué se hace con ella.
+What to do when a **necessary** operation fails. Catching an exception is a decision: you have to know what you do with it.
 
-## Diagnóstico
+## Diagnosis
 
-`saveAudit` lanza una excepción cuando no puede guardar. El `catch` la recoge, escribe un aviso en el registro, marca el pago como procesado y lo devuelve. Quien llama recibe un éxito.
+`saveAudit` throws an exception when it cannot save. The `catch` picks it up, writes a warning in the log, marks the payment as processed and returns it. The caller gets a success.
 
-El fallo no se pierde del todo, porque queda en el registro, pero nadie que use la aplicación puede enterarse.
+The failure is not entirely lost, because it stays in the log, but nobody using the application can find out.
 
-## Paso 1: Dejar que el error salga
+## Step 1: Let the error out
 
-Se quita el `catch`. Si la auditoría falla, la excepción sale de `processPayment` antes de llegar a `setProcessed(true)`.
+The `catch` is removed. If the audit fails, the exception leaves `processPayment` before reaching `setProcessed(true)`.
 
-Como el método es `@Transactional`, Spring deshace la transacción cuando sale una excepción de tipo `RuntimeException`. El pago y su auditoría se guardan juntos, o no se guarda ninguno.
+Because the method is `@Transactional`, Spring rolls the transaction back when a `RuntimeException` leaves it. The payment and its audit record are saved together, or neither is saved.
 
-Hay otro motivo para no recogerla. Con JPA, el `INSERT` se suele enviar al confirmar la transacción, cuando el método ya ha terminado. Un `catch` alrededor de `save` ni siquiera vería ese error. La transacción sí protege en los dos casos.
+There is another reason not to catch it. With JPA, the `INSERT` is usually sent when the transaction commits, after the method has finished. A `catch` around `save` would not even see that error. The transaction protects in both cases.
 
-## Errores habituales
+## Common mistakes
 
-- Devolver el pago sin procesar y sin decir nada: el test lo acepta, pero quien llama recibe un 200 y no sabe que debe reintentar.
-- Guardar la auditoría en otra transacción: puede quedar una auditoría de un pago que no se procesó.
-- Recoger `Exception` «por si acaso».
+- Returning the payment unprocessed without saying anything: the test accepts it, but the caller gets a 200 and does not know it must retry.
+- Saving the audit record in another transaction: it can leave an audit for a payment that was not processed.
+- Catching `Exception` "just in case".
 
-## Alternativas
+## Alternatives
 
-- **Recoger y lanzar otra excepción** con un mensaje propio, conservando la original como causa. Es útil si la API necesita responder con un código concreto.
-- **Auditoría en diferido:** guardar una tarea pendiente en la misma transacción. Tiene sentido si el sistema de auditoría es externo y falla a menudo.
+- **Catch and throw another exception** with your own message, keeping the original as the cause. Useful if the API needs to answer with a specific code.
+- **Deferred auditing:** save a pending task in the same transaction. It makes sense if the audit system is external and fails often.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Por qué `recordAudit` sí ignora el error?** Se usa al rechazar un pago. Ahí se da más importancia a informar del motivo del rechazo que a auditarlo.
-- **¿Qué pasa con el aviso al comercio?** Sale antes de guardar la auditoría, y un aviso enviado no se puede deshacer. Habría que enviarlo después de confirmar la transacción.
-- **¿Spring deshace con cualquier excepción?** No. Por defecto, solo con las no comprobadas y con `Error`. Para las comprobadas hay que indicarlo con `rollbackFor`.
+- **Why does `recordAudit` ignore the error?** It is used when rejecting a payment. There, reporting the reason for the rejection matters more than auditing it.
+- **What happens to the merchant notification?** It goes out before the audit record is saved, and a sent notification cannot be undone. It should be sent after the transaction commits.
+- **Does Spring roll back on any exception?** No. By default, only on unchecked ones and on `Error`. For checked ones you have to say so with `rollbackFor`.

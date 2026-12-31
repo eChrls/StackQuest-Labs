@@ -1,21 +1,21 @@
 - file: src/main/java/com/stackquest/lab10/ShufflePlaylist.java
   anchor: // Write your code here
   text: >-
-    Piensa qué necesitas saber de cada artista en todo momento: cuántas canciones le quedan, cuál es la
-    siguiente y dónde apareció por primera vez.
+    Think about what you need to know about each artist at all times: how many songs are left, which is
+    the next one and where they first appeared.
 - file: src/main/java/com/stackquest/lab10/ShufflePlaylist.java
   anchor: // Write your code here
   text: >-
-    Una cola por artista conserva el orden de sus canciones y su tamaño dice cuántas quedan. Agrupa la
-    lista así antes de elegir nada.
+    A queue per artist keeps the order of their songs and its size says how many are left. Group the
+    list like that before choosing anything.
 - file: src/main/java/com/stackquest/lab10/ShufflePlaylist.java
   anchor: // Write your code here
   text: >-
-    Para obtener siempre el artista con más canciones sin recorrerlos todos, usa una `PriorityQueue`
-    ordenada por canciones pendientes, de más a menos, y después por primera aparición.
+    To always get the artist with the most songs without walking through all of them, use a
+    `PriorityQueue` ordered by songs left, most first, and then by first appearance.
 - file: src/main/java/com/stackquest/lab10/ShufflePlaylist.java
   anchor: // Write your code here
   text: >-
-    Si el primero de la `PriorityQueue` es el artista anterior y hay otro, saca también el segundo, usa
-    ese y devuelve el primero. Un artista debe estar **fuera** de la cola cuando cambias cuántas
-    canciones le quedan.
+    If the head of the `PriorityQueue` is the previous artist and there is another, take out the second
+    one too, use it and put the first back. An artist must be **outside** the queue when you change how
+    many songs they have left.

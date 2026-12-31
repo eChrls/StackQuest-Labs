@@ -1,27 +1,27 @@
-# Una referencia nula rompe la respuesta
+# A null reference breaks the response
 
-El proveedor asigna una referencia a cada pago cuando lo procesa. Mientras un pago está **pendiente**, esa referencia todavía no existe.
+The provider assigns a reference to each payment when it processes it. While a payment is **pending**, that reference does not exist yet.
 
-## Qué pasa
+## What happens
 
-`GET /api/merchants/M1/payments` falla con un error interno. El comercio `M1` tiene un pago pendiente, y un solo pago basta para que no se vea ninguno.
+`GET /api/merchants/M1/payments` fails with an internal error. Merchant `M1` has one pending payment, and that single payment is enough to hide all of them.
 
-## Qué debería pasar
+## What should happen
 
-La consulta responde con todos los pagos. En el pendiente, la referencia aparece ausente o como `null`, y el resto conserva la suya.
+The query answers with every payment. For the pending one, the reference is absent or `null`, and the others keep theirs.
 
-## Reglas
+## Rules
 
-- No inventes una referencia: ni un texto vacío ni un «N/A».
-- La base de datos es correcta: el valor nulo es legítimo.
-- No cambies los demás campos de la respuesta.
+- Do not make up a reference: neither an empty string nor an "N/A".
+- The database is correct: the null value is legitimate.
+- Do not change the other fields of the response.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar** y busca en la traza la primera línea que pertenece a `com.lab1`.
-2. Pon un punto de interrupción en ese método y compara un pago cobrado con el pendiente.
+1. Press **Test** and find in the stack trace the first line that belongs to `com.lab1`.
+2. Set a breakpoint in that method and compare a captured payment with the pending one.
 
-## Se considera resuelto cuando
+## Solved when
 
-- El test del ejercicio está en verde.
-- Sabes explicar por qué el dato nulo es válido y el código no lo esperaba.
+- The exercise test is green.
+- You can explain why the null value is valid and why the code did not expect it.

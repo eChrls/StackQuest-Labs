@@ -16,7 +16,7 @@
              int position = i;
              byArtist.computeIfAbsent(song.get(1), artist -> new ArtistSongs(artist, position)).pending.add(song);
          }
-+        // Primero quien tiene más canciones pendientes; si empatan, quien apareció antes.
++        // First whoever has the most songs left; on a tie, whoever appeared first.
 +        PriorityQueue<ArtistSongs> artists = new PriorityQueue<>(
 +                Comparator.comparingInt((ArtistSongs songs) -> songs.pending.size()).reversed()
 +                        .thenComparingInt(songs -> songs.firstPosition));
@@ -25,7 +25,7 @@
 -        for (ArtistSongs songs : byArtist.values()) {
 -            shuffled.addAll(songs.pending);
 +        while (!artists.isEmpty()) {
-+            // Sale de la cola antes de cambiar cuántas canciones le quedan.
++            // Leave the queue before changing how many songs are left.
 +            ArtistSongs selected = artists.remove();
 +            shuffled.add(selected.pending.remove());
 +            if (!selected.pending.isEmpty()) {

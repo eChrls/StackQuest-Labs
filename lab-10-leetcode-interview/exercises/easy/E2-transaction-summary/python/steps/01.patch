@@ -8,10 +8,10 @@
 +    totals: dict[str, Decimal] = {}
 +    for line in lines:
 +        fields = line.split("|")
-+        # Primero la forma: sin cuatro campos no se puede leer el estado.
++        # Shape first: without four fields the status cannot be read.
 +        if len(fields) != 4 or fields[3] != "APPROVED":
 +            continue
 +        user, amount = fields[1], Decimal(fields[2])
-+        # La entrada se crea con el primer importe aprobado, nunca antes.
++        # The entry is created with the first approved amount, never before.
 +        totals[user] = totals.get(user, Decimal(0)) + amount
 +    return totals

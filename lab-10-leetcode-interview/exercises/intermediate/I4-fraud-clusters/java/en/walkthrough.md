@@ -1,35 +1,35 @@
-# Guía: grupos de fraude
+# Guide: fraud clusters
 
-## Qué te están preguntando
+## What you are being asked
 
-Es el clásico *número de islas*. Se evalúa si ves un **grafo** en una cuadrícula: las celdas son nodos y las que se tocan están conectadas. Contar grupos es contar componentes conectados.
+This is the classic *number of islands*. It assesses whether you see a **graph** in a grid: the cells are nodes and the ones that touch are connected. Counting clusters is counting connected components.
 
-## Paso 1: Recorrer la cuadrícula y recordar lo visto
+## Step 1: Walk the grid and remember what you have seen
 
-Dos bucles visitan todas las celdas. Una celda sospechosa que aún no se ha visto inicia un grupo.
+Two loops visit every cell. A suspicious cell that has not been visited starts a cluster.
 
-De momento se marca solo esa celda, así que cada `1` cuenta como un grupo: el bloque de cuatro del ejemplo suma cuatro en lugar de uno. Falta marcar a sus vecinas.
+For now only that cell is marked, so every `1` counts as a cluster: the block of four in the example adds four instead of one. Its neighbours still have to be marked.
 
-## Paso 2: Marcar el grupo entero
+## Step 2: Mark the whole cluster
 
-Al encontrar un grupo nuevo se recorre completo antes de seguir. Una cola guarda las celdas pendientes: se saca una, se miran sus cuatro vecinas y se añaden las que sean sospechosas y nuevas. Cuando la cola se vacía, el grupo está marcado y sus celdas no volverán a contar.
+When a new cluster is found, it is traversed completely before moving on. A queue holds the pending cells: take one out, look at its four neighbours and add the ones that are suspicious and new. When the queue empties, the cluster is marked and its cells will not count again.
 
-El detalle importante es marcar la celda **al añadirla** a la cola. Si se marcara al sacarla, dos vecinas podrían añadirla antes y se procesaría varias veces.
+The important detail is marking the cell **when adding it** to the queue. If it were marked when taken out, two neighbours could add it first and it would be processed several times.
 
-Cada celda entra en la cola como mucho una vez y mira cuatro vecinas: **O(filas × columnas)** en tiempo y en memoria.
+Each cell enters the queue at most once and looks at four neighbours: **O(rows × columns)** in time and memory.
 
-## Errores habituales
+## Common mistakes
 
-- Contar las diagonales como vecinas.
-- No comprobar los límites: `ArrayIndexOutOfBoundsException`.
-- Comparar con el número 1: las celdas contienen el carácter `'1'`.
+- Counting diagonals as neighbours.
+- Not checking the bounds: `ArrayIndexOutOfBoundsException`.
+- Comparing with the number 1: the cells hold the character `'1'`.
 
-## Alternativas
+## Alternatives
 
-- **Recursión:** más corta, pero un grupo muy grande puede agotar la pila de llamadas.
-- **Cambiar los `1` por `0` al visitarlos:** ahorra memoria, a cambio de modificar los datos de quien llama. Pregunta antes si es aceptable.
+- **Recursion:** shorter, but a very large cluster can exhaust the call stack.
+- **Changing `1` to `0` when visiting:** saves memory, in exchange for modifying the caller's data. Ask first whether that is acceptable.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si piden el tamaño del grupo mayor?** Cuenta las celdas que salen de la cola en cada grupo.
-- **¿Y si las celdas sospechosas llegan de una en una?** Una estructura *union-find* mantiene los grupos sin volver a recorrer todo.
+- **What if they ask for the size of the largest cluster?** Count the cells that leave the queue in each cluster.
+- **What if suspicious cells arrive one at a time?** A *union-find* structure keeps the clusters without traversing everything again.

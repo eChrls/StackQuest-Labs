@@ -1,21 +1,20 @@
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: pairTransactions(
   text: >-
-    Empieza por algo que funcione, aunque sea lento. ¿Cómo comprobarías a mano todas las parejas de
-    un array de cuatro importes?
+    Start with something that works, even if it is slow. How would you check every pair of an array of
+    four amounts by hand?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: pairTransactions(
   text: >-
-    Cuando miras un importe, ya sabes cuánto le falta para llegar al objetivo. En lugar de buscar una
-    pareja cualquiera, buscas un número concreto.
+    When you look at an amount, you already know how much it needs to reach the target. Instead of
+    searching for any pair, you are searching for one specific number.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: pairTransactions(
   text: >-
-    Volver a recorrer el array para buscar ese número es lo que lo hace lento. ¿Qué colección de Java
-    te dice al instante si ya has visto un valor, y en qué posición?
+    Traversing the array again to find that number is what makes it slow. Which Java collection tells
+    you instantly whether you have already seen a value, and at which position?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: pairTransactions(
   text: >-
-    Recorre el array una vez con un Map de importe a índice. Comprueba primero si lo que falta ya está
-    guardado y guarda el importe actual después. Ese orden evita emparejar una transacción consigo
-    misma.
+    Traverse the array once with a Map from amount to index. First check whether the missing part is
+    already stored, then store the current amount. That order avoids pairing a transaction with itself.

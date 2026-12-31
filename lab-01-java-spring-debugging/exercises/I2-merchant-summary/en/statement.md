@@ -1,12 +1,12 @@
-# Resumen del comercio
+# Merchant summary
 
-Atención al comercio abre cada caso con las mismas preguntas: cuántos pagos se han cobrado, cuánto suman y cuántos han fallado. Quieren verlo **en una sola consulta**.
+Merchant support opens every case with the same questions: how many payments have been captured, how much they add up to and how many have failed. They want to see it **in a single query**.
 
-## Qué hay que construir
+## What you need to build
 
 `GET /api/merchants/{id}/summary`
 
-Para el comercio `M1`, la respuesta es:
+For merchant `M1`, the response is:
 
 ```json
 {
@@ -17,23 +17,23 @@ Para el comercio `M1`, la respuesta es:
 }
 ```
 
-## Reglas
+## Rules
 
-- Los pagos pendientes y devueltos no cuentan.
-- La suma es exacta: `BigDecimal` de principio a fin.
-- Un comercio sin pagos responde con todo a cero.
-- Un comercio que no existe responde **404**, igual que el resto de la API.
-- Las consultas que ya existen no cambian.
+- Pending and refunded payments do not count.
+- The sum is exact: `BigDecimal` from start to finish.
+- A merchant without payments answers with everything at zero.
+- A merchant that does not exist answers **404**, like the rest of the API.
+- The existing queries do not change.
 
-## Cómo empezar
+## How to start
 
-1. Lee `MerchantSummaryTest`: es el contrato que debe cumplir.
-2. Mira cómo está hecha la consulta de total cobrado y sigue el mismo camino.
+1. Read `MerchantSummaryTest`: it is the contract you must meet.
+2. Look at how the captured total query is built and follow the same path.
 
-El método `calculateCapturedTotal` tiene un fallo conocido, que es el ejercicio E1. No te apoyes en él.
+The method `calculateCapturedTotal` has a known bug, which is exercise E1. Do not rely on it.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Has añadido al menos un test propio de las reglas.
-- Sabes explicar qué decide cada capa.
+- The exercise tests are green.
+- You have added at least one test of your own for the rules.
+- You can explain what each layer decides.

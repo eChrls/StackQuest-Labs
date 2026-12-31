@@ -1,7 +1,5 @@
 # Lab 10 — LeetCode Interview Simulation
 
-[Español](README.es.md)
-
 Docker-first portable interview: Easy → Intermediate → Advanced. Every phase ends in explicit **PASS** or **FAIL**. Failed phases use another ticket; random selection records and avoids the immediately previous ticket.
 
 ## Modes and honor system

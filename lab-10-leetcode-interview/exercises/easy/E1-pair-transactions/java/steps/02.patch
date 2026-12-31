@@ -12,27 +12,27 @@
  public final class Solutions {
      private Solutions() { }
      public static int[] pairTransactions(double[] values, double target) {
--        // El primer bucle elige una transacción; el segundo, todas las que van después.
+-        // The first loop picks a transaction; the second, every one that comes after it.
 -        for (int i = 0; i < values.length; i++) {
--            // Empezar en i + 1 evita usar la misma transacción dos veces
--            // y deja los índices ordenados de menor a mayor.
+-            // Starting at i + 1 avoids using the same transaction twice
+-            // and keeps the indices in ascending order.
 -            for (int j = i + 1; j < values.length; j++) {
 -                if (values[i] + values[j] == target) {
 -                    return new int[] {i, j};
 -                }
-+        // Importe ya visto -> posición en la que apareció por primera vez.
++        // Amount already seen -> position where it first appeared.
 +        Map<Double, Integer> seen = new HashMap<>();
 +        for (int index = 0; index < values.length; index++) {
-+            // La pareja que buscamos es un número concreto, no una cualquiera.
++            // The partner we need is one specific number, not just any.
 +            Integer previous = seen.get(target - values[index]);
 +            if (previous != null) {
-+                // Lo vimos antes, así que su índice es menor que el actual.
++                // We saw it earlier, so its index is lower than the current one.
 +                return new int[] {previous, index};
              }
-+            // Se guarda después de comprobar: así no se empareja consigo misma.
++            // Store it after checking, so that it cannot pair with itself.
 +            seen.putIfAbsent(values[index], index);
          }
--        // Hemos probado todas las parejas y ninguna suma el objetivo.
+-        // Every pair has been tried and none adds up to the target.
          return null;
      }
      public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }

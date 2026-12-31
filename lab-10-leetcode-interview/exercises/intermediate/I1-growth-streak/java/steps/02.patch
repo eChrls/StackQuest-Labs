@@ -12,25 +12,25 @@
      public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }
      public static boolean balancedEvents(String events) { throw pending("E3"); }
      public static int growthStreak(int[] values) {
--        // best[i]: longitud de la mejor racha que termina justo en el día i.
+-        // best[i]: length of the best streak that ends exactly on day i.
 -        int[] best = new int[values.length];
-+        // tails[k]: el final más bajo posible de una racha de longitud k + 1.
++        // tails[k]: the lowest possible ending of a streak of length k + 1.
 +        int[] tails = new int[values.length];
          int longest = 0;
 -        for (int i = 0; i < values.length; i++) {
 -            best[i] = 1;
 -            for (int j = 0; j < i; j++) {
--                // El día i puede alargar cualquier racha que acabe en un valor menor.
+-                // Day i can extend any streak that ends on a smaller value.
 -                if (values[j] < values[i]) {
 -                    best[i] = Math.max(best[i], best[j] + 1);
 -                }
 +        for (int value : values) {
 +            int position = Arrays.binarySearch(tails, 0, longest, value);
 +            if (position < 0) {
-+                // Si no está, binarySearch devuelve -(sitio donde iría) - 1.
++                // If absent, binarySearch returns -(insertion point) - 1.
 +                position = -position - 1;
              }
--            // La racha más larga puede terminar en cualquier día.
+-            // The longest streak can end on any day.
 -            longest = Math.max(longest, best[i]);
 +            tails[position] = value;
 +            if (position == longest) {

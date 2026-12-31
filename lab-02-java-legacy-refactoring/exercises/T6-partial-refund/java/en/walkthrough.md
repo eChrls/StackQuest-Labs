@@ -1,51 +1,51 @@
-# Guía: reembolso parcial y concurrencia
+# Guide: partial refund and concurrency
 
-## Qué te están preguntando
+## What you are being asked
 
-Dos cosas: si sabes construir una función pequeña guiándote por los tests, y si ves que una regla sobre una **suma** no se cumple sola cuando hay peticiones simultáneas.
+Two things: whether you can build a small feature guided by the tests, and whether you see that a rule about a **sum** does not hold by itself when requests are simultaneous.
 
-## Paso 1: Reembolsar de uno en uno
+## Step 1: Refund one at a time
 
-- `RefundController` recibe la petición. Las anotaciones de `RefundRequest` rechazan con un 400 los importes que faltan, no son positivos o tienen más de dos decimales.
-- `RefundService` busca el pago (404), mira su estado (409) y compara el importe con lo que queda (409).
-- `totalRefunded` suma en la base de datos. Con `coalesce`, un pago sin reembolsos da cero y no nulo.
+- `RefundController` receives the request. The annotations on `RefundRequest` reject with a 400 the amounts that are missing, not positive or have more than two decimals.
+- `RefundService` finds the payment (404), checks its status (409) and compares the amount with what is left (409).
+- `totalRefunded` adds up in the database. With `coalesce`, a payment without refunds gives zero and not null.
 
-El dinero se maneja con `BigDecimal` y se compara con `compareTo`. Con `double` aparecen céntimos fantasma, y `equals` considera distintos 25.0 y 25.00.
+Money is handled with `BigDecimal` and compared with `compareTo`. With `double` phantom cents appear, and `equals` treats 25.0 and 25.00 as different.
 
-Ya pasan todos los tests menos el de concurrencia. Con ocho reembolsos de 25 a la vez ocurre esto:
+All tests now pass except the concurrency one. With eight refunds of 25 at once, this happens:
 
-| Reembolso A | Reembolso B |
+| Refund A | Refund B |
 |---|---|
-| Lee la suma: 75 | |
-| | Lee la suma: 75 |
-| Cabe, guarda 25 | |
-| | Cabe, guarda 25 |
+| Reads the sum: 75 | |
+| | Reads the sum: 75 |
+| It fits, saves 25 | |
+| | It fits, saves 25 |
 
-Se han devuelto 125 de un pago de 100. `@Transactional` no lo evita: cada transacción no ve lo que la otra aún no ha confirmado.
+125 has been refunded from a payment of 100. `@Transactional` does not prevent it: each transaction does not see what the other has not yet committed.
 
-## Paso 2: Hacer cola en la fila del pago
+## Step 2: Queue on the payment row
 
-`findForUpdate` lee el pago con `SELECT … FOR UPDATE`. El primero bloquea la fila, y los demás esperan en esa línea hasta que confirma. Cuando les toca, leen la suma ya actualizada.
+`findForUpdate` reads the payment with `SELECT … FOR UPDATE`. The first one locks the row, and the others wait on that line until it commits. When their turn comes, they read the updated sum.
 
-No se puede bloquear «la suma», ni reembolsos que todavía no existen. Se bloquea algo que todos comparten y que siempre está: la fila del pago. Los reembolsos de otros pagos no esperan.
+You cannot lock "the sum", nor refunds that do not exist yet. You lock something they all share and that is always there: the payment row. Refunds of other payments do not wait.
 
-El orden es esencial: **primero bloquear y después leer la suma**.
+The order is essential: **lock first and read the sum afterwards**.
 
-## Errores habituales
+## Common mistakes
 
-- Bloquear después de calcular lo que queda: el dato ya puede ser viejo.
-- Usar `synchronized`: solo protege dentro de una copia de la aplicación.
-- Cargar todos los reembolsos en memoria para sumarlos.
-- Guardar siempre y corregir después si se ha pasado.
+- Locking after calculating what is left: the figure may already be stale.
+- Using `synchronized`: it only protects within one copy of the application.
+- Loading every refund into memory to add them up.
+- Always saving and correcting afterwards if it went over.
 
-## Alternativas
+## Alternatives
 
-- **Guardar lo devuelto en el pago** y actualizarlo con una condición: `UPDATE … SET refunded = refunded + :x WHERE refunded + :x <= amount`. Es rápido y seguro, pero añade un dato que hay que mantener igual a la suma.
-- **Aislamiento `SERIALIZABLE`:** PostgreSQL detecta el conflicto y cancela una de las transacciones. La aplicación tiene que saber reintentar.
-- **Bloqueo optimista con `@Version`:** hay que forzar que cada reembolso cambie la versión del pago, y también reintentar.
+- **Store the refunded amount on the payment** and update it with a condition: `UPDATE … SET refunded = refunded + :x WHERE refunded + :x <= amount`. It is fast and safe, but adds a value that has to be kept equal to the sum.
+- **`SERIALIZABLE` isolation:** PostgreSQL detects the conflict and cancels one of the transactions. The application has to know how to retry.
+- **Optimistic locking with `@Version`:** you have to force every refund to change the payment's version, and also retry.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si el cliente no recibe la respuesta y repite?** Se crearían dos reembolsos válidos. Hace falta una clave de idempotencia por petición, como en el ejercicio A2 del lab 01.
-- **¿Puede haber un bloqueo mutuo?** Aquí no, porque cada transacción bloquea una sola fila. Si hubiera que bloquear varias, siempre en el mismo orden.
-- **¿Y si el reembolso depende de un proveedor externo?** No se debe llamar por red con la fila bloqueada. Se guarda como pendiente, se confirma la transacción y se envía después.
+- **What if the client does not receive the response and repeats?** Two valid refunds would be created. It needs an idempotency key per request, as in exercise A2 of lab 01.
+- **Can there be a deadlock?** Not here, because each transaction locks a single row. If several had to be locked, always in the same order.
+- **What if the refund depends on an external provider?** Do not call over the network with the row locked. Save it as pending, commit the transaction and send it afterwards.

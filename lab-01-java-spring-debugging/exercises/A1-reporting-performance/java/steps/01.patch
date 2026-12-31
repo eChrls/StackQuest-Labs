@@ -4,15 +4,15 @@
      List<Payment> findByMerchant_IdOrderByCreatedAtDesc(String merchantId);
      List<Payment> findByMerchant_IdAndStatusOrderByCreatedAtDesc(String merchantId, PaymentStatus status);
  
-+    /** Totales de un comercio: Spring Data los rellena a partir de los alias de la consulta. */
++    /** Totals for one merchant: Spring Data fills them from the aliases of the query. */
 +    interface MerchantTotals {
 +        long getCapturedCount();
 +        BigDecimal getCapturedTotal();
 +        long getFailedCount();
 +    }
 +
-+    // count ignora los nulos, así que cada "case" cuenta solo su estado.
-+    // sum sin filas da nulo: coalesce lo convierte en cero.
++    // count ignores nulls, so each "case" counts only its own status.
++    // sum over no rows gives null: coalesce turns it into zero.
 +    @Query("""
 +            select count(case when p.status = com.lab1.domain.PaymentStatus.CAPTURED then 1 end) as capturedCount,
 +                   coalesce(sum(case when p.status = com.lab1.domain.PaymentStatus.CAPTURED then p.amount end), 0) as capturedTotal,
@@ -50,7 +50,7 @@
 -        long capturedCount = 0;
 -        long failedCount = 0;
 -        BigDecimal capturedTotal = BigDecimal.ZERO;
--        // Una sola lectura de los pagos sirve para las tres cifras.
+-        // A single read of the payments is enough for all three figures.
 -        for (Payment payment : paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId)) {
 -            switch (payment.getStatus()) {
 -                case CAPTURED -> {
@@ -58,11 +58,11 @@
 -                    capturedTotal = capturedTotal.add(payment.getAmount());
 -                }
 -                case FAILED -> failedCount++;
--                default -> { } // Pendientes y devueltos no forman parte del resumen.
+-                default -> { } // Pending and refunded payments are not part of the summary.
 -            }
 -        }
 -        return new MerchantSummaryResponse(merchantId, capturedCount, capturedTotal, failedCount);
-+        // PostgreSQL suma y cuenta: llega una fila, tenga el comercio diez pagos o un millón.
++        // PostgreSQL adds and counts: one row arrives, whether the merchant has ten payments or a million.
 +        MerchantTotals totals = paymentRepository.totalsByMerchantId(merchantId);
 +        return new MerchantSummaryResponse(merchantId, totals.getCapturedCount(), totals.getCapturedTotal(), totals.getFailedCount());
      }

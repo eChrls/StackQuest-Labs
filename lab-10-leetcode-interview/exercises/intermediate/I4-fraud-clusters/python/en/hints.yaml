@@ -1,20 +1,20 @@
 - file: app/fraud_clusters.py
   anchor: raise NotImplementedError
   text: >-
-    Recorre la cuadrícula celda a celda. Al encontrar un `1`, ¿cómo sabes si es un grupo nuevo o parte
-    de uno que ya contaste?
+    Walk the grid cell by cell. When you find a `1`, how do you know whether it is a new cluster or part
+    of one you already counted?
 - file: app/fraud_clusters.py
   anchor: raise NotImplementedError
   text: >-
-    Necesitas recordar qué celdas ya pertenecen a un grupo. Al encontrar una celda nueva, suma uno y
-    marca **todo** su grupo antes de seguir.
+    You need to remember which cells already belong to a cluster. When you find a new cell, add one and
+    mark its **whole** cluster before moving on.
 - file: app/fraud_clusters.py
   anchor: raise NotImplementedError
   text: >-
-    Para marcar el grupo entero, usa una cola con celdas pendientes (`collections.deque`). Saca una,
-    mira sus cuatro vecinas y añade las sospechosas que no hayas visto.
+    To mark the whole cluster, use a queue of pending cells (`collections.deque`). Take one out, look at its
+    four neighbours and add the suspicious ones you have not visited.
 - file: app/fraud_clusters.py
   anchor: raise NotImplementedError
   text: >-
-    Marca cada celda como vista **al meterla** en la cola, no al sacarla. Si no, la misma celda puede
-    entrar varias veces. Y comprueba los límites de la cuadrícula antes de leer una vecina.
+    Mark each cell as visited **when you put it** in the queue, not when you take it out. Otherwise the
+    same cell can enter several times. And check the grid bounds before reading a neighbour.

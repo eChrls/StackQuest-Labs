@@ -5,7 +5,7 @@
          response.setAmount(payment.getAmount());
          response.setStatus(payment.getStatus());
 -        response.setProviderReference(payment.getProviderReference().trim());
-+        // Un pago pendiente todavía no tiene referencia: la ausencia es un dato válido y se conserva.
++        // A pending payment has no reference yet: its absence is valid data and is kept.
 +        String reference = payment.getProviderReference();
 +        response.setProviderReference(reference == null ? null : reference.trim());
          response.setCreatedAt(payment.getCreatedAt());

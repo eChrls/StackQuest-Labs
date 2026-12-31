@@ -14,7 +14,7 @@
 +        for (int row = 0; row < grid.length; row++) {
 +            for (int col = 0; col < grid[row].length; col++) {
 +                if (grid[row][col] == '1' && !seen[row][col]) {
-+                    // Una celda sospechosa sin ver inicia un grupo.
++                    // An unvisited suspicious cell starts a cluster.
 +                    clusters++;
 +                    seen[row][col] = true;
 +                }

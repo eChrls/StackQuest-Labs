@@ -1,26 +1,26 @@
-# Comercio inactivo
+# Inactive merchant
 
-Un comercio dado de baja no puede procesar pagos.
+A deactivated merchant cannot process payments.
 
-## Qué pasa
+## What happens
 
-El comercio `M3` está inactivo y, sin embargo, su pago `55555555-…` se procesa. Además, no deja auditoría. Con un pago sin referencia del proveedor, el rechazo sí funciona.
+Merchant `M3` is inactive and yet its payment `55555555-…` gets processed. It also leaves no audit record. With a payment without a provider reference, the rejection does work.
 
-## Qué debería pasar
+## What should happen
 
-Si el comercio está inactivo, el pago se rechaza con *«Merchant is inactive»*. El pago no cambia y no se avisa a nadie.
+If the merchant is inactive, the payment is rejected with *"Merchant is inactive"*. The payment does not change and nobody is notified.
 
-## Reglas
+## Rules
 
-- Los comercios activos siguen funcionando igual, con referencia o sin ella.
-- Los demás rechazos conservan su mensaje.
+- Active merchants keep working as before, with or without a reference.
+- The other rejections keep their message.
 
-## Cómo investigar
+## How to investigate
 
-1. La comprobación existe en `processPayment`. Averigua por qué este pago no llega a ella.
-2. Apunta cuánto vale cada parte de la condición larga para el pago de `M3`.
+1. The check exists in `processPayment`. Find out why this payment never reaches it.
+2. Write down the value of each part of the long condition for the `M3` payment.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- La condición que queda se entiende al leerla una vez.
+- The exercise tests are green.
+- The condition that remains can be understood in one read.

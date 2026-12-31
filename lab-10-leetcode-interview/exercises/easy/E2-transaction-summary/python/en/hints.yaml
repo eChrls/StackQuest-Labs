@@ -1,20 +1,20 @@
 - file: app/transaction_summary.py
   anchor: raise NotImplementedError
   text: >-
-    Resuelve primero el caso limpio: líneas correctas y aprobadas. ¿Qué dos datos de cada línea
-    necesitas para el total por usuario?
+    Solve the clean case first: correct, approved lines. Which two values from each line do you need for
+    the total per user?
 - file: app/transaction_summary.py
   anchor: raise NotImplementedError
   text: >-
-    Separa la línea por `|` y comprueba cuántos campos salen antes de usarlos. En Python, `split("|")`
-    siempre devuelve una lista, aunque la línea no tenga ningún separador.
+    Split the line on `|` and check how many fields come out before using them. In Python, `split("|")`
+    always returns a list, even if the line has no separator.
 - file: app/transaction_summary.py
   anchor: raise NotImplementedError
   text: >-
-    Acumula en un diccionario de usuario a `Decimal`. `get` con un valor por defecto cubre a la vez el
-    primer importe y los siguientes.
+    Accumulate in a dictionary from user to `Decimal`. `get` with a default value covers the first
+    amount and the following ones at once.
 - file: app/transaction_summary.py
   anchor: raise NotImplementedError
   text: >-
-    Un importe como `abc` lanza `InvalidOperation` al crear el `Decimal`. Captura solo ese error y solo
-    alrededor de esa conversión, para saltar la línea y seguir con la siguiente.
+    An amount such as `abc` throws `InvalidOperation` when creating the `Decimal`. Catch only
+    that error and only around that conversion, to skip the line and go on with the next.

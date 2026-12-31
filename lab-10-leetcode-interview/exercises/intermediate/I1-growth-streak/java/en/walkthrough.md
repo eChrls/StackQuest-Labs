@@ -1,43 +1,43 @@
-# Guía: racha de crecimiento
+# Guide: growth streak
 
-## Qué te están preguntando
+## What you are being asked
 
-Es la *subsecuencia creciente más larga*. Se evalúa si reconoces la **programación dinámica**: resolver casos pequeños una sola vez y reutilizarlos.
+This is the *longest increasing subsequence*. It assesses whether you recognise **dynamic programming**: solving small cases once and reusing them.
 
-La fuerza bruta probaría cada subconjunto de días, 2ⁿ en total. Y elegir siempre el siguiente mayor falla: con `1, 10, 2, 3, 4` se queda en `1, 10`, cuando la respuesta es `1, 2, 3, 4`.
+Brute force would try every subset of days, 2ⁿ in total. And always picking the next larger one fails: with `1, 10, 2, 3, 4` it stops at `1, 10`, when the answer is `1, 2, 3, 4`.
 
-## Paso 1: La mejor racha que termina en cada día
+## Step 1: The best streak ending on each day
 
-La clave es elegir bien el caso pequeño: `best[i]` es la longitud de la mejor racha que **termina** en el día `i`.
+The key is choosing the small case well: `best[i]` is the length of the best streak that **ends** on day `i`.
 
-Para calcularlo se miran los días anteriores con un valor menor. A cualquiera de esas rachas se le puede añadir el día `i`, así que se toma la más larga y se suma uno. Si no hay ninguno, el día forma una racha de uno.
+To calculate it, look at earlier days with a smaller value. Day `i` can be added to any of those streaks, so take the longest and add one. If there is none, the day forms a streak of one.
 
-La respuesta es el **máximo** de todos: la racha más larga puede terminar en cualquier día.
+The answer is the **maximum** of them all: the longest streak can end on any day.
 
-Con dos bucles, el coste es **O(n²)** en tiempo y **O(n)** en memoria. Suele bastar para aprobar.
+With two loops, the cost is **O(n²)** time and **O(n)** memory. It is usually enough to pass.
 
-## Paso 2: Llegar a O(n log n)
+## Step 2: Reach O(n log n)
 
-De todas las rachas de una misma longitud, solo interesa la que acaba en el valor **más bajo**, porque es la más fácil de alargar. `tails[k]` guarda ese valor para las rachas de longitud `k + 1`.
+Among all streaks of the same length, only the one ending on the **lowest** value matters, because it is the easiest to extend. `tails[k]` stores that value for streaks of length `k + 1`.
 
-`tails` siempre está ordenada, así que el sitio de cada valor se encuentra con búsqueda binaria:
+`tails` is always sorted, so the place of each value is found with binary search:
 
-- si es mayor que todos, se añade al final y la racha máxima crece;
-- si no, sustituye al primero que sea mayor o igual, y deja un final más bajo para esa longitud.
+- if it is larger than all of them, it is appended and the maximum streak grows;
+- otherwise, it replaces the first one greater than or equal to it, leaving a lower ending for that length.
 
-Con `7, 2, 8, 3`, `tails` pasa por `[7]`, `[2]`, `[2, 8]` y `[2, 3]`. El resultado es su longitud. **Su contenido no es una racha real**: mezcla finales de rachas distintas.
+With `7, 2, 8, 3`, `tails` goes through `[7]`, `[2]`, `[2, 8]` and `[2, 3]`. The result is its length. **Its contents are not a real streak**: they mix endings of different streaks.
 
-## Errores habituales
+## Common mistakes
 
-- Devolver el último valor en lugar del máximo.
-- Comparar con `<=`: dos valores iguales alargarían la racha.
-- Olvidar que `binarySearch` devuelve un número negativo cuando no encuentra el valor.
+- Returning the last value instead of the maximum.
+- Comparing with `<=`: two equal values would extend the streak.
+- Forgetting that `binarySearch` returns a negative number when it does not find the value.
 
-## Alternativas
+## Alternatives
 
-La versión O(n²) es más fácil de adaptar, por ejemplo si hay que devolver los días elegidos. Con pocos datos, su sencillez compensa.
+The O(n²) version is easier to adapt, for instance if the chosen days have to be returned. With little data, its simplicity pays off.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cómo devolverías la racha y no solo su longitud?** Guardando para cada día cuál es el anterior en su mejor racha y recorriéndolos hacia atrás.
-- **¿Y si los días tuvieran que ser seguidos?** Mucho más fácil: un contador que vuelve a uno cuando el valor no sube.
+- **How would you return the streak and not only its length?** By storing for each day which one comes before it in its best streak and walking them backwards.
+- **What if the days had to be consecutive?** Much easier: a counter that goes back to one when the value does not rise.

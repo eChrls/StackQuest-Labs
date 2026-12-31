@@ -1,43 +1,43 @@
-# Guía: pareja de transacciones
+# Guide: transaction pair
 
-## Qué te están preguntando
+## What you are being asked
 
-Es el clásico *Two Sum*. En la entrevista importa menos el truco que el camino: decir en voz alta la versión sencilla, ver por qué es lenta y mejorarla con un motivo.
+This is the classic *Two Sum*. In an interview the trick matters less than the path: say the simple version out loud, see why it is slow and improve it for a reason.
 
-Antes de escribir, conviene confirmar tres dudas: qué devolver si no hay pareja, si puede haber importes repetidos y si importa cuál se elige cuando hay varias. El enunciado las responde, pero preguntarlas demuestra método.
+Before writing, it is worth confirming three doubts: what to return if there is no pair, whether amounts can be repeated and whether it matters which pair is chosen when there are several. The statement answers them, but asking shows method.
 
-## Paso 1: Una versión sencilla que funcione
+## Step 1: A simple version that works
 
-Dos bucles `for` con índices prueban cada pareja una sola vez. El segundo empieza en `i + 1`, y con eso se resuelven dos reglas a la vez: ninguna transacción se empareja consigo misma y los índices salen ya ordenados.
+Two `for` loops over indices try each pair exactly once. The second starts at `i + 1`, which solves two rules at once: no transaction is paired with itself and the indices come out already sorted.
 
-Los tests pasan. El problema es el coste: con 200.000 importes serían unos 20.000 millones de comparaciones, es decir, **O(n²)**.
+The tests pass. The problem is the cost: with 200,000 amounts it would be about 20 billion comparisons, that is, **O(n²)**.
 
-## Paso 2: Recordar lo ya visto
+## Step 2: Remember what you have seen
 
-Para cada importe, la pareja que buscas es un número concreto: `objetivo - importe`. El segundo bucle solo servía para encontrarlo, y un `HashMap` responde a esa pregunta en tiempo constante.
+For each amount, the partner you are looking for is one specific number: `target - amount`. The second loop only served to find it, and a `HashMap` answers that question in constant time.
 
-El orden dentro del bucle es la clave:
+The order inside the loop is the key:
 
-1. Calcula lo que falta.
-2. Mira si ya lo habías visto. Si está, has terminado.
-3. Solo entonces guarda el importe actual.
+1. Calculate what is missing.
+2. Check whether you have already seen it. If so, you are done.
+3. Only then store the current amount.
 
-Si guardaras antes de mirar, con un importe de 30 y un objetivo de 60 encontrarías el mismo 30 y lo contarías dos veces.
+If you stored before checking, with an amount of 30 and a target of 60 you would find the same 30 and count it twice.
 
-El coste baja a **O(n)** en tiempo, a cambio de **O(n)** en memoria.
+The cost drops to **O(n)** time, in exchange for **O(n)** memory.
 
-## Errores habituales
+## Common mistakes
 
-- Guardar el importe antes de comprobarlo: empareja una transacción consigo misma.
-- Olvidar el caso sin pareja: hay que devolver `null` al terminar el bucle.
-- Ordenar la lista y perder los índices originales.
+- Storing the amount before checking it: it pairs a transaction with itself.
+- Forgetting the no-pair case: `null` must be returned when the loop ends.
+- Sorting the list and losing the original indices.
 
-## Alternativas
+## Alternatives
 
-Ordenar y avanzar con dos punteros usa O(n log n) y obliga a guardar los índices originales. Compensa si la lista ya llega ordenada o si la memoria es muy limitada.
+Sorting and moving forward with two pointers takes O(n log n) and forces you to keep the original indices. It pays off if the list already arrives sorted or if memory is very limited.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si los importes tienen decimales?** Con coma flotante, `0.1 + 0.2` no es exactamente `0.3`. Para dinero real usa `BigDecimal` o céntimos en `long`.
-- **¿Y si hay importes repetidos?** `putIfAbsent` conserva la primera posición; cualquiera de ellas valdría.
-- **¿Y si piden todas las parejas?** Hay que guardar todas las posiciones de cada importe.
+- **What if the amounts have decimals?** With floating point, `0.1 + 0.2` is not exactly `0.3`. For real money use `BigDecimal` or cents in a `long`.
+- **What if there are repeated amounts?** `putIfAbsent` keeps the first position; any of them would be valid.
+- **What if they ask for every pair?** You have to store every position of each amount.

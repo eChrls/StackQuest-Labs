@@ -1,25 +1,25 @@
-# Racha de crecimiento
+# Growth streak
 
-El equipo de operaciones mira el volumen diario de una métrica y quiere medir su tendencia: **cuántos días se pueden elegir, en orden, de modo que el valor siempre suba**.
+The operations team looks at the daily volume of a metric and wants to measure its trend: **how many days can be picked, in order, so that the value always goes up**.
 
-Implementa la función y devuelve la longitud de la racha más larga. Los días elegidos no tienen que ser seguidos.
+Implement the function and return the length of the longest streak. The chosen days do not need to be consecutive.
 
-## Ejemplo
+## Example
 
-| Volúmenes | Resultado | Una racha posible |
+| Volumes | Result | One possible streak |
 |---|---|---|
 | `7, 2, 8, 3, 9, 4, 10, 1, 11` | `5` | 7, 8, 9, 10, 11 |
-| `9, 7, 5, 3, 1` | `1` | cualquier día suelto |
+| `9, 7, 5, 3, 1` | `1` | any single day |
 | `1, 2, 2, 3` | `3` | 1, 2, 3 |
 
-## Reglas
+## Rules
 
-- Se puede saltar días, pero no cambiar su orden.
-- Cada valor debe ser estrictamente mayor que el anterior: dos iguales no cuentan.
-- Una lista vacía devuelve `0`.
+- You can skip days, but not change their order.
+- Each value must be strictly greater than the previous one: two equal values do not count.
+- An empty list returns `0`.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- Tu solución cuesta como mucho **O(n²)**.
-- Para subir nota, sabes llegar a **O(n log n)** y explicar por qué funciona.
+- All the exercise tests are green.
+- Your solution costs at most **O(n²)**.
+- For extra credit, you can reach **O(n log n)** and explain why it works.
