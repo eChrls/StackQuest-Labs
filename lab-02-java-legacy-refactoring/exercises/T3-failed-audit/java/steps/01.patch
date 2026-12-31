@@ -1,0 +1,14 @@
+--- a/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
++++ b/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+@@ -73,9 +73,8 @@
+         boolean requiresManualReview = requiresManualReview(payment, merchant, hasProviderReference);
+         if (requiresManualReview) { recordAudit(id, "MANUAL_REVIEW"); log.info("Payment {} requires manual review", id); }
+         if (shouldNotifyMerchant(payment, hasProviderReference)) { notifications.notifyProcessed(payment); }
+-        try { saveAudit(id, PROCESSED); } catch (RuntimeException ex) {
+-            log.warn("Could not save processing audit for payment {}", id); payment.setProcessed(true); payments.save(payment); return payment;
+-        }
++        // Without its audit the payment is not complete: the error leaves the method and the transaction is rolled back.
++        saveAudit(id, PROCESSED);
+         payment.setProcessed(true); Payment storedPayment = payments.save(payment); log.info("Payment {} processed for merchant {}", id, merchant.getId()); return storedPayment;
+     }
+ 

@@ -16,12 +16,12 @@ labs:
     dir: lab-02-java-legacy-refactoring
     title: "Java legacy: refactorización"
     exercises:
-      - { id: T1, level: easy, title: Un pago capturado no se reconoce }
-      - { id: T2, level: easy, title: Notificación duplicada }
-      - { id: T3, level: easy, title: Auditoría fallida }
-      - { id: T4, level: easy, title: Comercio inactivo }
-      - { id: T5, level: intermediate, title: Caracterizar y refactorizar }
-      - { id: T6, level: advanced, title: Reembolso parcial y concurrencia }
+      - { id: T1, level: easy, title: Un pago capturado no se reconoce, path: exercises/T1-captured-payment }
+      - { id: T2, level: easy, title: Notificación duplicada, path: exercises/T2-duplicate-notification }
+      - { id: T3, level: easy, title: Auditoría fallida, path: exercises/T3-failed-audit }
+      - { id: T4, level: easy, title: Comercio inactivo, path: exercises/T4-inactive-merchant }
+      - { id: T5, level: intermediate, title: Caracterizar y refactorizar, path: exercises/T5-characterize-and-refactor }
+      - { id: T6, level: advanced, title: Reembolso parcial y concurrencia, path: exercises/T6-partial-refund }
   - id: lab-03
     dir: lab-03-react-spring-fullstack
     title: "React + Spring: full-stack"

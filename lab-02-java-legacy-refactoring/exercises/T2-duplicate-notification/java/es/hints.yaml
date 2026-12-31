@@ -1,0 +1,15 @@
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: public Payment processPayment(UUID id)
+  text: >-
+    El pago que devuelve el método es correcto. El fallo está en algo que el método **hace**, no en lo
+    que devuelve. ¿Quién recibe ese efecto?
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: if (shouldNotifyMerchant(payment, hasProviderReference))
+  text: >-
+    Este es el aviso de los pagos **sin** referencia y funciona bien. Los que tienen referencia salen
+    del método antes de llegar aquí.
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: notifications.notifyProcessed(payment); notifications.notifyProcessed(payment);
+  text: >-
+    Lee esta línea despacio, instrucción a instrucción. Al estar todo seguido, la repetición pasa
+    desapercibida.

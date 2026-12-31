@@ -1,0 +1,130 @@
+--- a/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
++++ b/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+@@ -14,6 +14,7 @@
+ import org.springframework.transaction.annotation.Transactional;
+ import java.math.BigDecimal;
+ import java.time.Instant;
++import java.util.Optional;
+ import java.util.UUID;
+ 
+ @Service
+@@ -25,7 +26,7 @@
+     private static final String REFUNDED = "REFUNDED";
+     private static final String PROCESSED = "PROCESSED";
+     private static final String REJECTED = "REJECTED";
+-    private static final BigDecimal ZERO = BigDecimal.ZERO;
++    private static final BigDecimal REVIEW_LIMIT = new BigDecimal("10000.00");
+     private final PaymentRepository payments;
+     private final MerchantRepository merchants;
+     private final ProcessingAuditRepository audits;
+@@ -36,75 +37,57 @@
+         this.payments = payments; this.merchants = merchants; this.audits = audits; this.notifications = notifications;
+     }
+ 
++    /** Reason to reject a payment: the action to audit and the message for the caller. */
++    private record Rejection(String auditAction, String message) { }
++
+     @Transactional
+     public Payment processPayment(UUID id) {
+         Payment payment = payments.findById(id).orElseThrow(() -> new DomainException("Payment not found"));
+-        Merchant merchant = merchants.findById(payment.getMerchant().getId()).orElseThrow(() -> new DomainException("Merchant not found"));
+-        String currentStatus = payment.getStatus();
+-        BigDecimal amount = payment.getAmount();
+-        String providerReference = payment.getProviderReference();
+-        boolean merchantIsActive = merchant.isActive();
+-        boolean hasProviderReference = providerReference != null && !providerReference.isBlank();
+-        boolean amountLooksUsable = amount != null && amount.compareTo(ZERO) > 0;
+-        boolean alreadyProcessed = payment.isProcessed();
+-        boolean oldFailure = FAILED.equals(currentStatus);
+-        boolean waiting = PENDING.equals(currentStatus);
+-        boolean wasRefunded = REFUNDED.equals(currentStatus);
+-        String statusLabel = describeStatus(currentStatus);
+-        boolean knownStatus = isKnownStatus(currentStatus);
+-        log.debug("Payment {} entered legacy processing with status {}", id, statusLabel);
+-        if (!knownStatus) {
+-            log.warn("Payment {} has an unknown legacy status", id);
++        Merchant merchant = merchants.findById(payment.getMerchant().getId())
++                .orElseThrow(() -> new DomainException("Merchant not found"));
++
++        Optional<Rejection> rejection = findRejection(payment, merchant);
++        if (rejection.isPresent()) {
++            recordAudit(id, rejection.get().auditAction());
++            throw new DomainException(rejection.get().message());
+         }
+-        if (alreadyProcessed) { recordAudit(id, REJECTED + "_ALREADY_PROCESSED"); throw new DomainException("Payment was already processed"); }
+-        if (oldFailure || waiting || wasRefunded) { recordAudit(id, REJECTED + "_STATUS"); throw new DomainException("Payment status cannot be processed"); }
+-        if (!amountLooksUsable) { recordAudit(id, REJECTED + "_AMOUNT"); throw new DomainException("Payment amount must be positive"); }
+-        if (!merchantIsActive) { recordAudit(id, REJECTED + "_MERCHANT"); throw new DomainException("Merchant is inactive"); }
+-        // Provider-backed payments are completed here.
+-        if (CAPTURED.equals(currentStatus) && hasProviderReference) {
+-            payment.setProcessed(true); notifications.notifyProcessed(payment); saveAudit(id, PROCESSED); payments.save(payment);
+-            return payment;
++        if (requiresManualReview(payment, merchant)) {
++            recordAudit(id, "MANUAL_REVIEW");
+         }
+-        if (!CAPTURED.equals(currentStatus)) { recordAudit(id, REJECTED + "_STATUS"); throw new DomainException("Only captured payments can be processed"); }
+-        boolean requiresManualReview = requiresManualReview(payment, merchant, hasProviderReference);
+-        if (requiresManualReview) { recordAudit(id, "MANUAL_REVIEW"); log.info("Payment {} requires manual review", id); }
+-        if (shouldNotifyMerchant(payment, hasProviderReference)) { notifications.notifyProcessed(payment); }
+-        // Without its audit the payment is not complete: the error leaves the method and the transaction is rolled back.
++        notifications.notifyProcessed(payment);
+         saveAudit(id, PROCESSED);
+-        payment.setProcessed(true); Payment storedPayment = payments.save(payment); log.info("Payment {} processed for merchant {}", id, merchant.getId()); return storedPayment;
++        payment.setProcessed(true);
++        log.info("Payment {} processed for merchant {}", id, merchant.getId());
++        return payments.save(payment);
+     }
+ 
+-    private boolean requiresManualReview(Payment payment, Merchant merchant, boolean hasProviderReference) {
+-        boolean largePayment = payment.getAmount().compareTo(new BigDecimal("10000.00")) > 0;
+-        boolean oldMerchant = merchant.getName() != null && merchant.getName().startsWith("Old");
+-        return largePayment || (!hasProviderReference && oldMerchant);
++    /** The order matters: it decides which reason is reported when there are several. */
++    private Optional<Rejection> findRejection(Payment payment, Merchant merchant) {
++        String status = payment.getStatus();
++        if (payment.isProcessed()) return reject("_ALREADY_PROCESSED", "Payment was already processed");
++        if (isKnownStatus(status) && !CAPTURED.equals(status)) return reject("_STATUS", "Payment status cannot be processed");
++        if (payment.getAmount() == null || payment.getAmount().signum() <= 0) return reject("_AMOUNT", "Payment amount must be positive");
++        if (!merchant.isActive()) return reject("_MERCHANT", "Merchant is inactive");
++        if (!CAPTURED.equals(status)) return reject("_STATUS", "Only captured payments can be processed");
++        return Optional.empty();
+     }
+ 
+-    private boolean shouldNotifyMerchant(Payment payment, boolean hasProviderReference) {
+-        boolean hasAmount = payment.getAmount() != null && payment.getAmount().compareTo(ZERO) > 0;
+-        return hasAmount && !payment.isProcessed() && !hasProviderReference;
++    private Optional<Rejection> reject(String reason, String message) {
++        return Optional.of(new Rejection(REJECTED + reason, message));
++    }
++
++    /** Payments with a provider reference were never reviewed; the refactoring keeps it that way. */
++    private boolean requiresManualReview(Payment payment, Merchant merchant) {
++        String reference = payment.getProviderReference();
++        if (reference != null && !reference.isBlank()) return false;
++        boolean oldMerchant = merchant.getName() != null && merchant.getName().startsWith("Old");
++        return oldMerchant || payment.getAmount().compareTo(REVIEW_LIMIT) > 0;
+     }
+ 
+     private boolean isKnownStatus(String status) {
+         return CAPTURED.equals(status) || PENDING.equals(status) || FAILED.equals(status) || REFUNDED.equals(status);
+     }
+ 
+-    private String describeStatus(String status) {
+-        if (CAPTURED.equals(status)) {
+-            return "captured payment";
+-        }
+-        if (PENDING.equals(status)) {
+-            return "payment awaiting provider";
+-        }
+-        if (FAILED.equals(status)) {
+-            return "provider failure";
+-        }
+-        if (REFUNDED.equals(status)) {
+-            return "refunded payment";
+-        }
+-        return status == null ? "missing status" : status;
+-    }
+-
+     private void saveAudit(UUID paymentId, String action) { audits.save(new ProcessingAudit(UUID.randomUUID(), paymentId, action, Instant.now())); }
+     private void recordAudit(UUID paymentId, String action) { try { saveAudit(paymentId, action); } catch (RuntimeException ex) { log.debug("Audit unavailable while rejecting payment {}", paymentId); } }
+ }

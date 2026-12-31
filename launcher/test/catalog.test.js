@@ -40,9 +40,13 @@ test('todo ejercicio jugable está completo', async () => {
 });
 
 test('rechaza claves desconocidas y ejercicios sin versión web', async () => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'sq-'));
+  await mkdir(path.join(dir, 'launcher'));
+  await writeFile(path.join(dir, 'launcher/catalog.yaml'),
+    'labs:\n  - { id: x, dir: ., title: X, exercises: [{ id: E1, level: easy, title: T }] }\n');
   await assert.rejects(loadExercise(repo, 'lab-99/E1'), /no existe/);
   await assert.rejects(loadExercise(repo, '../../etc'), /no existe/);
-  await assert.rejects(loadExercise(repo, 'lab-02/T1'), /versión web/);
+  await assert.rejects(loadExercise(dir, 'x/E1'), /versión web/);
 });
 
 test('rechaza rutas que salen del repositorio', async () => {

@@ -31,6 +31,14 @@ test('parte de otro ejercicio ya resuelto', async () => {
   assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'def f():\n    return 2\n\n');
 });
 
+test('los ficheros de start sustituyen y amplían el código del lab', async () => {
+  const repo = await temp(); const dest = await temp();
+  await tree(repo, { 'lab/app/x.py': 'viejo\n', 'lab/app/y.py': 'igual\n', 'e/start/app/x.py': 'nuevo\n', 'e/start/tests/t.py': 'test\n' });
+  await stage(repo, { source: 'lab', exclude: [], start: path.join(repo, 'e/start') }, dest);
+  const read = (f) => readFile(path.join(dest, f), 'utf8');
+  assert.deepEqual([await read('app/x.py'), await read('app/y.py'), await read('tests/t.py')], ['nuevo\n', 'igual\n', 'test\n']);
+});
+
 test('no copia referencias, README, ejercicios ni artefactos', async () => {
   const repo = await temp(); const dest = await temp();
   const hidden = ['reference/s.py', 'README.md', 'README.es.md', 'INTERVIEWER_GUIDE.md', 'exercises/E1/es/hints.yaml',

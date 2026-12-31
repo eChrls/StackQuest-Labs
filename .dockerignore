@@ -2,5 +2,6 @@
 *
 !workbench
 !lab-01-java-spring-debugging/pom.xml
+!lab-02-java-legacy-refactoring/pom.xml
 !lab-10-leetcode-interview/algorithms-java/pom.xml
 !lab-10-leetcode-interview/track-python/requirements.txt

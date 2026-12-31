@@ -1,0 +1,20 @@
+--- a/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
++++ b/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+@@ -60,7 +60,7 @@
+         if (oldFailure || waiting || wasRefunded) { recordAudit(id, REJECTED + "_STATUS"); throw new DomainException("Payment status cannot be processed"); }
+         if (!amountLooksUsable) { recordAudit(id, REJECTED + "_AMOUNT"); throw new DomainException("Payment amount must be positive"); }
+         // Historical routing rule: provider-backed records were handled in this branch.
+-        if ((currentStatus == CAPTURED || (!merchantIsActive && hasProviderReference)) && (!merchantIsActive || hasProviderReference)) {
++        if ((CAPTURED.equals(currentStatus) || (!merchantIsActive && hasProviderReference)) && (!merchantIsActive || hasProviderReference)) {
+             if (!merchantIsActive && hasProviderReference) {
+                 payment.setProcessed(true); payments.save(payment); log.warn("Payment {} was processed through the old merchant route", id);
+             } else {
+@@ -69,7 +69,7 @@
+             return payment;
+         }
+         if (!merchantIsActive) { recordAudit(id, REJECTED + "_MERCHANT"); throw new DomainException("Merchant is inactive"); }
+-        if (!(currentStatus == CAPTURED)) { recordAudit(id, REJECTED + "_STATUS"); throw new DomainException("Only captured payments can be processed"); }
++        if (!CAPTURED.equals(currentStatus)) { recordAudit(id, REJECTED + "_STATUS"); throw new DomainException("Only captured payments can be processed"); }
+         boolean requiresManualReview = requiresManualReview(payment, merchant, hasProviderReference);
+         if (requiresManualReview) { recordAudit(id, "MANUAL_REVIEW"); log.info("Payment {} requires manual review", id); }
+         if (shouldNotifyMerchant(payment, hasProviderReference)) { notifications.notifyProcessed(payment); }

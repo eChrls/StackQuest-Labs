@@ -1,4 +1,4 @@
-import { readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parse } from 'yaml';
 
@@ -46,6 +46,8 @@ async function solved(repoRoot, lab, id, variant) {
   return Promise.all(names.map((n) => text(path.join(dir, n))));
 }
 
+const optionalDir = (dir) => access(dir).then(() => dir, () => null);
+
 export async function loadExercise(repoRoot, key) {
   const { labs } = await yaml(path.join(repoRoot, 'launcher/catalog.yaml'));
   const lab = labs.find((l) => key.startsWith(`${l.id}/`));
@@ -70,6 +72,7 @@ export async function loadExercise(repoRoot, key) {
       env: v.env ?? {},
       services: v.services ?? [],
       setup: v.after ? await solved(repoRoot, lab, v.after, id) : [],
+      start: await optionalDir(path.join(dir, id, 'start')),
       hints: await yaml(path.join(dir, id, 'es/hints.yaml')),
       ...guide,
       steps: await Promise.all(guide.steps.map(async (s, i) => ({

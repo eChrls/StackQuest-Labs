@@ -55,6 +55,32 @@ class LegacyPaymentProcessorTest {
     @Test void missingPaymentsAreRejected() { when(payments.findById(id)).thenReturn(Optional.empty()); assertThrows(DomainException.class, () -> processor.processPayment(id)); }
     @Test void missingMerchantsAreRejected() { Payment payment = payment("CAPTURED", null); when(payments.findById(id)).thenReturn(Optional.of(payment)); when(merchants.findById("M1")).thenReturn(Optional.empty()); assertThrows(DomainException.class, () -> processor.processPayment(id)); }
     @Test void auditIsWrittenForAValidPayment() { Payment payment = payment("CAPTURED", "ref"); found(payment); processor.processPayment(id); verify(audits).save(any(ProcessingAudit.class)); verify(notifications, times(1)).notifyProcessed(payment); }
-    @Test void auditFailureDoesNotCompletePayment() { Payment payment = payment("CAPTURED", null); found(payment); doThrow(new RuntimeException("audit unavailable")).when(audits).save(any()); assertFalse(processor.processPayment(id).isProcessed()); }
-    @Test void inactiveMerchantIsMarkedInactive() { assertFalse(new Merchant("M1", "Old", false).isActive()); }
+
+    @Test void paymentWithoutReferenceIsNotifiedOnce() {
+        Payment payment = payment("CAPTURED", null);
+        found(payment);
+        assertTrue(processor.processPayment(id).isProcessed());
+        verify(audits).save(any(ProcessingAudit.class));
+        verify(notifications, times(1)).notifyProcessed(payment);
+    }
+
+    @Test void auditFailureDoesNotCompletePayment() {
+        Payment payment = payment("CAPTURED", null);
+        found(payment);
+        doThrow(new RuntimeException("audit unavailable")).when(audits).save(any());
+        // Reporting the error and returning an unprocessed payment are both acceptable.
+        try { processor.processPayment(id); } catch (RuntimeException expected) { }
+        assertFalse(payment.isProcessed(), "payment marked as processed without its audit");
+    }
+
+    @Test void inactiveMerchantIsRejectedBeforeAnyChange() {
+        active = new Merchant("M1", "Old", false);
+        for (String reference : new String[] {"ref", null}) {
+            Payment payment = payment("CAPTURED", reference);
+            found(payment);
+            assertThrows(DomainException.class, () -> processor.processPayment(id), "provider reference: " + reference);
+            assertFalse(payment.isProcessed());
+        }
+        verifyNoInteractions(notifications);
+    }
 }

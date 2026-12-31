@@ -1,0 +1,15 @@
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: String currentStatus = payment.getStatus();
+  text: >-
+    El valor que llega de la base de datos es `CAPTURED`, sin espacios ni minúsculas. El dato está bien:
+    mira cómo se compara.
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: if (!(currentStatus == CAPTURED))
+  text: >-
+    Compara esta línea con las que definen `oldFailure` y `waiting`, más arriba. ¿Qué hacen de forma
+    distinta?
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: if ((currentStatus == CAPTURED ||
+  text: >-
+    En Java, `==` entre dos textos pregunta si son el mismo objeto. Para comparar el contenido se usa
+    `equals`. Hay dos comparaciones así: si arreglas solo una, el pago se procesa a medias.

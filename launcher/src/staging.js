@@ -18,9 +18,8 @@ async function* walk(root, rel = '') {
   }
 }
 
-/** Copia el código de un ejercicio sin spoilers y con finales de línea LF. */
-export async function stage(repoRoot, { source, exclude, setup = [] }, destDir) {
-  const root = inside(repoRoot, source);
+/** Copia una carpeta sin spoilers y con finales de línea LF. */
+async function copyTree(root, destDir, exclude = []) {
   for await (const file of walk(root)) {
     if (exclude.some((x) => file === x || file.startsWith(`${x}/`))) continue;
     const data = await readFile(path.join(root, file));
@@ -28,7 +27,13 @@ export async function stage(repoRoot, { source, exclude, setup = [] }, destDir) 
     await mkdir(path.dirname(target), { recursive: true });
     await writeFile(target, isBinary(data) ? data : data.toString('utf8').replace(/\r\n/g, '\n'));
   }
+}
+
+/** Prepara el punto de partida: código del lab, pasos de otro ejercicio y ficheros propios de este. */
+export async function stage(repoRoot, { source, exclude, setup = [], start = null }, destDir) {
+  await copyTree(inside(repoRoot, source), destDir, exclude);
   for (const patch of setup) await applyStep(destDir, patch);
+  if (start) await copyTree(start, destDir);
 }
 
 /** Aplica un paso de la guía y devuelve los ficheros que cambia. */

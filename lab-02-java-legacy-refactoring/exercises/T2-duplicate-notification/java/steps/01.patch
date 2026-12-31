@@ -1,0 +1,11 @@
+--- a/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
++++ b/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+@@ -64,7 +64,7 @@
+             if (!merchantIsActive && hasProviderReference) {
+                 payment.setProcessed(true); payments.save(payment); log.warn("Payment {} was processed through the old merchant route", id);
+             } else {
+-                payment.setProcessed(true); notifications.notifyProcessed(payment); notifications.notifyProcessed(payment); saveAudit(id, PROCESSED); payments.save(payment);
++                payment.setProcessed(true); notifications.notifyProcessed(payment); saveAudit(id, PROCESSED); payments.save(payment);
+             }
+             return payment;
+         }

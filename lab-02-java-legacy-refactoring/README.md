@@ -2,7 +2,7 @@
 
 ## Docker-first setup
 
-Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Java, Maven and PostgreSQL stay inside Docker. Open this Lab in VS Code, run **Dev Containers: Reopen in Container**, then verify `java --version`, `mvn --version` and `docker compose --profile test run --rm test` in the container terminal. The documented baseline is `16 PASS / 4 FAIL`.
+Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Java, Maven and PostgreSQL stay inside Docker. Open this Lab in VS Code, run **Dev Containers: Reopen in Container**, then verify `java --version`, `mvn --version` and `docker compose --profile test run --rm test` in the container terminal. The documented baseline is `16 PASS / 13 FAIL`.
 
 ## Visual debugging
 
@@ -26,7 +26,7 @@ docker compose down
 
 ## Baseline y Easy
 
-Baseline deliberado: **20 tests, 16 PASS, 4 FAIL**, solo T1–T4.
+Baseline deliberado: **29 tests, 16 PASS, 13 FAIL**: T1 (2), T2 (1), T3 (1), T4 (2) y T6 (7). Los seis ejercicios se juegan también en la web; la guía de cada uno está en `exercises/`.
 
 - **T1 CAPTURED**: comparación de referencias (`==`) en `LegacyPaymentProcessor`; solución validada: `CAPTURED.equals(currentStatus)`.
 - **T2 notificación duplicada**: dos llamadas `notifyProcessed`; dejar una (verificar con Mockito).
@@ -45,7 +45,7 @@ Añade characterization tests para estados, amount, merchant, provider reference
 
 TDD para `POST /api/payments/{paymentId}/refunds`, body `{"amount":25.00}`: solo CAPTURED, amount > 0, suma ≤ captured, primer parcial, segundo hasta completar y over-refund rechazado; cubrir inexistente/no CAPTURED, cero y negativo. Debe demostrarse RED/GREEN/REFACTOR.
 
-Advanced real: caracteriza dos refunds concurrentes y valida antes de incorporar locking/aislamiento/idempotencia; la invariantes monetaria no puede romperse. Hints: 1) BigDecimal/saldo, 2) persistencia atómica, 3) carrera y reintento. No lo incorpores al baseline sin diseño.
+Advanced real: caracteriza refunds concurrentes (`RefundTest`) y valida antes de incorporar locking/aislamiento/idempotencia; la invariantes monetaria no puede romperse. Hints: 1) BigDecimal/saldo, 2) persistencia atómica, 3) carrera y reintento. No lo incorpores al baseline sin diseño.
 
 ## Learning / Interview / Review
 
@@ -53,7 +53,7 @@ Learning usa hints y debugger; Interview exige explicar evidencia, trade-offs y 
 
 ### Mentor / AI spoilers
 
-Raíces verificadas: T1 igualdad de referencias; T2 llamada duplicada; T3 mutación en catch; T4 validación tardía. Las correcciones temporales dieron 20/20. T5/T6 admiten soluciones incrementales múltiples; no cambies challenge tests, schema o contratos.
+Raíces verificadas: T1 igualdad de referencias; T2 llamada duplicada; T3 mutación en catch; T4 validación tardía. Con las guías de T1–T4 y T6 pasan los 29 tests. T5/T6 admiten soluciones incrementales múltiples; no cambies challenge tests, schema o contratos.
 
 ## Validation matrix y troubleshooting
 
@@ -63,7 +63,7 @@ Raíces verificadas: T1 igualdad de referencias; T2 llamada duplicada; T3 mutaci
 | Compile | Maven compile/testCompile Java 21 |
 | App/Flyway | Spring Boot arriba, V1/seed consultables |
 | Debugger | Debug Test / Lab 02 — Debug Spring inside the Dev Container |
-| Baseline | 20 = 16 PASS + 4 FAIL deliberados |
+| Baseline | 29 = 16 PASS + 13 FAIL deliberados |
 | Green temporal | T1–T4, characterization y refund pasan |
 | Refactor | contratos/schema/comportamiento preservados |
 
@@ -71,10 +71,10 @@ Revisa healthcheck/puertos ante fallos Compose; el warning Byte Buddy dynamic-ag
 
 ## Agent Continuity
 
-Alcance exclusivo de este directorio. Mantener baseline 16/20. T1–T4 deliberados; T5 characterization + refactor incremental; T6 Partial Refund TDD; Advanced puede explorar concurrencia/aislamiento. Antes de entregar: suite Docker, `git diff -- lab-02-java-legacy-refactoring` y ausencia de soluciones temporales.
+Alcance exclusivo de este directorio. Mantener baseline 16/29. T1–T4 deliberados; T5 characterization + refactor incremental; T6 Partial Refund TDD; Advanced puede explorar concurrencia/aislamiento. Antes de entregar: suite Docker, `git diff -- lab-02-java-legacy-refactoring` y ausencia de soluciones temporales.
 
 ## Acceptance and continuity
 
-Acceptance requires four independently reproducible red tests, characterization coverage for existing behaviour, refund rules covered by tests, and an explainable repeatable Docker suite. Reproduce with the commands above, inspect controller → processor → repository, and run focused before full tests. If Compose or Maven fails, inspect health, dependencies and Flyway separately from challenge failures.
+Acceptance requires independently reproducible red tests for each ticket, characterization coverage for existing behaviour, refund rules covered by tests, and an explainable repeatable Docker suite. Reproduce with the commands above, inspect controller → processor → repository, and run focused before full tests. If Compose or Maven fails, inspect health, dependencies and Flyway separately from challenge failures.
 
 Agent Continuity: work only in this directory; preserve the deliberate tests; use RED → GREEN → REFACTOR with reversible edits; review HTTP/schema, persisted state, side effects, transaction boundaries and concurrency. Contributors may add further specialised challenges without changing existing contracts.

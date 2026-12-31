@@ -1,0 +1,15 @@
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: if (!merchantIsActive) { recordAudit(id, REJECTED + "_MERCHANT");
+  text: >-
+    La comprobación es correcta. El problema es **cuándo** se ejecuta. ¿Qué puede terminar el método
+    antes de llegar aquí?
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: '// Historical routing rule: provider-backed records were handled in this branch.'
+  text: >-
+    Sustituye los valores para un comercio inactivo con referencia: la condición se cumple sin mirar
+    siquiera el estado del pago.
+- file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+  anchor: log.warn("Payment {} was processed through the old merchant route", id);
+  text: >-
+    Mueve el rechazo del comercio inactivo por encima de esta rama. A partir de ahí el comercio siempre
+    está activo, y puedes borrar todo lo que en la condición hable de comercios inactivos.

@@ -1,0 +1,34 @@
+--- a/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
++++ b/src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
+@@ -105,31 +105,6 @@
+         return status == null ? "missing status" : status;
+     }
+ 
+-    private String merchantRoute(Merchant merchant, boolean hasProviderReference) {
+-        if (!merchant.isActive()) {
+-            return "inactive";
+-        }
+-        if (hasProviderReference) {
+-            return "provider";
+-        }
+-        return "standard";
+-    }
+-
+-    private boolean isHighValue(Payment payment) {
+-        return payment.getAmount() != null && payment.getAmount().compareTo(new BigDecimal("10000.00")) > 0;
+-    }
+-
+-    private boolean shouldWriteDiagnostic(Payment payment, Merchant merchant) {
+-        return isHighValue(payment) || merchant.getName() == null || merchant.getName().isBlank();
+-    }
+-
+-    private void writeDiagnostic(UUID paymentId, Payment payment, Merchant merchant, boolean hasProviderReference) {
+-        if (shouldWriteDiagnostic(payment, merchant)) {
+-            log.debug("Legacy diagnostic payment={} route={} providerReference={}",
+-                    paymentId, merchantRoute(merchant, hasProviderReference), hasProviderReference);
+-        }
+-    }
+-
+     private void saveAudit(UUID paymentId, String action) { audits.save(new ProcessingAudit(UUID.randomUUID(), paymentId, action, Instant.now())); }
+     private void recordAudit(UUID paymentId, String action) { try { saveAudit(paymentId, action); } catch (RuntimeException ex) { log.debug("Audit unavailable while rejecting payment {}", paymentId); } }
+ }

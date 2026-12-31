@@ -1,0 +1,75 @@
+--- a/src/test/java/com/example/lab2/CharacterizationTest.java
++++ b/src/test/java/com/example/lab2/CharacterizationTest.java
+@@ -48,7 +48,71 @@
+         assertThrows(DomainException.class, () -> processor.processPayment(id));
+     }
+ 
+-    // TODO: add the rest of the behaviour here.
++    @Test
++    void aProviderPaymentIsProcessed() {
++        Payment payment = given("CAPTURED", "10.00", "ref", false, new Merchant("M1", "Acme", true));
++
++        processor.processPayment(id);
++
++        assertTrue(payment.isProcessed());
++        assertEquals(List.of("PROCESSED"), auditedActions());
++        verify(notifications, times(1)).notifyProcessed(any());
++    }
++
++    @Test
++    void aPaymentWithoutReferenceIsProcessed() {
++        Payment payment = given("CAPTURED", "10.00", null, false, new Merchant("M1", "Acme", true));
++
++        processor.processPayment(id);
++
++        assertTrue(payment.isProcessed());
++        assertEquals(List.of("PROCESSED"), auditedActions());
++        verify(notifications, times(1)).notifyProcessed(any());
++    }
++
++    @Test
++    void rejectionsAreAuditedAndNotNotified() {
++        Merchant acme = new Merchant("M1", "Acme", true);
++        assertRejected("REJECTED_ALREADY_PROCESSED", "CAPTURED", "10.00", true, acme);
++        assertRejected("REJECTED_STATUS", "PENDING", "10.00", false, acme);
++        assertRejected("REJECTED_STATUS", "UNKNOWN", "10.00", false, acme);
++        assertRejected("REJECTED_AMOUNT", "CAPTURED", "0.00", false, acme);
++        assertRejected("REJECTED_MERCHANT", "CAPTURED", "10.00", false, new Merchant("M1", "Acme", false));
++    }
++
++    @Test
++    void onlyAmountsAbove10000NeedManualReview() {
++        Merchant acme = new Merchant("M1", "Acme", true);
++        assertAudited(List.of("PROCESSED"), "10000.00", null, acme);
++        assertAudited(List.of("MANUAL_REVIEW", "PROCESSED"), "10000.01", null, acme);
++    }
++
++    @Test
++    void oldMerchantsNeedManualReview() {
++        assertAudited(List.of("MANUAL_REVIEW", "PROCESSED"), "10.00", null, new Merchant("M1", "Old Shop", true));
++    }
++
++    // Surprising, but it is what happens today: a provider reference skips the manual review.
++    @Test
++    void providerPaymentsAreNeverReviewed() {
++        assertAudited(List.of("PROCESSED"), "10000.01", "ref", new Merchant("M1", "Old Shop", true));
++    }
++
++    private void assertRejected(String action, String status, String amount, boolean processed, Merchant merchant) {
++        clearInvocations(audits);
++        Payment payment = given(status, amount, "ref", processed, merchant);
++        assertThrows(DomainException.class, () -> processor.processPayment(id), action);
++        assertEquals(List.of(action), auditedActions());
++        assertEquals(processed, payment.isProcessed(), action);
++        verifyNoInteractions(notifications);
++    }
++
++    private void assertAudited(List<String> actions, String amount, String reference, Merchant merchant) {
++        clearInvocations(audits);
++        given("CAPTURED", amount, reference, false, merchant);
++        processor.processPayment(id);
++        assertEquals(actions, auditedActions());
++    }
+ 
+     private Payment given(String status, String amount, String reference, boolean processed, Merchant merchant) {
+         Payment payment = new Payment(id, merchant, new BigDecimal(amount), status, reference, processed, Instant.now());
