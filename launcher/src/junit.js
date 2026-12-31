@@ -21,7 +21,7 @@ export function parseJUnit(xml) {
     const message = problem ? attr(problem[2], 'message') || plain(decode(problem[3] ?? '')).trim().split('\n')[0] : '';
     // Testing Library adds the whole page after the reason, and it hides the reason.
     const reason = message.replace(/\s*Ignored nodes: comments, script, style[\s\S]*$/, '');
-    cases.push({ name: [attr(open, 'classname'), attr(open, 'name')].filter(Boolean).join('.'), status, message: reason });
+    cases.push({ name: [attr(open, 'classname'), attr(open, 'name')].filter(Boolean).join('.'), title: attr(open, 'name'), status, message: reason });
   }
   return { total: cases.length, failed: cases.filter((c) => c.status === 'fail').length, cases };
 }

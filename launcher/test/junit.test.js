@@ -22,6 +22,11 @@ test('reads several Surefire reports in a row', () => {
   assert.equal(r.cases[1].message, 'java.lang.X: <broken>');
 });
 
+test('the title keeps the dots of a test name', () => {
+  const [c] = parseJUnit('<testcase classname="easy.spec.ts" name="passes the WCAG 2.2 AA scan"/>').cases;
+  assert.equal(c.title, 'passes the WCAG 2.2 AA scan');
+});
+
 test('no report means no cases', () => {
   assert.deepEqual(parseJUnit(''), { total: 0, failed: 0, cases: [] });
 });

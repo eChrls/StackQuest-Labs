@@ -32,6 +32,7 @@
   "security.workspace.trust.enabled": false,
   "telemetry.telemetryLevel": "off",
   "update.mode": "none",
+  "vue.welcome.show": false,
   "window.autoDetectColorScheme": false,
   "workbench.activityBar.location": "default",
   "workbench.colorTheme": "Default Dark Modern",

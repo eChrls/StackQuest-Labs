@@ -94,7 +94,7 @@ function drawResult() {
     ...(help ? [el('p', { textContent: help })] : []),
     el('ul', { className: 'cases' }, ...cases.map((c) => el('li', {},
       el('span', { className: c.status, textContent: { pass: 'Pass: ', fail: 'Fail: ' }[c.status] }),
-      c.name.split('.').pop(), ...(c.message ? [el('p', { textContent: c.message })] : [])))),
+      c.title ?? c.name, ...(c.message ? [el('p', { textContent: c.message })] : [])))),
     el('details', { open: !t.total }, el('summary', { textContent: 'Full output' }), el('pre', { textContent: t.output || 'No output' })));
 }
 
@@ -170,7 +170,7 @@ async function drawApp() {
 }
 
 async function pollApp() {
-  try { if (view.status === 'running') await drawApp(); } catch (e) { $('#app-state').textContent = e.message; }
+  try { if (view.status === 'running') await drawApp(); } catch (e) { if (appOpen) $('#app-state').textContent = e.message; }
   if (appOpen) appTimer = setTimeout(pollApp, 1000);
 }
 
@@ -297,6 +297,8 @@ $('#finish').addEventListener('click', async () => {
   const answer = await ask('Finish the exercise?', 'Finishing deletes the code of this session. A saved copy stays in the attempts folder, outside Git.',
     [['drop', 'Finish without saving'], ['save', 'Save and finish']]);
   if (!answer || (answer === 'save' && !await save())) return;
+  // Otherwise the view asks for an application that is being deleted.
+  toggleApp(false);
   if (await act('finish')) location.href = '/';
 });
 $('#view-app').addEventListener('click', () => toggleApp(!appOpen));
