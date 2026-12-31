@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadCatalog, loadExercise } from '../src/catalog.js';
+import { checkReview } from '../src/review.js';
 
 const repo = path.resolve(import.meta.dirname, '../..');
 
@@ -35,6 +36,16 @@ test('every playable exercise is complete', async () => {
       for (const s of v.steps) assert.ok(s.title && s.text && s.patch, `${key} ${v.id}: incomplete step`);
       assert.ok(v.image && v.source && v.open && v.test && v.report, `${key} ${v.id}: configuration`);
     }
+  }
+});
+
+test('only the reviews of lab 16 are reviews, and they are well formed', async () => {
+  const { labs } = await loadCatalog(repo);
+  for (const lab of labs) {
+    for (const e of lab.exercises) assert.equal(e.review, lab.id === 'lab-16', e.key);
+  }
+  for (const { key } of labs.find((l) => l.id === 'lab-16').exercises) {
+    for (const v of (await loadExercise(repo, key)).variants) assert.deepEqual(checkReview(v), [], key);
   }
 });
 

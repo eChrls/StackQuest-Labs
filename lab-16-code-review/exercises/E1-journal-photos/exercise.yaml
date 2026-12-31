@@ -1,0 +1,14 @@
+id: E1
+level: easy
+family: code-review/python
+format: review
+minutes: 30
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-16-code-review/garden-journal
+    open: app/photos.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    proof: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_proof.py
+    report: /tmp/stackquest/*.xml

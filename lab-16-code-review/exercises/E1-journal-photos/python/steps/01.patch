@@ -1,0 +1,44 @@
+diff --git a/app/photos.py b/app/photos.py
+index 8c93f4a..647d1a1 100644
+--- a/app/photos.py
++++ b/app/photos.py
+@@ -25,8 +25,9 @@ def find_photo(db: sqlite3.Connection, photo_id: int) -> sqlite3.Row:
+     return photo
+ 
+ 
+-def path_of(photo: sqlite3.Row) -> Path:
+-    return PHOTO_DIR / str(photo["entry_id"]) / photo["filename"]
++def path_of(entry_id: int, photo_id: int) -> Path:
++    """The name that the client sent is only a label: it never takes part in a path."""
++    return PHOTO_DIR / str(entry_id) / f"{photo_id}.jpg"
+ 
+ 
+ @router.post("/entries/{entry_id}/photos", status_code=201)
+@@ -46,9 +47,8 @@ def add_photo(entry_id: int, filename: str, body: Annotated[bytes, Body(media_ty
+     with db:
+         cursor = db.execute("INSERT INTO photos (entry_id, filename) VALUES (?, ?)", (entry_id, filename))
+ 
+-    folder = PHOTO_DIR / str(entry_id)
+-    folder.mkdir(parents=True, exist_ok=True)
+-    target = folder / filename
++    target = path_of(entry_id, cursor.lastrowid)
++    target.parent.mkdir(parents=True, exist_ok=True)
+     return save(target, body, {"id": cursor.lastrowid, "filename": filename})
+ 
+ 
+@@ -75,7 +75,8 @@ def my_photos(plot: Annotated[list[int], Query(min_length=1, max_length=20)], db
+ 
+ @router.get("/photos/{photo_id}")
+ def read_photo(photo_id: int, db: Db, member: Member) -> FileResponse:
+-    return FileResponse(path_of(find_photo(db, photo_id)), media_type="image/jpeg")
++    photo = find_photo(db, photo_id)
++    return FileResponse(path_of(photo["entry_id"], photo_id), media_type="image/jpeg")
+ 
+ 
+ @router.delete("/photos/{photo_id}", status_code=204)
+@@ -83,4 +84,4 @@ def delete_photo(photo_id: int, db: Db, member: Member) -> None:
+     photo = find_photo(db, photo_id)
+     with db:
+         db.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
+-    path_of(photo).unlink(missing_ok=True)
++    path_of(photo["entry_id"], photo_id).unlink(missing_ok=True)

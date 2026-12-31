@@ -1,0 +1,24 @@
+- file: app/photos.py
+  anchor: Photos of the journal entries.
+  text: >-
+    Read the description again and write down its rules: who can do what, and how many. Then look for the
+    line that enforces each one.
+- file: app/photos.py
+  anchor: 'def add_photo('
+  text: >-
+    Mark everything that comes from the client in this function. Follow each value to the last line that
+    uses it, and think of the worst value that somebody could send.
+- file: app/photos.py
+  anchor: 'def delete_photo('
+  text: >-
+    Compare this function with `add_photo` and with `delete_entry`, in `app/entries.py`. What do they check
+    that this one does not?
+- file: app/photos.py
+  anchor: 'def save('
+  text: >-
+    The disk is full. What does the client receive, and what will the journal say tomorrow?
+- file: app/entries.py
+  anchor: 'for entry in entries:'
+  text: >-
+    A plot with 300 entries, and 20,000 photos in total. How many queries does this run, and how many rows
+    does each one read? Look at the indexes in `app/db.py`.

@@ -152,3 +152,8 @@ labs:
       - { id: I2, level: intermediate, title: The fines ignore the new rules, path: exercises/I2-daily-fine }
       - { id: A1, level: advanced, title: The same copy lent to two people, path: exercises/A1-last-copy }
       - { id: A2, level: advanced, title: Receipts disappear on every deploy, path: exercises/A2-lost-receipts }
+  - id: lab-16
+    dir: lab-16-code-review
+    title: Code review
+    exercises:
+      - { id: E1, level: easy, title: Photos in the garden journal, path: exercises/E1-journal-photos }

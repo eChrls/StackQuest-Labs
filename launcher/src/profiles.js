@@ -48,6 +48,8 @@ export function pool(labs, { profile, stack = '', minutes, done, repeat = false 
     const [where, language] = name.split(':');
     for (const e of labs.flatMap((l) => l.exercises)) {
       if (e.key !== where && !e.key.startsWith(`${where}/`)) continue;
+      // The report of an interview is about tests, and a review has none.
+      if (e.review) continue;
       if (!e.playable || e.minutes > minutes || (!repeat && done.has(e.key))) continue;
       const variants = e.variants.map((v) => v.id).filter((v) => !language || v === language);
       if (!variants.length) continue;

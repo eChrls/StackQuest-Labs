@@ -1,0 +1,44 @@
+diff --git a/app/photos.py b/app/photos.py
+index 42c8045..c130d85 100644
+--- a/app/photos.py
++++ b/app/photos.py
+@@ -1,5 +1,4 @@
+ """Photos of the journal entries. The files are in DATA_DIR/photos, in one folder per entry."""
+-import logging
+ import sqlite3
+ from pathlib import Path
+ from typing import Annotated
+@@ -10,7 +9,6 @@ from fastapi.responses import FileResponse
+ from app.db import DATA_DIR
+ from app.entries import Db, Member
+ 
+-log = logging.getLogger(__name__)
+ router = APIRouter()
+ 
+ PHOTO_DIR = DATA_DIR / "photos"
+@@ -44,21 +42,13 @@ def add_photo(entry_id: int, filename: str, body: Annotated[bytes, Body(media_ty
+     if stored > MAX_PHOTOS:
+         raise HTTPException(409, f"An entry can have {MAX_PHOTOS} photos at most")
+ 
++    # If the file cannot be written, the row is rolled back and the client gets the error.
+     with db:
+         cursor = db.execute("INSERT INTO photos (entry_id, filename) VALUES (?, ?)", (entry_id, filename))
+-
+-    target = path_of(entry_id, cursor.lastrowid)
+-    target.parent.mkdir(parents=True, exist_ok=True)
+-    return save(target, body, {"id": cursor.lastrowid, "filename": filename})
+-
+-
+-def save(target: Path, body: bytes, photo: dict) -> dict:
+-    """Writes the file and returns what the client needs to show the photo."""
+-    try:
++        target = path_of(entry_id, cursor.lastrowid)
++        target.parent.mkdir(parents=True, exist_ok=True)
+         target.write_bytes(body)
+-    except OSError as error:
+-        log.warning("Photo %s could not be written: %s", photo["id"], error)
+-    return {**photo, "url": f"/photos/{photo['id']}"}
++    return {"id": cursor.lastrowid, "filename": filename, "url": f"/photos/{cursor.lastrowid}"}
+ 
+ 
+ @router.get("/photos")
