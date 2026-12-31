@@ -1,18 +1,18 @@
 - file: src/main/java/com/example/lockers/DeliveryService.java
   anchor: public Parcel deliver
   text: >-
-    Follow one delivery from the request to the answer and write down, at each line, what is already saved for
+    Follow one delivery through `DeliveryService`, from the request to the answer and write down, at each line, what is already saved for
     everybody and what is not. Then follow two at once.
 - file: src/main/java/com/example/lockers/DeliveryService.java
   anchor: locker.occupy()
   text: >-
-    Two couriers run the query of the line above before either transaction ends. Which locker does each one
+    In `deliver`, two couriers look for the first free locker before either transaction ends. Which locker does each one
     get? Does anything in the database object?
 - file: src/main/java/com/example/lockers/ExpiryJob.java
   anchor: public void giveBack(long id)
   text: >-
-    Spring opens the transaction in a proxy, around the object. Who calls this method, and does the call go
-    through that proxy?
+    Spring opens the transaction in a proxy, around the object. Who calls `giveBack(id)` in the job, and does
+    the call go through that proxy?
 - file: src/main/java/com/example/lockers/ExpiryJob.java
   anchor: MAX_DAYS = 3
   text: >-
@@ -20,9 +20,9 @@
 - file: src/main/java/com/example/lockers/DeliveryController.java
   anchor: public record ParcelView
   text: >-
-    Go through the fields one by one, with the person who receives them in mind. What can they do with each?
+    Go through the fields of `ParcelView` one by one, with the person who receives them in mind. What can they do with each?
 - file: src/test/java/com/example/lockers/DeliveryTest.java
   anchor: class DeliveryTest
   text: >-
-    Look at the annotations of the class. What do the tests have open around them that nobody has open in
+    Look at the annotations of `DeliveryTest`. What do the tests have open around them that nobody has open in
     production at three in the morning?

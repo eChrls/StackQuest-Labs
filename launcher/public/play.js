@@ -352,7 +352,7 @@ $('#test').addEventListener('click', async () => {
 $('#hint').addEventListener('click', async () => { if (await act('hint')) show('hints'); });
 $('#give-up').addEventListener('click', async () => {
   if (await ask('See the explained solution?', review?.texts.giveUp ?? 'You will see the whole guide and can apply each step. Your version is kept and you can go back to it.', [['yes', 'Give up']])) {
-    if (await act('give-up')) show(review ? 'result' : 'guide');
+    if (await act('give-up')) { show(review ? 'result' : 'guide'); if (review) $('#tab-result').focus(); }
   }
 });
 async function save() {
