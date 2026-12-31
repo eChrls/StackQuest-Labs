@@ -37,13 +37,16 @@ export async function stage(repoRoot, { source, exclude, keep = [], setup = [], 
   if (start) await copyTree(start, destDir, [], keep);
 }
 
+/** Keeps git from taking the settings of a repository that contains the folder. */
+const outside = (dir) => ({ ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(path.resolve(dir)) });
+
 /** Applies a guide step and returns the files it changes. */
 export async function applyStep(destDir, patchText) {
   const patch = patchText.replace(/\r\n/g, '\n');
   const files = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1].trim());
   await new Promise((resolve, reject) => {
     const git = spawn('git', ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'apply', '--whitespace=nowarn', '-'], {
-      cwd: destDir, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(path.resolve(destDir)) },
+      cwd: destDir, env: outside(destDir),
     });
     let error = '';
     git.stderr.on('data', (d) => { error += d; });
@@ -77,10 +80,13 @@ export async function lineChanges(baseDir, otherDir, files) {
     const args = ['diff', '--no-index', '--numstat', '--', await side(baseDir), await side(otherDir)];
     const text = await new Promise((resolve, reject) => {
       let output = '';
-      const git = spawn('git', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+      let error = '';
+      const git = spawn('git', args, { cwd: baseDir, env: outside(baseDir), stdio: ['ignore', 'pipe', 'pipe'] });
       git.stdout.on('data', (d) => { output += d; });
+      git.stderr.on('data', (d) => { error += d; });
       git.on('error', reject);
-      git.on('close', () => resolve(output));
+      // 1 means that they differ.
+      git.on('close', (code) => (code <= 1 ? resolve(output) : reject(new Error(`The changes cannot be counted: ${error.trim()}`))));
     });
     // A binary file has "-" instead of a number.
     const [, added, removed] = /^(\d+)\t(\d+)\t/.exec(text) ?? [null, 0, 0];
