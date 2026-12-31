@@ -20,7 +20,7 @@ The code is the same: both find a repository in `/repo`. `launcher/Dockerfile` h
 Each work image has a tag that is a hash of its inputs: its Dockerfile, the files it copies and the hash of the image it starts from. For every exercise the launcher computes the tag from its own `/repo` and takes the first that works:
 
 1. **Local:** an image with that tag already exists.
-2. **Download:** `<registry>/stackquest-workbench-<name>:<hash>`. Then it is tagged with the local name.
+2. **Download:** `<registry>/stackquest-workbench:<name>-<hash>`. One package for all of them, so the owner makes only two packages public.
 3. **Build** from `/repo/workbench`. The published launcher carries those sources too, so this is always possible.
 
 So versions cannot drift: a launcher only asks for images built from the content it carries, and nobody has to edit a version number. A contributor who changes a `pom.xml` gets another hash, which is not published, and builds locally as before. If nothing changed, the clone downloads too. `STACKQUEST_REGISTRY` chooses the registry; empty means always build.
@@ -47,7 +47,7 @@ The launcher downloads through the Docker API, which reports bytes per layer, an
 
 ## Publishing
 
-One workflow, only on `main`. For each architecture, on its own native runner, it builds the missing images with the launcher's own code, scans them and uploads them. Then it joins both architectures under one tag, signs the provenance and, last of all, publishes the launcher: `latest` never asks for an image that is not there yet. Each job has only the permissions it needs, and actions are pinned by commit.
+One workflow, only on `main`. For each architecture, on its own native runner, it builds the missing images with the launcher's own code, scans them and uploads them. Then it joins both architectures under one tag, signs the provenance and, last of all, moves `latest`: it never asks for an image that is not there yet. Each job has only the permissions it needs, and actions are pinned by commit.
 
 ## Safety
 

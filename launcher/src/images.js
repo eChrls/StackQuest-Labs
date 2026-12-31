@@ -43,7 +43,7 @@ export function createImages({ run, repoRoot, registry = '', pull = pullImage, s
     for (const b of bases) hash.update(b.hash);
     for (const f of files) hash.update(path.relative(repoRoot, f).split(path.sep).join('/')).update((await readFile(f, 'latin1')).replace(/\r\n/g, '\n'));
     const tag = hash.digest('hex').slice(0, 12);
-    return { image, hash: tag, bases, own: `stackquest/workbench-${image}:${tag}`, published: registry && `${registry}/stackquest-workbench-${image}:${tag}` };
+    return { image, hash: tag, bases, own: `stackquest/workbench-${image}:${tag}`, published: registry && `${registry}/stackquest-workbench:${image}-${tag}` };
   }
 
   async function download(ref, label, { progress }) {

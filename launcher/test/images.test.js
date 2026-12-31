@@ -67,7 +67,7 @@ test('downloads only the image of the language, with bytes on the screen', async
   const { root } = await repo(t);
   const f = fake(root, { pull: async (_, on) => { on({ id: 'aaaaaaaaaaaa', status: 'Downloading', progressDetail: { current: 5, total: 10 } }); } });
   const name = await f.images.workbench('python', f.report);
-  assert.match(name, /^reg\.io\/me\/stackquest-workbench-python:[a-f0-9]{12}$/);
+  assert.match(name, /^reg\.io\/me\/stackquest-workbench:python-[a-f0-9]{12}$/);
   assert.deepEqual(f.pulls, [name]);
   assert.equal(f.builds().length, 0);
   assert.deepEqual(f.steps[1], { label: 'Downloading the tools for Python', unit: 'bytes', done: 5, total: 10 });
