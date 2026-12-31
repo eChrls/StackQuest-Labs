@@ -15,7 +15,7 @@ async function tree(root, files) {
 const exists = (p) => access(p).then(() => true, () => false);
 const PATCH = '--- a/app/x.py\n+++ b/app/x.py\n@@ -1,3 +1,3 @@\n def f():\n-    return 1\n+    return 2\n \n';
 
-test('copia normalizando CRLF y sin tocar binarios', async () => {
+test('copies normalising CRLF and leaves binaries alone', async () => {
   const repo = await temp(); const dest = await temp();
   const binary = Buffer.from([0, 13, 10, 255]);
   await tree(repo, { 'lab/app/x.py': 'def f():\r\n    return 1\r\n\r\n', 'lab/logo.png': binary });
@@ -24,22 +24,22 @@ test('copia normalizando CRLF y sin tocar binarios', async () => {
   assert.deepEqual(await readFile(path.join(dest, 'logo.png')), binary);
 });
 
-test('parte de otro ejercicio ya resuelto', async () => {
+test('starts from another exercise already solved', async () => {
   const repo = await temp(); const dest = await temp();
   await tree(repo, { 'lab/app/x.py': 'def f():\n    return 1\n\n' });
   await stage(repo, { source: 'lab', exclude: [], setup: [PATCH] }, dest);
   assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'def f():\n    return 2\n\n');
 });
 
-test('los ficheros de start sustituyen y amplían el código del lab', async () => {
+test('files in start replace and extend the Lab code', async () => {
   const repo = await temp(); const dest = await temp();
-  await tree(repo, { 'lab/app/x.py': 'viejo\n', 'lab/app/y.py': 'igual\n', 'e/start/app/x.py': 'nuevo\n', 'e/start/tests/t.py': 'test\n' });
+  await tree(repo, { 'lab/app/x.py': 'old\n', 'lab/app/y.py': 'same\n', 'e/start/app/x.py': 'new\n', 'e/start/tests/t.py': 'test\n' });
   await stage(repo, { source: 'lab', exclude: [], start: path.join(repo, 'e/start') }, dest);
   const read = (f) => readFile(path.join(dest, f), 'utf8');
-  assert.deepEqual([await read('app/x.py'), await read('app/y.py'), await read('tests/t.py')], ['nuevo\n', 'igual\n', 'test\n']);
+  assert.deepEqual([await read('app/x.py'), await read('app/y.py'), await read('tests/t.py')], ['new\n', 'same\n', 'test\n']);
 });
 
-test('no copia referencias, README, ejercicios ni artefactos', async () => {
+test('does not copy references, READMEs, exercises or artifacts', async () => {
   const repo = await temp(); const dest = await temp();
   const hidden = ['reference/s.py', 'README.md', 'README.es.md', 'INTERVIEWER_GUIDE.md', 'exercises/E1/en/hints.yaml',
     'target/a.class', 'node_modules/a/i.js', 'app/__pycache__/x.pyc', 'Dockerfile', 'compose.yml', '.env', 'extra/secret.py'];
@@ -49,21 +49,21 @@ test('no copia referencias, README, ejercicios ni artefactos', async () => {
   assert.equal(await exists(path.join(dest, 'app/x.py')), true);
 });
 
-test('aplica un parche con CRLF sobre ficheros LF', async () => {
+test('applies a CRLF patch to LF files', async () => {
   const dest = await temp();
   await tree(dest, { 'app/x.py': 'def f():\n    return 1\n\n' });
   assert.deepEqual(await applyStep(dest, PATCH.replace(/\n/g, '\r\n')), ['app/x.py']);
   assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'def f():\n    return 2\n\n');
 });
 
-test('un parche que no encaja lanza y no cambia nada', async () => {
+test('a patch that does not fit throws and changes nothing', async () => {
   const dest = await temp();
-  await tree(dest, { 'app/x.py': 'otra cosa\n' });
-  await assert.rejects(applyStep(dest, PATCH), /no se puede aplicar/);
-  assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'otra cosa\n');
+  await tree(dest, { 'app/x.py': 'something else\n' });
+  await assert.rejects(applyStep(dest, PATCH), /cannot be applied/);
+  assert.equal(await readFile(path.join(dest, 'app/x.py'), 'utf8'), 'something else\n');
 });
 
-test('lista ficheros cambiados, nuevos y borrados', async () => {
+test('lists changed, new and deleted files', async () => {
   const a = await temp(); const b = await temp();
   await tree(a, { 'same.py': '1', 'edit.py': '1', 'gone.py': '1' });
   await tree(b, { 'same.py': '1', 'edit.py': '2', 'new/n.py': '1', 'target/x.class': '1' });

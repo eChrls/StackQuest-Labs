@@ -37,15 +37,15 @@ function show(tab) {
 function panel(open) {
   $('#panel').hidden = !open;
   $('.stage').classList.toggle('wide', !open);
-  $('#toggle').textContent = open ? 'Ocultar panel' : 'Ver panel';
+  $('#toggle').textContent = open ? 'Hide panel' : 'Show panel';
   $('#toggle').setAttribute('aria-expanded', String(open));
 }
 
-/** Pregunta y devuelve el valor del botón pulsado, o '' si se cancela. */
+/** Asks and returns the value of the pressed button, or '' if cancelled. */
 function ask(title, text, options) {
   $('#ask-title').textContent = title;
   $('#ask-text').textContent = text;
-  $('#ask-actions').replaceChildren(el('button', { value: '', className: 'quiet', textContent: 'Seguir jugando' }),
+  $('#ask-actions').replaceChildren(el('button', { value: '', className: 'quiet', textContent: 'Keep working' }),
     ...options.map(([value, label], i) => el('button', { value, textContent: label, className: i === options.length - 1 ? 'primary' : 'quiet' })));
   $('#ask').returnValue = '';
   $('#ask').showModal();
@@ -55,9 +55,9 @@ function ask(title, text, options) {
 async function fullscreen() {
   try {
     await document.documentElement.requestFullscreen();
-    // Deja la tecla Escape para el editor; se sale manteniéndola pulsada.
+    // Leaves Escape to the editor; holding it down exits full screen.
     await navigator.keyboard?.lock?.(['Escape']);
-  } catch { /* el navegador puede no permitirlo: se juega igual en la ventana */ }
+  } catch { /* the browser may refuse: it works in the window as well */ }
 }
 
 function drawClock() {
@@ -72,34 +72,36 @@ function drawBulbs(lit, total) {
   const before = $('#bulbs').querySelectorAll('.on').length;
   $('#bulbs').innerHTML = Array.from({ length: total }, (_, i) =>
     `<svg viewBox="0 0 16 17" class="bulb${i < lit ? ' on' : ''}${i >= before && i < lit && entered ? ' new' : ''}"><path d="${BULB}"/></svg>`).join('');
-  $('#hint-label').textContent = lit < total ? `Pista ${lit + 1} de ${total}` : 'Sin más pistas';
+  $('#hint-label').textContent = lit < total ? `Hint ${lit + 1} of ${total}` : 'No more hints';
 }
 
 function drawResult() {
   const box = $('#result');
-  if (view.testing) return box.replaceChildren(el('p', { className: 'verdict', textContent: 'Probando tu código' }));
+  if (view.testing) return box.replaceChildren(el('p', { className: 'verdict', textContent: 'Running the tests on your code' }));
   const t = view.lastTest;
-  if (!t) return box.replaceChildren(el('p', { textContent: 'Pulsa «Probar» para pasar los tests del ejercicio.' }));
-  const passed = t.cases.filter((c) => c.status === 'pass').length;
-  const verdict = t.ok ? 'Resuelto: todos los tests pasan'
-    : t.timedOut ? 'Tu código no ha terminado en 3 minutos'
-      : t.total ? `Pasan ${passed} de ${t.total} tests` : 'Los tests no se han podido ejecutar';
-  const help = t.ok ? 'Antes de terminar, explica en voz alta qué hace tu solución y cuánto cuesta.'
-    : t.timedOut ? 'Busca un bucle que no avance o una espera sin fin.'
-      : t.total ? '' : 'Suele ser un error de sintaxis o de compilación. Mira la salida completa.';
+  if (!t) return box.replaceChildren(el('p', { textContent: 'Press "Test" to run the tests of this exercise.' }));
+  // Skipped tests belong to other exercises of the same file.
+  const cases = t.cases.filter((c) => c.status !== 'skip');
+  const passed = cases.filter((c) => c.status === 'pass').length;
+  const verdict = t.ok ? 'Solved: all tests pass'
+    : t.timedOut ? 'Your code did not finish in 3 minutes'
+      : t.total ? `${passed} of ${cases.length} tests pass` : 'The tests could not run';
+  const help = t.ok ? 'Before you finish, explain out loud what your solution does and what it costs.'
+    : t.timedOut ? 'Look for a loop that never advances or an endless wait.'
+      : t.total ? '' : 'This is usually a syntax or compilation error. Check the full output.';
   return box.replaceChildren(
     el('p', { className: `verdict ${t.ok ? 'pass' : 'fail'}`, textContent: verdict }),
     ...(help ? [el('p', { textContent: help })] : []),
-    el('ul', { className: 'cases' }, ...t.cases.map((c) => el('li', {},
-      el('span', { className: c.status, textContent: { pass: 'Pasa: ', fail: 'Falla: ', skip: 'Omitido: ' }[c.status] }),
+    el('ul', { className: 'cases' }, ...cases.map((c) => el('li', {},
+      el('span', { className: c.status, textContent: { pass: 'Pass: ', fail: 'Fail: ' }[c.status] }),
       c.name.split('.').pop(), ...(c.message ? [el('p', { textContent: c.message })] : [])))),
-    el('details', { open: !t.total }, el('summary', { textContent: 'Salida completa' }), el('pre', { textContent: t.output || 'Sin salida' })));
+    el('details', { open: !t.total }, el('summary', { textContent: 'Full output' }), el('pre', { textContent: t.output || 'No output' })));
 }
 
 function drawHints() {
   $('#hints').replaceChildren(view.hints.length
     ? el('ol', { className: 'clues' }, ...view.hints.map((h) => el('li', { textContent: h.text })))
-    : el('p', { textContent: `Hay ${view.hintsTotal} pistas, de menos a más concretas. Cada una aparece también como comentario junto al código.` }));
+    : el('p', { textContent: `There are ${view.hintsTotal} hints, from vague to concrete. Each one also appears as a comment next to the code.` }));
 }
 
 function drawGuide() {
@@ -114,16 +116,78 @@ function drawGuide() {
     const text = el('div'); text.innerHTML = s.text;
     const n = i + 1;
     return el('details', { className: 'step', open: n === Math.max(view.guide.applied, 1) },
-      el('summary', { textContent: `Paso ${n}: ${s.title}${view.guide.applied === n ? ' (aplicado)' : ''}` }), text,
-      el('div', { className: 'actions' }, button('Comparar con mi código', 'show-step', { step: n }, 'quiet'), button('Aplicar este paso', 'apply-step', { step: n }, 'primary')));
+      el('summary', { textContent: `Step ${n}: ${s.title}${view.guide.applied === n ? ' (applied)' : ''}` }), text,
+      el('div', { className: 'actions' }, button('Compare with my code', 'show-step', { step: n }, 'quiet'), button('Apply this step', 'apply-step', { step: n }, 'primary')));
   });
   const intro = el('div'); intro.innerHTML = view.guide.intro;
   const outro = el('div'); outro.innerHTML = view.guide.outro;
-  $('#guide').replaceChildren(intro, ...steps, el('div', { className: 'actions' }, button('Volver a mi versión', 'restore-mine', undefined, 'quiet')), outro);
+  $('#guide').replaceChildren(intro, ...steps, el('div', { className: 'actions' }, button('Back to my version', 'restore-mine', undefined, 'quiet')), outro);
+}
+
+let appOpen = false;
+let appHost = null;
+let appLoaded = null;
+let appReachable = null;
+let appTimer;
+
+function appNote(title, text, output) {
+  $('#app-note').hidden = !title;
+  if (!title) return;
+  $('#app-note').replaceChildren(el('p', { className: 'verdict', textContent: title }), el('p', { textContent: text }), ...(output ? [el('pre', { textContent: output })] : []));
+}
+
+const appUrl = () => `http://${appHost}:${location.port}/`;
+function loadApp() {
+  $('#app-frame').hidden = false;
+  $('#app-frame').src = appUrl();
+}
+
+/** The application has an address of its own so that its code cannot touch StackQuest. Not every browser resolves it. */
+async function reachable() {
+  if (appReachable === null) appReachable = await fetch(appUrl(), { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false);
+  const result = appReachable;
+  if (!result) appReachable = null;
+  return result;
+}
+
+async function drawApp() {
+  const status = await api('app');
+  if (!appOpen) return;
+  appHost = status.host;
+  $('#app-tab').href = appUrl();
+  const broken = status.processes.find((p) => p.state === 'failed');
+  $('#app-state').textContent = { starting: 'Starting', ready: 'Running', failed: 'Stopped' }[status.state];
+  if (broken) return appNote(`The ${broken.name} has stopped`, 'It starts again when you save a change.', broken.log.trim());
+  if (status.state === 'starting') return appNote(appLoaded ? '' : 'Starting the application', 'It takes a few seconds. The view opens on its own.');
+  if (status.generation === appLoaded) return appNote('');
+  if (!await reachable()) {
+    $('#app-frame').hidden = true;
+    return appNote('This browser cannot open the application', `It does not find ${appHost}, an address of this computer. Open StackQuest in Chrome, Edge or Firefox. A VPN, proxy or DNS filter can also block it: allow *.localhost there.`);
+  }
+  appNote('');
+  appLoaded = status.generation;
+  return loadApp();
+}
+
+async function pollApp() {
+  try { if (view.status === 'running') await drawApp(); } catch (e) { $('#app-state').textContent = e.message; }
+  if (appOpen) appTimer = setTimeout(pollApp, 1000);
+}
+
+function toggleApp(open) {
+  appOpen = open;
+  $('#app').hidden = !open;
+  $('.stage').classList.toggle('with-app', open);
+  $('#view-app').textContent = open ? 'Hide app' : 'View app';
+  $('#view-app').setAttribute('aria-expanded', String(open));
+  clearTimeout(appTimer);
+  // On a normal laptop three columns do not fit.
+  if (open && innerWidth < 1600) panel(false);
+  if (open) pollApp();
 }
 
 const DRAWN = {};
-/** Redibuja un bloque solo si sus datos han cambiado, para no perder el desplazamiento. */
+/** Redraws a block only if its data has changed, to keep the scroll position. */
 function when(name, data, draw) {
   const now = JSON.stringify(data);
   if (DRAWN[name] !== now) { DRAWN[name] = now; draw(); }
@@ -134,10 +198,10 @@ function drawCover() {
   $('#tools').hidden = view.status !== 'running' || !entered;
   if ($('#cover').hidden) return;
   const [title, text, action] = {
-    preparing: ['Preparando el ejercicio', 'La primera vez se descarga el editor y tarda varios minutos. Las siguientes son segundos.', null],
-    failed: ['No se ha podido preparar', view.error, 'Volver a intentarlo'],
-    stopped: ['Ejercicio en pausa', 'Tu código, tus pistas y tu tiempo están guardados.', 'Continuar'],
-    running: editorReady ? ['Todo listo', 'Escape se queda en el editor. Para salir de la pantalla completa, mantén pulsada la tecla.', 'Entrar'] : ['Abriendo el editor', 'Tarda unos segundos.', null],
+    preparing: ['Preparing the exercise', 'The first time the editor is downloaded and it takes several minutes. After that, seconds.', null],
+    failed: ['It could not be prepared', view.error, 'Try again'],
+    stopped: ['Exercise paused', 'Your code, hints and time are saved.', 'Continue'],
+    running: editorReady ? ['All set', 'Escape stays in the editor. To leave full screen, hold the key down.', 'Enter'] : ['Opening the editor', 'It takes a few seconds.', null],
   }[view.status];
   $('#cover-title').textContent = title;
   $('#cover-text').textContent = text ?? '';
@@ -156,9 +220,10 @@ function render(next) {
   when('hints', view.hints, () => { drawHints(); drawBulbs(view.hints.length, view.hintsTotal); });
   when('guide', view.guide, drawGuide);
   $('#test').disabled = view.testing;
-  $('#test').textContent = view.testing ? 'Probando' : 'Probar';
+  $('#test').textContent = view.testing ? 'Testing' : 'Test';
   $('#hint').disabled = view.hints.length >= view.hintsTotal;
   $('#give-up').hidden = Boolean(view.guide);
+  $('#view-app').hidden = !view.hasApp;
   drawCover();
   drawClock();
 }
@@ -177,7 +242,7 @@ async function openEditor() {
 }
 
 async function act(action, body, button) {
-  if (busy) { toast(testing ? 'Espera a que terminen los tests.' : 'Espera a que termine la acción anterior.'); return null; }
+  if (busy) { toast(testing ? 'Wait for the tests to finish.' : 'Wait for the previous action to finish.'); return null; }
   busy = true;
   testing = action === 'test';
   if (button) button.disabled = true;
@@ -213,30 +278,32 @@ $('#test').addEventListener('click', async () => {
 });
 $('#hint').addEventListener('click', async () => { if (await act('hint')) show('hints'); });
 $('#give-up').addEventListener('click', async () => {
-  if (await ask('¿Ver la solución explicada?', 'Verás la guía completa y podrás aplicar cada paso. Tu versión se guarda y puedes volver a ella.', [['yes', 'Me rindo']])) {
+  if (await ask('See the explained solution?', 'You will see the whole guide and can apply each step. Your version is kept and you can go back to it.', [['yes', 'Give up']])) {
     if (await act('give-up')) show('guide');
   }
 });
 async function save() {
   const r = await act('save');
-  if (r) toast(r.saved ? `Copia guardada en intentos/${r.saved}` : 'Aún no has cambiado nada: no hay nada que guardar.');
+  if (r) toast(r.saved ? `Copy saved in attempts/${r.saved}` : 'You have not changed anything yet: there is nothing to save.');
   return r;
 }
 $('#save').addEventListener('click', save);
 $('#reset').addEventListener('click', async () => {
-  if (await ask('¿Empezar de cero?', 'Se borran tu código, las pistas usadas y el tiempo. Si quieres conservar tu código, guarda antes una copia.', [['yes', 'Reiniciar']])) {
-    if (await act('reset')) { show('statement'); toast('Ejercicio reiniciado'); }
+  if (await ask('Start over?', 'Your code, used hints and time are deleted. To keep your code, save a copy first.', [['yes', 'Start over']])) {
+    if (await act('reset')) { show('statement'); toast('Exercise restarted'); }
   }
 });
 $('#finish').addEventListener('click', async () => {
-  const answer = await ask('¿Terminar el ejercicio?', 'Al terminar se borra el código de esta sesión. Una copia guardada queda en la carpeta intentos, fuera de Git.',
-    [['drop', 'Terminar sin guardar'], ['save', 'Guardar y terminar']]);
+  const answer = await ask('Finish the exercise?', 'Finishing deletes the code of this session. A saved copy stays in the attempts folder, outside Git.',
+    [['drop', 'Finish without saving'], ['save', 'Save and finish']]);
   if (!answer || (answer === 'save' && !await save())) return;
   if (await act('finish')) location.href = '/';
 });
+$('#view-app').addEventListener('click', () => toggleApp(!appOpen));
+$('#app-reload').addEventListener('click', () => { if (appLoaded) loadApp(); });
 $('#toggle').addEventListener('click', () => panel($('#panel').hidden));
 $('#full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : fullscreen()));
-document.addEventListener('fullscreenchange', () => { $('#full').textContent = document.fullscreenElement ? 'Salir de pantalla completa' : 'Pantalla completa'; });
+document.addEventListener('fullscreenchange', () => { $('#full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });
 for (const t of TABS) $(`#tab-${t}`).addEventListener('click', () => show(t));
 $('[role=tablist]').addEventListener('keydown', (e) => {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -256,10 +323,10 @@ async function poll() {
     if (view.status === 'stopped') { entered = false; drawCover(); }
   } catch (e) {
     opening = false;
-    // El lanzador se ha reiniciado: al pedir la página se renueva el permiso.
+    // The launcher has restarted: requesting the page renews the permission.
     if (e.status === 403) await fetch(location.pathname).catch(() => {});
     else if (e.status === 404) { location.replace('/'); return; }
-    else toast('Sin conexión con StackQuest. Comprueba que Docker sigue en marcha.');
+    else toast('Cannot reach StackQuest. Check that Docker is still running.');
   }
   setTimeout(poll, 2000);
 }

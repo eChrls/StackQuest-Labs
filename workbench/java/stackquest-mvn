@@ -1,5 +1,5 @@
 #!/bin/sh
-# Pasa los tests en una copia limpia: el servicio de Java del editor también escribe en target/ y se pisarían.
+# Runs the tests in a clean copy: the editor's Java service also writes to target/ and they would clash.
 set -eu
 copy=/tmp/stackquest/build
 rm -rf "$copy"

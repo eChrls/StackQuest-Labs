@@ -23,7 +23,7 @@ dialog::backdrop { background: rgb(8 14 26 / .7); }
 dialog h2 { margin: 0 0 .5rem; font-size: 1.35rem; }
 fieldset { border: 0; padding: 0; margin: 0; }
 
-/* Menú */
+/* Menu */
 .menu { padding: 0 clamp(1rem, 4vw, 4rem) 4rem; }
 .intro { max-width: 46rem; padding: clamp(2rem, 6vh, 4rem) 0 1.5rem; }
 .intro h1 { font-size: clamp(1.9rem, 4vw, 2.9rem); font-weight: 700; letter-spacing: -.02em; margin: 0 0 .6rem; }
@@ -57,7 +57,7 @@ a.level:hover { background: var(--raised); color: var(--text); }
 #variants { display: flex; gap: .4rem; margin-top: 1rem; }
 #variants legend { margin-bottom: .4rem; }
 
-/* Juego */
+/* Exercise */
 .play { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; padding: .4rem .7rem; border-bottom: 1px solid var(--line); font-size: .92rem; }
 .bar h1 { font-size: 1rem; font-weight: 600; margin: 0; }
@@ -71,6 +71,14 @@ a.level:hover { background: var(--raised); color: var(--text); }
 @keyframes light { 0% { filter: none; } 35% { filter: drop-shadow(0 0 9px var(--bulb)) brightness(1.5); } }
 .stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(19rem, 26rem); min-height: 0; }
 .stage.wide { grid-template-columns: minmax(0, 1fr); }
+.stage.with-app { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(19rem, 26rem); }
+.stage.with-app.wide { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+#app { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-left: 1px solid var(--line); }
+.appbar { display: flex; align-items: center; gap: .4rem; padding: .3rem .6rem; font-size: .88rem; }
+.appbar button, .appbar .button { padding: .15rem .6rem; }
+#app-state { margin-right: auto; color: var(--soft); }
+#app-frame { flex: 2; min-height: 0; border: 0; background: #fff; }
+#app-note { flex: 1; min-height: 0; overflow: auto; padding: .4rem 1rem 1rem; }
 .desk { min-width: 0; background: #1e1e1e; }
 #editor { width: 100%; height: 100%; border: 0; display: block; }
 #panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--line); }
@@ -107,6 +115,7 @@ pre { background: #101a2d; border-radius: 6px; padding: .7rem; overflow: auto; w
   .lab .sql { grid-column: auto; }
   .stage { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 40vh); }
   .stage.wide { grid-template-rows: minmax(0, 1fr); }
+  .stage.with-app, .stage.with-app.wide { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto; }
   #panel { border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (prefers-reduced-motion: reduce) { .bulb.new { animation: none; } }

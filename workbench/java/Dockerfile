@@ -8,8 +8,8 @@ RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp
       --install-extension vscjava.vscode-java-test --install-extension vscjava.vscode-maven \
     && rm -rf /tmp/setup && chown -R coder:coder /opt/stackquest
 USER coder
-# Dependencias de los ejercicios convertidos: las sesiones trabajan con Maven sin conexión.
-# Se ejecuta un test real porque Surefire descarga su motor de JUnit al usarlo.
+# Dependencies of the converted exercises: sessions run Maven offline.
+# A real test runs because Surefire downloads its JUnit engine on first use.
 COPY --chown=coder:coder lab-10-leetcode-interview/algorithms-java/pom.xml /tmp/lab-10/pom.xml
 COPY --chown=coder:coder lab-01-java-spring-debugging/pom.xml /tmp/lab-01/pom.xml
 COPY --chown=coder:coder lab-02-java-legacy-refactoring/pom.xml /tmp/lab-02/pom.xml
@@ -24,5 +24,5 @@ COPY workbench/java/stackquest-mvn /usr/local/bin/stackquest-mvn
 RUN sh /tmp/setup.sh && chmod 755 /usr/local/bin/stackquest-mvn
 USER coder
 WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
+ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--disable-proxy", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
 CMD ["/workspace"]

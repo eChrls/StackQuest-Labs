@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { inside } from './catalog.js';
 
-const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', '.devcontainer', '.vscode',
+const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', 'vendor', 'dist', '.angular', '.devcontainer', '.vscode',
   '.env', 'compose.yml', 'Dockerfile', '.dockerignore', 'reference', 'exercises', 'interviewer', 'INTERVIEWER_GUIDE.md']);
 const skipped = (name) => SKIP.has(name) || /^README(\..+)?\.md$/i.test(name);
 const isBinary = (data) => data.subarray(0, 8000).includes(0);
@@ -18,7 +18,7 @@ async function* walk(root, rel = '') {
   }
 }
 
-/** Copia una carpeta sin spoilers y con finales de línea LF. */
+/** Copies a folder without spoilers and with LF line endings. */
 async function copyTree(root, destDir, exclude = []) {
   for await (const file of walk(root)) {
     if (exclude.some((x) => file === x || file.startsWith(`${x}/`))) continue;
@@ -29,14 +29,14 @@ async function copyTree(root, destDir, exclude = []) {
   }
 }
 
-/** Prepara el punto de partida: código del lab, pasos de otro ejercicio y ficheros propios de este. */
+/** Prepares the starting point: Lab code, steps of another exercise and files of this one. */
 export async function stage(repoRoot, { source, exclude, setup = [], start = null }, destDir) {
   await copyTree(inside(repoRoot, source), destDir, exclude);
   for (const patch of setup) await applyStep(destDir, patch);
   if (start) await copyTree(start, destDir);
 }
 
-/** Aplica un paso de la guía y devuelve los ficheros que cambia. */
+/** Applies a guide step and returns the files it changes. */
 export async function applyStep(destDir, patchText) {
   const patch = patchText.replace(/\r\n/g, '\n');
   const files = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1].trim());
@@ -47,13 +47,13 @@ export async function applyStep(destDir, patchText) {
     let error = '';
     git.stderr.on('data', (d) => { error += d; });
     git.on('error', reject);
-    git.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`El paso no se puede aplicar: ${error.trim()}`))));
+    git.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`The step cannot be applied: ${error.trim()}`))));
     git.stdin.end(patch);
   });
   return files;
 }
 
-/** Ficheros distintos entre dos carpetas: cambiados, nuevos y borrados. */
+/** Files that differ between two folders: changed, new and deleted. */
 export async function changedFiles(baseDir, otherDir) {
   const list = async (dir) => { const out = new Set(); for await (const f of walk(dir)) out.add(f); return out; };
   const [base, other] = await Promise.all([list(baseDir), list(otherDir)]);

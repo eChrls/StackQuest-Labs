@@ -1,18 +1,18 @@
-// Comprueba cada ejercicio jugable: en rojo al empezar, en verde al aplicar la guía y sin romper el resto.
-// Uso: docker compose run --rm launcher node bin/verify.js [lab-10/E1 …]
+// Checks every playable exercise: red at the start, green after the guide, and nothing else broken.
+// Usage: docker compose run --rm launcher node bin/verify.js [lab-10/E1 | lab-10 ...]
 import { randomBytes } from 'node:crypto';
 import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadCatalog, loadExercise } from '../src/catalog.js';
-import { createDocker } from '../src/docker.js';
+import { createDocker, MEMORY } from '../src/docker.js';
 import { parseJUnit } from '../src/junit.js';
 import { applyStep, stage } from '../src/staging.js';
 
 const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
 const { hasAnchor } = createRequire(import.meta.url)(path.join(repoRoot, 'workbench/common/extension/anchor.js'));
-// Red propia: con la de las sesiones, dos bases de datos con el mismo nombre se mezclarían.
+// Its own network: on the sessions' network, two databases with the same name would mix.
 const docker = createDocker({ repoRoot, network: `stackquest-verify-${randomBytes(4).toString('hex')}` });
 const LIMIT = 300_000;
 
@@ -28,11 +28,23 @@ async function verify(key, variant) {
     const report = parseJUnit((await docker.exec(id, `cat ${variant.report} 2>/dev/null`, 20_000)).output);
     return { ...report, code: result.code, output: result.output, broken: new Set(report.cases.filter((c) => c.status === 'fail').map((c) => c.name)) };
   };
+  /** The application has to start on its own, with the exercise as it is. */
+  const opens = async (when) => {
+    await docker.stopApp(id);
+    await docker.startApp(id, variant.app);
+    const end = Date.now() + 120_000;
+    let status = null;
+    while (status?.state !== 'ready' && status?.state !== 'failed' && Date.now() < end) {
+      await new Promise((r) => setTimeout(r, 1000));
+      status = await docker.appStatus(id);
+    }
+    if (status?.state !== 'ready') problems.push(`the app does not open ${when}: ${JSON.stringify(status?.processes ?? 'no answer').slice(-1500)}`);
+  };
   try {
     await stage(repoRoot, variant, base);
     await readFile(path.join(base, variant.open));
     for (const [i, h] of variant.hints.entries()) {
-      if (!hasAnchor(await readFile(path.join(base, h.file), 'utf8'), h.anchor)) problems.push(`pista ${i + 1}: no se encuentra «${h.anchor}» en ${h.file}`);
+      if (!hasAnchor(await readFile(path.join(base, h.file), 'utf8'), h.anchor)) problems.push(`hint ${i + 1}: "${h.anchor}" not found in ${h.file}`);
     }
     await cp(base, done, { recursive: true });
     const touched = new Set();
@@ -40,24 +52,26 @@ async function verify(key, variant) {
 
     const image = await docker.buildImage(variant.image, () => {});
     await docker.createWorkspace(id);
-    await docker.writeWorkspace(id, base, image);
+    await docker.writeWorkspace(id, base, image, variant.links);
     for (const s of variant.services) await docker.startService(id, s);
-    await docker.startWorkbench(id, { image, env: variant.env, token: '-', memory: '3g' });
+    await docker.startWorkbench(id, { image, env: variant.env, token: '-', memory: MEMORY[variant.image] ?? '3g', hosts: variant.hosts });
+    if (variant.app) await opens('at the start');
 
     const before = await run(variant.test);
-    if (!before.failed) problems.push(`al empezar debería fallar algún test (${before.total} ejecutados)\n${before.output.slice(-1500)}`);
+    if (!before.failed) problems.push(`at least one test should fail at the start (${before.total} run)\n${before.output.slice(-1500)}`);
     const suiteBefore = await run(variant.suite);
     await docker.writeFiles(id, done, [...touched]);
+    if (variant.app) await opens('after the guide');
     const after = await run(variant.test);
-    if (after.code !== 0 || !after.total || after.failed) problems.push(`con la guía aplicada fallan ${after.failed} de ${after.total}: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
+    if (after.code !== 0 || !after.total || after.failed) problems.push(`after the guide, ${after.failed} of ${after.total} fail: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
     const suiteAfter = await run(variant.suite);
     const fresh = [...suiteAfter.broken].filter((n) => !suiteBefore.broken.has(n));
-    if (fresh.length) problems.push(`la guía rompe: ${fresh.join(', ')}`);
-    if (suiteAfter.total < suiteBefore.total) problems.push(`la guía hace desaparecer tests: ${suiteBefore.total} a ${suiteAfter.total}`);
-    console.log(`${problems.length ? 'MAL ' : 'BIEN'} ${key} ${variant.id}: ${before.failed}/${before.total} en rojo, ${after.total - after.failed}/${after.total} en verde, conjunto ${suiteBefore.failed} a ${suiteAfter.failed} fallos de ${suiteAfter.total}`);
+    if (fresh.length) problems.push(`the guide breaks: ${fresh.join(', ')}`);
+    if (suiteAfter.total < suiteBefore.total) problems.push(`the guide removes tests: ${suiteBefore.total} to ${suiteAfter.total}`);
+    console.log(`${problems.length ? 'FAIL' : 'PASS'} ${key} ${variant.id}: ${before.failed}/${before.total} red, ${after.total - after.failed}/${after.total} green, whole suite ${suiteBefore.failed} to ${suiteAfter.failed} failures of ${suiteAfter.total}`);
   } catch (e) {
     problems.push(e.message);
-    console.log(`MAL  ${key} ${variant.id}`);
+    console.log(`FAIL ${key} ${variant.id}`);
   } finally {
     await docker.remove(id).catch((e) => problems.push(e.message));
     await rm(dir, { recursive: true, force: true });
@@ -68,8 +82,10 @@ async function verify(key, variant) {
 
 const wanted = process.argv.slice(2);
 const { labs } = await loadCatalog(repoRoot);
-const keys = labs.flatMap((l) => l.exercises).filter((e) => e.playable && (!wanted.length || wanted.includes(e.key))).map((e) => e.key);
-if (!keys.length) { console.log('No hay ejercicios que comprobar'); process.exit(1); }
+const playable = labs.flatMap((l) => l.exercises.filter((e) => e.playable).map((e) => ({ lab: l.id, key: e.key })));
+const unknown = wanted.filter((w) => !playable.some((e) => w === e.key || w === e.lab));
+if (unknown.length) { console.log(`Nothing to check for: ${unknown.join(', ')}`); process.exit(1); }
+const keys = playable.filter((e) => !wanted.length || wanted.includes(e.key) || wanted.includes(e.lab)).map((e) => e.key);
 await docker.ensureNetwork();
 let ok = true;
 for (const key of keys) for (const variant of (await loadExercise(repoRoot, key)).variants) ok = await verify(key, variant) && ok;

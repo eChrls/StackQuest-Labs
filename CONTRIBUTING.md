@@ -32,6 +32,26 @@ If it needs starting files that do not belong to the Lab itself, put them in `<v
 
 Check it with `docker compose run --rm launcher node bin/verify.js lab-10/E1`. The tests must fail at the start, pass after the steps, and no other test may break. CI runs the same check.
 
+## Exercises with an interface
+
+Exercises whose application can be seen in a browser declare it in `exercise.yaml`, and the learner gets a **View app** button that opens it next to the editor. Copy T1 in `lab-03-react-spring-fullstack` (React and Spring) or E1 in `lab-05-vue-php` (Vue and PHP).
+
+| Key of the variant | Use |
+|---|---|
+| `image` | `web-java`: Node and Java, for labs 03 and 04. `web`: Node, PHP and a headless browser for the tests, for labs 05 and 09 |
+| `links` | Dependencies that the image already has, such as `frontend/node_modules: /opt/stackquest/modules/lab-03/node_modules` |
+| `hosts` | Names that point to the session itself, when the code calls `backend` or `cms-api` |
+| `app.port` | The port that the view shows |
+| `app.processes` | What to start: `name`, `in` (folder), `run` (a single command), `env` and `ready` (an address that must answer) |
+| `watch`, `restart` | Only for processes that do not reload by themselves: a change there refreshes the view and, with `restart`, restarts the process. Watch `src` in React too: its hot reload keeps the data already on the screen, so a correct fix looks as if it did nothing |
+
+- Port 8080 belongs to the editor and 7999 to StackQuest: use others. For Spring, `run: stackquest-spring com.example.Application` compiles and starts the project.
+- Sessions have no internet access. A new dependency goes in the package file of the Lab and in the image, `workbench/web/Dockerfile` or `workbench/web-java/Dockerfile`, with its line in `.dockerignore`.
+- The page must call its backend with relative addresses (`/api/...`) through the proxy of Vite or Angular. With a Spring backend that has CORS rules, set `changeOrigin: false` in the proxy, or writes are rejected.
+- After an edit the view must change by itself. In Angular, `ng serve` with a production build ignores hot updates: add `--no-hmr`.
+- For browser tests, use Playwright from the `web` image. It runs without root and without a sandbox of its own.
+- `verify.js` also checks that the application opens at the start and after the guide.
+
 ## New Labs and challenges
 
 Official directories use `lab-NN-stack-focus`. A proposal may target an official roadmap Lab or a Community/Future idea and should state:

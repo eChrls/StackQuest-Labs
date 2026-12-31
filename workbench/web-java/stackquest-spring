@@ -1,0 +1,12 @@
+#!/bin/sh
+# Compiles the Spring project of this folder in a copy and starts it: the editor also writes to target/ and they would clash.
+# Usage: stackquest-spring com.example.Application
+set -eu
+copy=/tmp/stackquest/app/$(basename "$PWD")
+mkdir -p "$copy"
+rm -rf "$copy/src" "$copy/target/classes"
+tar --exclude=./target -cf - . | tar -C "$copy" -xf -
+cd "$copy"
+[ -f classpath ] && [ classpath -nt pom.xml ] || mvn -o -B -ntp -q dependency:build-classpath -Dmdep.outputFile=classpath
+mvn -o -B -ntp -q compile
+exec java -Xmx256m -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -cp "target/classes:$(cat classpath)" "$1"

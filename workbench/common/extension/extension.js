@@ -3,17 +3,17 @@ const path = require('node:path');
 const { findAnchor } = require('./anchor.js');
 
 const ROOT = '/workspace';
-const SCHEME = 'stackquest-guia';
+const SCHEME = 'stackquest-guide';
 
 async function ask(route) {
   const res = await fetch(`${process.env.STACKQUEST_URL}/internal/${route}`, { headers: { 'x-stackquest-token': process.env.STACKQUEST_TOKEN } });
-  if (!res.ok) throw new Error(`StackQuest respondió ${res.status}`);
+  if (!res.ok) throw new Error(`StackQuest answered ${res.status}`);
   return res.json();
 }
 
 function activate(context) {
   if (!process.env.STACKQUEST_URL) return;
-  const comments = vscode.comments.createCommentController('stackquest', 'Pistas de StackQuest');
+  const comments = vscode.comments.createCommentController('stackquest', 'StackQuest hints');
   const threads = [];
   let seenView = null;
   let busy = false;
@@ -23,7 +23,7 @@ function activate(context) {
     provideTextDocumentContent: async (uri) => (await ask(`file?${uri.query}`)).text,
   }));
 
-  /** Pliega las pistas ya vistas para que no tapen el código. */
+  /** Folds the hints already seen so that they do not cover the code. */
   const fold = () => threads.forEach((t) => { t.collapsibleState = vscode.CommentThreadCollapsibleState.Collapsed; });
 
   async function showHint(hint, number, total) {
@@ -32,9 +32,9 @@ function activate(context) {
     const line = findAnchor(document.getText(), hint.anchor);
     fold();
     const thread = comments.createCommentThread(uri, new vscode.Range(line, 0, line, 0), [{
-      author: { name: 'Pista' }, body: new vscode.MarkdownString(hint.text), mode: vscode.CommentMode.Preview,
+      author: { name: 'Hint' }, body: new vscode.MarkdownString(hint.text), mode: vscode.CommentMode.Preview,
     }]);
-    thread.label = `Pista ${number} de ${total}`;
+    thread.label = `Hint ${number} of ${total}`;
     thread.canReply = false;
     thread.collapsibleState = vscode.CommentThreadCollapsibleState.Expanded;
     threads.push(thread);
@@ -48,11 +48,11 @@ function activate(context) {
       const query = new URLSearchParams({ step: String(view.step), path: file }).toString();
       const guide = vscode.Uri.from({ scheme: SCHEME, path: `/${file}`, query });
       const mine = vscode.Uri.file(path.join(ROOT, file));
-      await vscode.commands.executeCommand('vscode.diff', mine, guide, `${path.basename(file)}: tu código ↔ paso ${view.step}`, { preview: true });
+      await vscode.commands.executeCommand('vscode.diff', mine, guide, `${path.basename(file)}: your code ↔ step ${view.step}`, { preview: true });
     }
   }
 
-  /** Guarda hasta que no quede nada pendiente: un guardado en curso puede no incluir lo último. */
+  /** Saves until nothing is pending: a save in progress may miss the latest edit. */
   async function saveEverything() {
     for (let i = 0; i < 40; i += 1) {
       await vscode.workspace.saveAll(false);
@@ -68,7 +68,7 @@ function activate(context) {
     try {
       const state = await ask('state');
       if (state.flush !== flushed) {
-        // El lanzador va a leer o cambiar ficheros: antes se escribe todo lo pendiente.
+        // The launcher is about to read or change files: write everything pending first.
         if (!await saveEverything()) return;
         flushed = state.flush;
         await ask(`saved?seq=${flushed}`);
@@ -78,7 +78,7 @@ function activate(context) {
       const seq = state.view?.seq ?? 0;
       if (seenView !== null && seq > seenView) await showStep(state.view);
       seenView = seq;
-    } catch { /* el lanzador puede estar reiniciándose: se vuelve a intentar enseguida */ } finally { busy = false; }
+    } catch { /* the launcher may be restarting: it is retried at once */ } finally { busy = false; }
   }
 
   const timer = setInterval(sync, 500);

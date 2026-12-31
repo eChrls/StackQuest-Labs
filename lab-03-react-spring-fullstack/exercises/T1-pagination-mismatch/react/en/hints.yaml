@@ -1,0 +1,20 @@
+- file: frontend/src/App.tsx
+  anchor: usePayments(merchantId,status,page)
+  text: >-
+    Do not change anything yet. Open the app and write down which payments each page shows.
+    Which ones are missing: some at random, or always the same ones?
+- file: frontend/src/api/payments.ts
+  anchor: export async function getPayments(
+  text: >-
+    Look at the request behind the first page in the Network tab: its address and the `page` field of
+    the answer. Does the answer talk about the same page as the counter on the screen?
+- file: frontend/src/api/payments.ts
+  anchor: "page: String(visualPage)"
+  text: >-
+    There are two ways of counting pages here. People start at 1. How does the API start? The name of
+    this parameter tells you which of the two arrives.
+- file: frontend/src/api/payments.ts
+  anchor: "page: String(visualPage)"
+  text: >-
+    Translate the page number exactly once, at the border between the screen and the API. If the
+    conversion lives here, no component needs to know how the API counts.

@@ -1,0 +1,20 @@
+- file: frontend/src/main.ts
+  anchor: async function complete(
+  text: >-
+    Separate the problem in two: does the request fail, or does it work and the screen does not show
+    it? The Network tab and a page reload answer that.
+- file: frontend/src/main.ts
+  anchor: if (task) task.status = 'DONE'
+  text: >-
+    Put a breakpoint or a `console.log` after this line. The task already says `DONE`. So, who should
+    have found out about that change, and when does it look again?
+- file: frontend/src/main.ts
+  anchor: const open = computed(
+  text: >-
+    A `computed` only runs again when something reactive that it read has changed. Look at how `tasks`
+    is created: it is not a normal `ref`. What exactly does it watch?
+- file: frontend/src/main.ts
+  anchor: const tasks = shallowRef<Task[]>([])
+  text: >-
+    `shallowRef` only notices when `.value` receives something new; it does not watch what is inside.
+    Instead of changing the task, give `tasks.value` a new list.

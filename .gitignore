@@ -47,6 +47,7 @@ compose.override.yml
 .claude
 .gitignore
 
-# StackQuest Web: intentos guardados por cada usuario
+# StackQuest Web: attempts saved by each user (/intentos/ was the old name)
+/attempts/
 /intentos/
 .interview-state.txt

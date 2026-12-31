@@ -1,0 +1,93 @@
+#!/usr/bin/env node
+// Runs the application of an exercise: starts its processes, restarts them when their files change and tells the launcher how it goes.
+// The definition is the `app` block of exercise.yaml, as JSON, in the first argument.
+const { spawn } = require('node:child_process');
+const { readdirSync, statSync } = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+
+const ROOT = process.env.STACKQUEST_WORKSPACE ?? '/workspace';
+const STATUS_PORT = Number(process.env.STACKQUEST_STATUS_PORT ?? 7999);
+const SKIP = new Set(['node_modules', 'target', 'vendor', 'dist', '.angular']);
+const app = JSON.parse(process.argv[2]);
+// It never goes back, not even when this program starts again.
+let generation = Date.now();
+
+/** Newest change and number of files: enough to notice edits, new files and deletions. */
+function stamp(target) {
+  let info;
+  try { info = statSync(target); } catch { return '-'; }
+  if (!info.isDirectory()) return `${info.mtimeMs}`;
+  return readdirSync(target).filter((n) => !SKIP.has(n)).map((n) => `${n}:${stamp(path.join(target, n))}`).join('|');
+}
+
+const answers = (url) => new Promise((resolve) => {
+  const req = http.get(url, { timeout: 5000 }, (res) => { res.resume(); resolve(res.statusCode < 500); });
+  req.on('timeout', () => req.destroy());
+  req.on('error', () => resolve(false));
+});
+
+function run(definition) {
+  const cwd = path.join(ROOT, definition.in ?? '.');
+  // Without `watch`, the process reloads by itself: its files only matter if it has stopped.
+  const watched = () => (definition.watch ?? ['.']).map((w) => stamp(path.join(cwd, w))).join('\n');
+  const p = { name: definition.name, state: 'starting', log: '', child: null, stop };
+  let seen = watched();
+  let attempt = 0;
+
+  function start() {
+    const mine = attempt += 1;
+    p.state = 'starting';
+    p.log = '';
+    const child = spawn('sh', ['-c', `exec ${definition.run}`], { cwd, env: { ...process.env, ...definition.env }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
+    p.child = child;
+    const keep = (d) => { if (mine === attempt) p.log = (p.log + d).slice(-6000); };
+    child.stdout.on('data', keep);
+    child.stderr.on('data', keep);
+    child.on('exit', (code) => { if (mine === attempt) { p.state = 'failed'; p.child = null; keep(`\n${p.name} stopped with code ${code}\n`); } });
+    (async () => {
+      while (mine === attempt && p.state === 'starting') {
+        if (await answers(definition.ready)) { if (mine === attempt && p.state === 'starting') { p.state = 'ready'; generation += 1; } return; }
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    })();
+  }
+
+  /** Waits for the old process to leave its port before starting the new one. */
+  async function stop() {
+    const { child } = p;
+    attempt += 1;
+    p.child = null;
+    if (!child) return;
+    const gone = new Promise((r) => { if (child.exitCode !== null || child.signalCode) r(); else child.once('exit', r); });
+    const signal = (s) => { try { process.kill(-child.pid, s); } catch { /* already gone */ } };
+    signal('SIGTERM');
+    const hurry = setTimeout(() => signal('SIGKILL'), 3000);
+    await gone;
+    clearTimeout(hurry);
+  }
+
+  async function check() {
+    const now = watched();
+    if (now !== seen) {
+      seen = now;
+      if (definition.restart || p.state === 'failed') { p.state = 'starting'; await stop(); start(); } else if (definition.watch) generation += 1;
+    }
+    setTimeout(check, 500);
+  }
+
+  start();
+  check();
+  return p;
+}
+
+const status = http.createServer((req, res) => {
+  const state = ['failed', 'starting'].find((s) => processes.some((p) => p.state === s)) ?? 'ready';
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ state, generation, processes: processes.map(({ name, state: own, log }) => ({ name, state: own, log })) }));
+});
+let processes = [];
+process.on('SIGTERM', async () => { await Promise.all(processes.map((p) => p.stop())); process.exit(0); });
+// The port also works as a lock: a second copy leaves without starting anything.
+status.on('error', () => process.exit(0));
+status.listen(STATUS_PORT, () => { processes = app.processes.map(run); });

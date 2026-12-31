@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { marked } from 'marked';
 import { inside, loadExercise } from './catalog.js';
+import { MEMORY } from './docker.js';
 import { parseJUnit } from './junit.js';
 import { applyStep as patchStep, changedFiles, stage } from './staging.js';
 
 const TEST_LIMIT_MS = 180_000;
-const MEMORY = { java: '3g', python: '2g' };
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
@@ -16,13 +16,14 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   const all = new Map();
   const editors = new Map();
   const testing = new Map();
+  const resetting = new Set();
   let queue = Promise.resolve();
-  /** Las operaciones que cambian contenedores van de una en una. */
+  /** Operations that change containers run one at a time. */
   const serial = (work) => { const next = queue.then(work); queue = next.catch(() => {}); return next; };
 
   const dirOf = (id) => path.join(stateDir, id);
   const writes = new Map();
-  /** Escribe el estado en orden y nunca después de terminar la sesión. */
+  /** Writes the state in order and never after the session is finished. */
   function persist(s) {
     const next = (writes.get(s.id) ?? Promise.resolve()).then(() => (all.get(s.id) === s ? write(s) : null));
     writes.set(s.id, next.catch(() => {}));
@@ -35,15 +36,15 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     await writeFile(tmp, JSON.stringify(s));
     await rename(tmp, file);
   }
-  const find = (id) => all.get(id) ?? (() => { throw fail(`La sesión ${id} no existe`, 404); })();
-  const active = (id) => { const s = find(id); if (s.status !== 'running') throw fail('La sesión no está en marcha'); return s; };
-  const surrendered = (s) => { if (!s.gaveUp) throw fail('Los pasos solo se muestran al rendirse'); return s; };
-  const byToken = (token) => [...all.values()].find((s) => token && s.token === token) ?? (() => { throw fail('Token no válido', 403); })();
+  const find = (id) => all.get(id) ?? (() => { throw fail(`Session ${id} does not exist`, 404); })();
+  const active = (id) => { const s = find(id); if (s.status !== 'running') throw fail('The session is not running'); return s; };
+  const surrendered = (s) => { if (!s.gaveUp) throw fail('Steps are only shown after giving up'); return s; };
+  const byToken = (token) => [...all.values()].find((s) => token && s.token === token) ?? (() => { throw fail('Invalid token', 403); })();
 
   async function load(s) {
     const exercise = await loadExercise(repoRoot, s.exercise);
     const variant = exercise.variants.find((v) => v.id === s.variant);
-    if (!variant) throw fail(`La variante ${s.variant} no existe`, 404);
+    if (!variant) throw fail(`Variant ${s.variant} does not exist`, 404);
     return { exercise, variant };
   }
 
@@ -56,7 +57,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
       statement: html(exercise.statement), hintsTotal: variant.hints.length,
       hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
-      stepsTotal: variant.steps.length,
+      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app),
       guide: s.gaveUp ? {
         intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
         steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
@@ -64,11 +65,11 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     };
   }
 
-  /** Pide al editor que escriba lo pendiente y espera a que lo confirme. */
+  /** Asks the editor to write pending changes and waits for its confirmation. */
   async function flush(id) {
     const e = editors.get(id);
     if (!e || Date.now() - e.seen >= editorTtlMs) {
-      // La extensión aún no ha arrancado: el editor guarda solo a los 400 ms.
+      // The extension has not started yet: the editor saves by itself after 400 ms.
       await new Promise((r) => setTimeout(r, autosaveMs));
       return;
     }
@@ -79,7 +80,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       e.waiting.push({ target, resolve });
     });
     clearTimeout(timer);
-    if (!saved) throw fail('El editor no ha guardado tus cambios a tiempo. Vuelve a intentarlo.');
+    if (!saved) throw fail('The editor did not save your changes in time. Try again.');
   }
 
   async function stopOthers(id) {
@@ -93,7 +94,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   }
 
   const openWorkbench = (s, variant, image) =>
-    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g' });
+    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g', hosts: variant.hosts });
 
   async function prepare(s) {
     const note = (line) => { s.log = [...s.log, line].slice(-40); };
@@ -104,20 +105,20 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       check.problems.forEach(note);
       await stopOthers(s.id);
       await docker.ensureNetwork();
-      note('Preparando el editor. La primera vez tarda varios minutos.');
+      note('Preparing the editor. The first time takes several minutes.');
       const image = await docker.buildImage(variant.image, note);
-      note('Copiando el ejercicio');
+      note('Copying the exercise');
       const base = path.join(dirOf(s.id), 'base');
       await stage(repoRoot, variant, base);
       await docker.createWorkspace(s.id);
-      await docker.writeWorkspace(s.id, base, image);
+      await docker.writeWorkspace(s.id, base, image, variant.links);
       for (const service of variant.services) {
-        note(`Arrancando ${service.name}`);
+        note(`Starting ${service.name}`);
         await docker.startService(s.id, service);
       }
-      note('Abriendo el editor');
+      note('Opening the editor');
       await openWorkbench(s, variant, image);
-      Object.assign(s, { image, status: 'running' });
+      Object.assign(s, { image, appPort: variant.app?.port ?? null, status: 'running' });
     } catch (error) {
       Object.assign(s, { status: 'failed', error: error.message });
       await docker.remove(s.id).catch(() => {});
@@ -125,10 +126,10 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     await persist(s);
   }
 
-  /** Carpeta con el ejercicio tras aplicar los `n` primeros pasos. */
+  /** Folder with the exercise after applying the first `n` steps. */
   async function stepDir(s, n) {
     const { variant } = await load(s);
-    if (!Number.isInteger(n) || n < 1 || n > variant.steps.length) throw fail(`El paso ${n} no existe`, 404);
+    if (!Number.isInteger(n) || n < 1 || n > variant.steps.length) throw fail(`Step ${n} does not exist`, 404);
     const dir = path.join(dirOf(s.id), `step-${n}`);
     if (!(await stat(dir).catch(() => null))) {
       const tmp = `${dir}.tmp`;
@@ -145,7 +146,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     try { await docker.readWorkspace(s.id, dir); return await work(dir); } finally { await rm(dir, { recursive: true, force: true }); }
   }
 
-  /** En Linux evita que los intentos queden a nombre de root. */
+  /** On Linux, keeps saved attempts from being owned by root. */
   async function giveToOwner(target) {
     const { uid, gid } = await stat(repoRoot);
     const own = async (p) => {
@@ -169,7 +170,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         all.set(s.id, s);
         s.seen = 0;
         if (s.status === 'preparing') {
-          Object.assign(s, { status: 'failed', error: 'La preparación se interrumpió. Vuelve a empezar el ejercicio.' });
+          Object.assign(s, { status: 'failed', error: 'Preparation was interrupted. Start the exercise again.' });
           await docker.remove(s.id).catch(() => {});
         } else if (s.status === 'running' && !(await docker.running(s.id))) s.status = 'stopped';
         await persist(s);
@@ -183,7 +184,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     },
 
     async start({ exercise, variant }) {
-      const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), exercise: String(exercise), variant: String(variant),
+      const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), appToken: randomBytes(16).toString('hex'), appPort: null, exercise: String(exercise), variant: String(variant),
         status: 'preparing', createdAt: Date.now(), elapsedMs: 0, seen: 0, hintsShown: 0, gaveUp: false, log: [] };
       await load(s);
       all.set(s.id, s);
@@ -195,11 +196,11 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     resume: (id) => serial(async () => {
       const s = find(id);
       if (s.status === 'running') return get(id);
-      if (s.status !== 'stopped') throw fail('Esta sesión no se puede continuar');
+      if (s.status !== 'stopped') throw fail('This session cannot be continued');
       const { variant } = await load(s);
       await stopOthers(id);
       await docker.ensureNetwork();
-      // Una limpieza de Docker puede haber borrado los contenedores parados; el código sigue en su volumen.
+      // A Docker clean-up may have deleted the stopped containers; the code is still in its volume.
       const services = [];
       for (const x of variant.services) {
         if (await docker.exists(id, x.name)) services.push(x);
@@ -216,7 +217,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       return get(id);
     }),
 
-    /** Suma tiempo solo mientras la página está abierta. */
+    /** Adds time only while the page is open. */
     async touch(id, now = Date.now()) {
       const s = find(id);
       if (s.status !== 'running') return;
@@ -227,7 +228,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
     async test(id) {
       const s = active(id);
-      if (testing.has(id)) throw fail('Ya hay una prueba en marcha');
+      if (testing.has(id)) throw fail('A test run is already in progress');
       testing.set(id, true);
       try {
         await flush(id);
@@ -239,6 +240,23 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         await persist(s);
       } finally { testing.delete(id); }
       return get(id);
+    },
+
+    /** State of the application of the exercise. Asking for it the first time starts it. */
+    async app(id) {
+      const s = active(id);
+      const { variant } = await load(s);
+      if (!variant.app) throw fail('This exercise does not have an application', 404);
+      const host = `${s.appToken}.localhost`;
+      const status = resetting.has(id) ? null : await docker.appStatus(id);
+      if (!status && !resetting.has(id)) await docker.startApp(id, variant.app);
+      return { host, ...(status ?? { state: 'starting', generation: 0, processes: [] }) };
+    },
+
+    /** Session and port behind a token of the application, only while the session runs. */
+    appTarget(token) {
+      const s = [...all.values()].find((x) => token && x.appToken === token);
+      return s?.status === 'running' && s.appPort ? { id: s.id, port: s.appPort } : null;
     },
 
     async hint(id) {
@@ -309,9 +327,9 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
           if (await stat(path.join(dir, f)).catch(() => null)) await cp(path.join(dir, f), path.join(target, f));
           else deleted.push(f);
         }
-        const summary = { ejercicio: s.exercise, variante: s.variant, minutos: Math.round(s.elapsedMs / 60_000), pistas: s.hintsShown,
-          rendido: s.gaveUp, aprobado: s.lastTest?.ok ?? null, borrados: deleted };
-        await writeFile(path.join(target, 'resumen.json'), `${JSON.stringify(summary, null, 2)}\n`);
+        const summary = { exercise: s.exercise, variant: s.variant, minutes: Math.round(s.elapsedMs / 60_000), hints: s.hintsShown,
+          gaveUp: s.gaveUp, passed: s.lastTest?.ok ?? null, deleted };
+        await writeFile(path.join(target, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
         await giveToOwner(target);
         return { saved };
       });
@@ -320,7 +338,13 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     reset: (id) => serial(async () => {
       const s = active(id);
       await flush(id);
-      await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image);
+      const { variant } = await load(s);
+      resetting.add(id);
+      try {
+        if (variant.app) await docker.stopApp(id);
+        await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image, variant.links);
+        if (variant.app) for (const x of variant.services) await docker.recreateService(id, x);
+      } finally { resetting.delete(id); }
       Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
       await persist(s);
       return get(id);
@@ -337,7 +361,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       return { finished: true };
     }),
 
-    /** Al cerrar el lanzador se paran los contenedores; el código queda en su volumen. */
+    /** Closing the launcher stops the containers; the code stays in its volume. */
     shutdown: () => serial(() => stopOthers(null)),
 
     async internalState(token) {
@@ -349,7 +373,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
     },
 
-    /** El editor confirma que ha guardado todo lo pedido hasta `seq`. */
+    /** The editor confirms that it has saved everything requested up to `seq`. */
     internalSaved(token, seq) {
       const e = editors.get(byToken(token).id);
       if (!e) return {};
@@ -361,7 +385,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     async internalFile(token, step, file) {
       const s = surrendered(byToken(token));
       const { dir, files } = await stepDir(s, step);
-      if (!files.includes(file)) throw fail('Ese fichero no existe en este paso', 404);
+      if (!files.includes(file)) throw fail('That file does not exist in this step', 404);
       return readFile(inside(dir, file), 'utf8');
     },
   };

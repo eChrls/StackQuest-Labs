@@ -13,51 +13,78 @@ const ASSETS = { 'app.css': 'text/css', 'menu.js': 'text/javascript', 'play.js':
 const ACTIONS = {
   resume: (s, id) => s.resume(id), test: (s, id) => s.test(id), hint: (s, id) => s.hint(id), 'give-up': (s, id) => s.giveUp(id),
   'show-step': (s, id, b) => s.showStep(id, b.step), 'apply-step': (s, id, b) => s.applyStep(id, b.step), 'restore-mine': (s, id) => s.restoreMine(id),
-  save: (s, id) => s.save(id), reset: (s, id) => s.reset(id), finish: (s, id) => s.finish(id),
+  save: (s, id) => s.save(id), reset: (s, id) => s.reset(id), finish: (s, id) => s.finish(id), app: (s, id) => s.app(id),
 };
-const PAGE_CSP = "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'";
+/** Inside Docker the extension of the editor calls the launcher by this name. */
+const INTERNAL_HOST = 'launcher:17300';
 
 async function readJson(req) {
   let body = '';
   for await (const chunk of req) {
     body += chunk;
-    if (body.length > 10_000) throw Object.assign(new Error('Petición demasiado grande'), { code: 413 });
+    if (body.length > 10_000) throw Object.assign(new Error('Request too large'), { code: 413 });
   }
-  try { return body ? JSON.parse(body) : {}; } catch { throw Object.assign(new Error('JSON no válido'), { code: 400 }); }
+  try { return body ? JSON.parse(body) : {}; } catch { throw Object.assign(new Error('Invalid JSON'), { code: 400 }); }
 }
 
-export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ host: `stackquest-${id}-work`, port: 8080 }) }) {
+/**
+ * Three hosts, and nothing in common between them:
+ * - localhost and 127.0.0.1 are the launcher: menu, API and editor.
+ * - <token>.localhost is the application of one session, which is code of the learner. It only reaches that application.
+ * - launcher:17300 is the internal channel of the editor extension.
+ */
+export function createServer({ sessions, repoRoot, port, insideAddress = () => null, targetFor = (id, inner = 8080) => ({ host: `stackquest-${id}-work`, port: inner }) }) {
   const secret = randomBytes(24).toString('hex');
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  const apps = `http://*.localhost:${port}`;
+  const pageCsp = `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${apps}; frame-src 'self' ${apps}; frame-ancestors 'none'`;
+  const frameAncestors = [...hosts].map((h) => `http://${h}`).join(' ');
   const send = (res, code, data) => { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }); res.end(JSON.stringify(data)); };
 
-  const sameOrigin = (req) => hosts.has(req.headers.host) && (!req.headers.origin || hosts.has(req.headers.origin.replace(/^http:\/\//, '')));
-  function hasCookie(req) {
-    const value = /(?:^|;\s*)stackquest=([a-f0-9]+)/.exec(req.headers.cookie ?? '')?.[1] ?? '';
-    return value.length === secret.length && timingSafeEqual(Buffer.from(value), Buffer.from(secret));
+  const ownOrigin = (req) => /^http:\/\/(.+)$/.exec(req.headers.origin ?? '')?.[1];
+  /** Anything that changes something has to say where it comes from: SameSite is not enough, because *.localhost may count as the same site. */
+  const sameOrigin = (req) => hosts.has(req.headers.host) && (req.headers.origin === undefined ? ['GET', 'HEAD'].includes(req.method) : hosts.has(ownOrigin(req)));
+  const fromElsewhere = (req) => ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site']);
+  const hasCookie = (req) => [...(req.headers.cookie ?? '').matchAll(/(?:^|;\s*)stackquest=([a-f0-9]+)/g)]
+    .some(([, value]) => value.length === secret.length && timingSafeEqual(Buffer.from(value), Buffer.from(secret)));
+  /** Connections that arrive through the network of the sessions can only use the internal channel. */
+  const fromSession = (req) => insideAddress() !== null && req.socket.localAddress?.replace(/^::ffff:/, '') === insideAddress();
+  /** Token of the application if the host is one, valid or not. */
+  function appToken(req) {
+    const [name, ...rest] = (req.headers.host ?? '').split('.');
+    return rest.join('.') === `localhost:${port}` ? name : null;
   }
+  function appTarget(req) {
+    const app = /^[a-f0-9]{32}$/.test(appToken(req)) && req.url.startsWith('/') ? sessions.appTarget(appToken(req)) : null;
+    return app && { ...targetFor(app.id, app.port), path: req.url, frameAncestors };
+  }
+  /** The editor could also forward ports, and would show the application on the address of the launcher. */
   function editTarget(url) {
     const m = /^\/edit\/([a-f0-9]+)(\/.*)$/.exec(url);
-    return m && { ...targetFor(m[1]), path: m[2] };
+    return m && !/^\/+(abs)?proxy(\/|$)/i.test(m[2]) && { ...targetFor(m[1]), path: m[2] };
   }
 
   async function handle(req, res) {
+    if (appToken(req) !== null && !fromSession(req)) {
+      const app = appTarget(req);
+      return app ? proxyRequest(req, res, app) : send(res, 404, { error: 'This application is not running' });
+    }
     const url = new URL(req.url, 'http://localhost');
-    if (url.pathname.startsWith('/internal/')) {
+    if (req.headers.host === INTERNAL_HOST && url.pathname.startsWith('/internal/')) {
       const token = req.headers['x-stackquest-token'];
-      if (!token) return send(res, 403, { error: 'Falta el token' });
+      if (!token) return send(res, 403, { error: 'Missing token' });
       if (url.pathname === '/internal/state') return send(res, 200, await sessions.internalState(token));
       if (url.pathname === '/internal/saved') return send(res, 200, sessions.internalSaved(token, Number(url.searchParams.get('seq'))));
       if (url.pathname === '/internal/file') {
         return send(res, 200, { text: await sessions.internalFile(token, Number(url.searchParams.get('step')), url.searchParams.get('path')) });
       }
-      return send(res, 404, { error: 'No existe' });
+      return send(res, 404, { error: 'Not found' });
     }
-    if (!sameOrigin(req)) return send(res, 403, { error: 'Origen no permitido' });
+    if (fromSession(req) || !sameOrigin(req)) return send(res, 403, { error: 'Origin not allowed' });
 
     if (req.method === 'GET' && (url.pathname === '/' || /^\/play\/[a-f0-9]+$/.test(url.pathname))) {
       const page = await readFile(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : 'play.html'));
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': PAGE_CSP,
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': pageCsp,
         'set-cookie': `stackquest=${secret}; Path=/; HttpOnly; SameSite=Strict` });
       return res.end(page);
     }
@@ -67,7 +94,8 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
       res.writeHead(200, { 'content-type': `${ASSETS[asset]}; charset=utf-8`, 'cache-control': 'no-cache' });
       return res.end(body);
     }
-    if (!hasCookie(req)) return send(res, 403, { error: 'Abre StackQuest desde su página de inicio' });
+    if (fromElsewhere(req)) return send(res, 403, { error: 'Origin not allowed' });
+    if (!hasCookie(req)) return send(res, 403, { error: 'Open StackQuest from its home page' });
 
     const target = editTarget(req.url);
     if (target) return proxyRequest(req, res, target);
@@ -80,19 +108,25 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
     const m = /^\/api\/sessions\/([a-f0-9]+)(?:\/([a-z-]+))?$/.exec(url.pathname);
     if (m && !m[2] && req.method === 'GET') { await sessions.touch(m[1]); return send(res, 200, await sessions.get(m[1])); }
     if (m && Object.hasOwn(ACTIONS, m[2] ?? '') && req.method === 'POST') return send(res, 200, await ACTIONS[m[2]](sessions, m[1], await readJson(req)));
-    return send(res, 404, { error: 'No existe' });
+    return send(res, 404, { error: 'Not found' });
   }
 
   const server = http.createServer((req, res) => {
     handle(req, res).catch((e) => {
       if (typeof e.code !== 'number') console.error(e);
       if (res.headersSent) res.destroy();
-      else send(res, typeof e.code === 'number' ? e.code : /no existe|versión web/.test(e.message) ? 404 : 500, { error: e.message });
+      else send(res, typeof e.code === 'number' ? e.code : /does not exist|web version/.test(e.message) ? 404 : 500, { error: e.message });
     });
   });
   server.on('upgrade', (req, socket, head) => {
+    const refuse = () => socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    if (fromSession(req)) return refuse();
+    if (appToken(req) !== null) {
+      const app = appTarget(req);
+      return app && ownOrigin(req) === req.headers.host ? proxyUpgrade(req, socket, head, app) : refuse();
+    }
     const target = editTarget(req.url);
-    if (!target || !req.headers.origin || !sameOrigin(req) || !hasCookie(req)) return socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    if (!target || !req.headers.origin || !sameOrigin(req) || !hasCookie(req)) return refuse();
     return proxyUpgrade(req, socket, head, target);
   });
   return server;
@@ -104,8 +138,10 @@ if (process.argv[1] === import.meta.filename) {
   const docker = createDocker({ repoRoot, selfId: hostname(), network: process.env.STACKQUEST_NETWORK });
   const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir: process.env.STACKQUEST_ATTEMPTS ?? '/attempts' });
   await sessions.init();
-  const server = createServer({ sessions, repoRoot, port });
-  server.listen(17300, () => console.log(`\n  StackQuest está listo. Abre http://localhost:${port} en tu navegador.\n`));
+  // Editors that were already open need the launcher on their network.
+  await docker.ensureNetwork().catch((e) => console.error(e.message));
+  const server = createServer({ sessions, repoRoot, port, insideAddress: docker.insideAddress });
+  server.listen(17300, () => console.log(`\n  StackQuest is ready. Open http://localhost:${port} in your browser.\n`));
   for (const signal of ['SIGTERM', 'SIGINT']) {
     process.once(signal, async () => { server.close(); await sessions.shutdown().catch(() => {}); process.exit(0); });
   }
