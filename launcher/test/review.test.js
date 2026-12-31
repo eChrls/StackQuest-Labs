@@ -70,7 +70,7 @@ test('any of the places of a problem counts, and blocks do not mix', () => {
 
 test('a mark counts once, for the nearest thing', () => {
   const r = run(mark(35), mark(36), mark(33));
-  assert.deepEqual(r.problems[1].marks, [0, 2], 'at the same distance, the problem wins');
+  assert.deepEqual(r.problems[1].marks, [0, 2]);
   assert.deepEqual(r.fine[1].marks, [1]);
   assert.deepEqual(r.other, []);
 });
@@ -79,6 +79,7 @@ test('something fine and something not on the list are told apart', () => {
   const r = run(mark(20), mark(60));
   assert.deepEqual([r.fine[0].marks, r.other], [[0], [1]]);
   assert.equal(r.found, 0);
+  assert.deepEqual(run(mark(21)).fine[0].marks, [], 'next to it, the comment may be about something else');
 });
 
 test('a good review finds what blocks and most of the rest, with few marks out of place', () => {

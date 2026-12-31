@@ -1,0 +1,43 @@
+diff --git a/src/signups.ts b/src/signups.ts
+index e66116f..9f6a55e 100644
+--- a/src/signups.ts
++++ b/src/signups.ts
+@@ -3,16 +3,27 @@ import { HttpError } from './errors.ts';
+ 
+ /** Signs a volunteer up. Whoever repeats it keeps the place they already had. */
+ export async function signUp(pool: pg.Pool, shiftId: number, volunteerId: number): Promise<{ taken: number }> {
+-  const { rows: [shift] } = await pool.query('SELECT capacity FROM shifts WHERE id = $1', [shiftId]);
+-  if (shift == null) throw new HttpError(404, 'Shift not found');
++  const client = await pool.connect();
++  try {
++    await client.query('BEGIN');
++    // Whoever wants a place in the same shift waits here until this transaction ends.
++    const { rows: [shift] } = await client.query('SELECT capacity FROM shifts WHERE id = $1 FOR UPDATE', [shiftId]);
++    if (shift == null) throw new HttpError(404, 'Shift not found');
+ 
+-  const { rows: [now] } = await pool.query(
+-    'SELECT count(*)::int AS taken, coalesce(bool_or(volunteer_id = $2), false) AS mine FROM signups WHERE shift_id = $1',
+-    [shiftId, volunteerId],
+-  );
+-  if (now.mine) return { taken: now.taken };
+-  if (now.taken >= shift.capacity) throw new HttpError(409, 'This shift is full');
+-
+-  await pool.query('INSERT INTO signups (shift_id, volunteer_id) VALUES ($1, $2)', [shiftId, volunteerId]);
+-  return { taken: now.taken + 1 };
++    const { rows: [now] } = await client.query(
++      'SELECT count(*)::int AS taken, coalesce(bool_or(volunteer_id = $2), false) AS mine FROM signups WHERE shift_id = $1',
++      [shiftId, volunteerId],
++    );
++    if (!now.mine) {
++      if (now.taken >= shift.capacity) throw new HttpError(409, 'This shift is full');
++      await client.query('INSERT INTO signups (shift_id, volunteer_id) VALUES ($1, $2)', [shiftId, volunteerId]);
++    }
++    await client.query('COMMIT');
++    return { taken: now.mine ? now.taken : now.taken + 1 };
++  } catch (error) {
++    await client.query('ROLLBACK');
++    throw error;
++  } finally {
++    client.release();
++  }
+ }

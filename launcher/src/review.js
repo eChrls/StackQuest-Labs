@@ -63,9 +63,10 @@ export function judge(change, { problems, fine }, marks) {
   const other = [];
   for (const [i, mark] of marks.entries()) {
     const near = [...all.problems, ...all.fine].flatMap((entry) => entry.places.map((p) => ({ entry, far: distance(change, p, mark), size: p.last - p.first })))
-      .filter((x) => x.far <= MARGIN).sort((a, b) => a.far - b.far);
-    // At the same distance, a problem goes before something fine; on its very lines, the most precise place does.
-    const [best] = near.filter((x) => x.far === near[0].far).sort((a, b) => (near[0].far ? 0 : a.size - b.size));
+      // Next to something fine, a comment may be about anything else: only its own lines count.
+      .filter((x) => x.far <= (all.fine.includes(x.entry) ? 0 : MARGIN));
+    // The nearest one, and on its very lines the most precise.
+    const [best] = near.sort((a, b) => a.far - b.far || (a.far ? 0 : a.size - b.size));
     if (best) best.entry.marks.push(i); else other.push(i);
   }
   const found = all.problems.filter((p) => p.marks.length).length;

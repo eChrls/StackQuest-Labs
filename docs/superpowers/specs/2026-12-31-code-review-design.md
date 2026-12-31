@@ -35,7 +35,7 @@ Many hiring processes ask you to review somebody else's change. The learner gets
 1. **Only the place is judged.** The text and the severity are shown next to ours, and the page says that the learner has to compare them.
 2. **A comment counts for a problem if it is on its lines or up to three lines away** in the same block of the change. People mark the signature, the call or the line below. Problems can have several places: a missing check can be marked in the endpoint or in the query.
 3. **One comment counts for one problem at most:** the nearest, and among equals the one with fewer lines. Two comments on the same problem are not a mistake.
-4. **Things that look wrong and are right** have their own places and explanation. A nearer problem wins over them.
+4. **Things that look wrong and are right** have their own places and explanation. Only their very lines count, without margin: a comment next to them may be about something else.
 5. **Any other comment is "not on our list"**, not "wrong": the list is not perfect, and the page says so. It does count against the review, or marking everything would be free.
 6. **A good review** finds every blocking problem and at least 60 % of all of them, with at most one comment out of place for every two problems found. So marking everything fails, and so does one comment every few lines; one or two honest doubts do not.
 7. **The number of problems is not shown before the end.** Nobody says it in real life.

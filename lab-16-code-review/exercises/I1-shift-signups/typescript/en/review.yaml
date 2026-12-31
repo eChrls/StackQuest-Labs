@@ -1,0 +1,46 @@
+# Problem n is explained in "Step n" of walkthrough.md. This list never reaches a session before its end.
+problems:
+  - severity: blocking
+    kind: concurrency
+    at:
+      - { file: src/signups.ts, from: 'export async function signUp(', to: 'taken: now.taken + 1' }
+  - severity: blocking
+    kind: security
+    at:
+      - { file: src/shifts.ts, from: 'ORDER BY ${sort}' }
+      - { file: src/shifts.ts, from: 'export async function listShifts(pool: pg.Pool, sort: string)' }
+      - { file: src/app.ts, from: String(req.query.sort }
+  - severity: blocking
+    kind: correctness
+    at:
+      - { file: src/reminders.ts, from: 'shifts.forEach(async', to: 'return { shifts: shifts.length }' }
+  - severity: important
+    kind: correctness
+    at:
+      - { file: src/shifts.ts, from: const place = changes.place, to: const capacity = changes.capacity }
+  - severity: important
+    kind: performance
+    at:
+      - { file: src/shifts.ts, from: async function withPlacesTaken, to: 'taken: signups.filter' }
+  - severity: important
+    kind: tests
+    at:
+      - { file: tests/signups.test.ts, from: nobody signs up for a full shift, to: 'expect(error).toMatchObject' }
+      - { file: tests/signups.test.ts }
+fine:
+  - title: The routes without try and catch
+    text: >-
+      In Express 4, an error inside an `async` handler was lost, and the request waited for ever. This
+      project uses Express 5, as `package.json` says: it takes the rejected promise to the error handler at
+      the end of the file. The routes that were already there work in the same way.
+    at:
+      - { file: src/app.ts, from: "app.post('/shifts/:id/signups'", to: 'res.status(201).json(await signUp' }
+      - { file: src/app.ts, from: "app.patch('/shifts/:id'", to: res.json(await updateShift }
+      - { file: src/app.ts, from: "app.post('/reminders'", to: res.json(await sendReminders }
+  - title: The comparison with == null
+    text: >-
+      `==` usually deserves a comment, but `== null` is the exception that most style guides accept: it is
+      true for `null` and `undefined`, and for nothing else. Here, `shift` is `undefined` when the query
+      finds no row.
+    at:
+      - { file: src/signups.ts, from: shift == null }

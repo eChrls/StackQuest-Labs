@@ -1,0 +1,15 @@
+diff --git a/src/shifts.ts b/src/shifts.ts
+index 4e58318..b279417 100644
+--- a/src/shifts.ts
++++ b/src/shifts.ts
+@@ -29,8 +29,8 @@ async function withPlacesTaken(pool: pg.Pool, shifts: Shift[]) {
+ export async function updateShift(pool: pg.Pool, id: number, changes: { place?: string | undefined; capacity?: number | undefined }): Promise<Shift> {
+   const { rows: [shift] } = await pool.query<Shift>('SELECT * FROM shifts WHERE id = $1', [id]);
+   if (!shift) throw new HttpError(404, 'Shift not found');
+-  const place = changes.place || shift.place;
+-  const capacity = changes.capacity || shift.capacity;
++  const place = changes.place ?? shift.place;
++  const capacity = changes.capacity ?? shift.capacity;
+   await pool.query('UPDATE shifts SET place = $2, capacity = $3 WHERE id = $1', [id, place, capacity]);
+   return { ...shift, place, capacity };
+ }

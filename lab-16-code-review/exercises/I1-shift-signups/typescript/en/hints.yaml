@@ -1,0 +1,28 @@
+- file: src/app.ts
+  anchor: The gateway has already checked who calls
+  text: >-
+    Take the promises of the description one by one: "never more than its capacity", "repeating changes
+    nothing", "0 closes the shift", "once per shift". Which line keeps each of them?
+- file: src/signups.ts
+  anchor: Signs a volunteer up.
+  text: >-
+    Two volunteers press the button for the last seat at the same moment. Follow both requests line by
+    line, one step each.
+- file: src/reminders.ts
+  anchor: Writes to the volunteers of the shifts
+  text: >-
+    The mail provider takes two seconds, and today it is failing. When does this function return, and who
+    hears about the error?
+- file: src/shifts.ts
+  anchor: 'export async function listShifts('
+  text: >-
+    Where does `sort` come from, and has anybody looked at it on the way? Then remember the 40,000 sign-ups
+    that are about to be imported.
+- file: src/shifts.ts
+  anchor: 'export async function updateShift('
+  text: >-
+    Run this function in your head with each value that the schema accepts, the smallest one included.
+- file: tests/signups.test.ts
+  anchor: nobody signs up for a full shift
+  text: >-
+    What would have to happen for this test to fail? Imagine that `signUp` accepts everybody.

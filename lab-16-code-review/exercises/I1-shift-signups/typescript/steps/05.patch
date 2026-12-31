@@ -1,0 +1,22 @@
+diff --git a/src/shifts.ts b/src/shifts.ts
+index b279417..ac2c956 100644
+--- a/src/shifts.ts
++++ b/src/shifts.ts
+@@ -19,11 +19,12 @@ export async function listShifts(pool: pg.Pool, sort: (typeof SORTS)[number]): P
+ }
+ 
+ async function withPlacesTaken(pool: pg.Pool, shifts: Shift[]) {
+-  const { rows: signups } = await pool.query<{ shift_id: number }>('SELECT shift_id FROM signups');
+-  return shifts.map((shift) => ({
+-    ...shift,
+-    taken: signups.filter((signup) => signup.shift_id === shift.id).length,
+-  }));
++  const { rows } = await pool.query<{ shift_id: number; taken: number }>(
++    'SELECT shift_id, count(*)::int AS taken FROM signups WHERE shift_id = ANY($1) GROUP BY shift_id',
++    [shifts.map((shift) => shift.id)],
++  );
++  const taken = new Map(rows.map((row) => [row.shift_id, row.taken]));
++  return shifts.map((shift) => ({ ...shift, taken: taken.get(shift.id) ?? 0 }));
+ }
+ 
+ export async function updateShift(pool: pg.Pool, id: number, changes: { place?: string | undefined; capacity?: number | undefined }): Promise<Shift> {

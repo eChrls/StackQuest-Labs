@@ -1,0 +1,48 @@
+diff --git a/src/app.ts b/src/app.ts
+index e6c8697..19571f2 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -4,13 +4,14 @@ import { z } from 'zod';
+ import { HttpError } from './errors.ts';
+ import type { Mailer } from './mailer.ts';
+ import { sendReminders } from './reminders.ts';
+-import { createShift, listShifts, updateShift } from './shifts.ts';
++import { createShift, listShifts, SORTS, updateShift } from './shifts.ts';
+ import { signUp } from './signups.ts';
+ 
+ const NewShift = z.object({ place: z.string().min(1), startsAt: z.iso.datetime(), capacity: z.int().min(1) });
+ const ShiftChanges = z.object({ place: z.string().min(1), capacity: z.int().min(0) }).partial();
+ const Reminder = z.object({ hours: z.int().min(1).max(72) });
+ const Id = z.coerce.number().int().positive();
++const Sort = z.enum(SORTS).default('starts_at');
+ 
+ /** The gateway has already checked who calls: it sends x-volunteer-id and x-role, and removes them if a client does. */
+ const coordinator: RequestHandler = (req, _res, next) => next(req.get('x-role') === 'coordinator' ? undefined : new HttpError(403, 'Only for coordinators'));
+@@ -20,7 +21,7 @@ export function createApp({ pool, mailer }: { pool: pg.Pool; mailer: Mailer }) {
+   app.use(express.json());
+ 
+   app.get('/shifts', async (req, res) => {
+-    res.json(await listShifts(pool, String(req.query.sort ?? 'starts_at')));
++    res.json(await listShifts(pool, Sort.parse(req.query.sort)));
+   });
+ 
+   app.post('/shifts', coordinator, async (req, res) => {
+diff --git a/src/shifts.ts b/src/shifts.ts
+index 532dffb..4e58318 100644
+--- a/src/shifts.ts
++++ b/src/shifts.ts
+@@ -8,9 +8,12 @@ export interface Shift {
+   capacity: number;
+ }
+ 
+-export async function listShifts(pool: pg.Pool, sort: string): Promise<(Shift & { taken: number })[]> {
++/** The columns that a client can sort by. A column name cannot be a parameter of the query, so it is chosen from this list. */
++export const SORTS = ['starts_at', 'place'] as const;
++
++export async function listShifts(pool: pg.Pool, sort: (typeof SORTS)[number]): Promise<(Shift & { taken: number })[]> {
+   const { rows: shifts } = await pool.query<Shift>(
+-    `SELECT id, place, starts_at, capacity FROM shifts WHERE starts_at > now() ORDER BY ${sort}`,
++    `SELECT id, place, starts_at, capacity FROM shifts WHERE starts_at > now() ORDER BY ${sort}, id`,
+   );
+   return withPlacesTaken(pool, shifts);
+ }

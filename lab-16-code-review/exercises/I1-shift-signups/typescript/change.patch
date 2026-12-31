@@ -1,0 +1,201 @@
+diff --git a/db/002_signups.sql b/db/002_signups.sql
+new file mode 100644
+index 0000000..5c1723a
+--- /dev/null
++++ b/db/002_signups.sql
+@@ -0,0 +1,7 @@
++CREATE TABLE signups (
++  shift_id     integer NOT NULL REFERENCES shifts ON DELETE CASCADE,
++  volunteer_id integer NOT NULL REFERENCES volunteers ON DELETE CASCADE,
++  PRIMARY KEY (shift_id, volunteer_id)
++);
++
++ALTER TABLE shifts ADD COLUMN reminded_at timestamptz;
+diff --git a/src/app.ts b/src/app.ts
+index 9cfb021..e6c8697 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -3,25 +3,43 @@ import type pg from 'pg';
+ import { z } from 'zod';
+ import { HttpError } from './errors.ts';
+ import type { Mailer } from './mailer.ts';
+-import { createShift, listShifts } from './shifts.ts';
++import { sendReminders } from './reminders.ts';
++import { createShift, listShifts, updateShift } from './shifts.ts';
++import { signUp } from './signups.ts';
+ 
+ const NewShift = z.object({ place: z.string().min(1), startsAt: z.iso.datetime(), capacity: z.int().min(1) });
++const ShiftChanges = z.object({ place: z.string().min(1), capacity: z.int().min(0) }).partial();
++const Reminder = z.object({ hours: z.int().min(1).max(72) });
++const Id = z.coerce.number().int().positive();
+ 
+ /** The gateway has already checked who calls: it sends x-volunteer-id and x-role, and removes them if a client does. */
+ const coordinator: RequestHandler = (req, _res, next) => next(req.get('x-role') === 'coordinator' ? undefined : new HttpError(403, 'Only for coordinators'));
+ 
+-export function createApp({ pool }: { pool: pg.Pool; mailer: Mailer }) {
++export function createApp({ pool, mailer }: { pool: pg.Pool; mailer: Mailer }) {
+   const app = express();
+   app.use(express.json());
+ 
+-  app.get('/shifts', async (_req, res) => {
+-    res.json(await listShifts(pool));
++  app.get('/shifts', async (req, res) => {
++    res.json(await listShifts(pool, String(req.query.sort ?? 'starts_at')));
+   });
+ 
+   app.post('/shifts', coordinator, async (req, res) => {
+     res.status(201).json(await createShift(pool, NewShift.parse(req.body)));
+   });
+ 
++  app.patch('/shifts/:id', coordinator, async (req, res) => {
++    res.json(await updateShift(pool, Id.parse(req.params.id), ShiftChanges.parse(req.body)));
++  });
++
++  app.post('/shifts/:id/signups', async (req, res) => {
++    res.status(201).json(await signUp(pool, Id.parse(req.params.id), Id.parse(req.get('x-volunteer-id'))));
++  });
++
++  // A scheduled job calls this every hour.
++  app.post('/reminders', coordinator, async (req, res) => {
++    res.json(await sendReminders(pool, mailer, Reminder.parse(req.body).hours));
++  });
++
+   const onError: ErrorRequestHandler = (error, _req, res, _next) => {
+     if (error instanceof HttpError) res.status(error.status).json({ error: error.message });
+     else if (error instanceof z.ZodError) res.status(400).json({ error: z.prettifyError(error) });
+diff --git a/src/reminders.ts b/src/reminders.ts
+new file mode 100644
+index 0000000..1f57c67
+--- /dev/null
++++ b/src/reminders.ts
+@@ -0,0 +1,21 @@
++import type pg from 'pg';
++import type { Mailer } from './mailer.ts';
++
++/** Writes to the volunteers of the shifts that start soon, once per shift. */
++export async function sendReminders(pool: pg.Pool, mailer: Mailer, hours: number): Promise<{ shifts: number }> {
++  const { rows: shifts } = await pool.query<{ id: number; place: string; emails: string[] }>(
++    `SELECT s.id, s.place, array_agg(v.email ORDER BY v.id) AS emails
++       FROM shifts s
++       JOIN signups u ON u.shift_id = s.id
++       JOIN volunteers v ON v.id = u.volunteer_id
++      WHERE s.reminded_at IS NULL AND s.starts_at BETWEEN now() AND now() + make_interval(hours => $1)
++      GROUP BY s.id`,
++    [hours],
++  );
++
++  shifts.forEach(async (shift) => {
++    for (const email of shift.emails) await mailer.send(email, `Your shift in ${shift.place} is coming up`);
++    await pool.query('UPDATE shifts SET reminded_at = now() WHERE id = $1', [shift.id]);
++  });
++  return { shifts: shifts.length };
++}
+diff --git a/src/shifts.ts b/src/shifts.ts
+index a4fc37d..532dffb 100644
+--- a/src/shifts.ts
++++ b/src/shifts.ts
+@@ -1,4 +1,5 @@
+ import type pg from 'pg';
++import { HttpError } from './errors.ts';
+ 
+ export interface Shift {
+   id: number;
+@@ -7,9 +8,28 @@ export interface Shift {
+   capacity: number;
+ }
+ 
+-export async function listShifts(pool: pg.Pool): Promise<Shift[]> {
+-  const { rows } = await pool.query<Shift>('SELECT id, place, starts_at, capacity FROM shifts WHERE starts_at > now() ORDER BY starts_at');
+-  return rows;
++export async function listShifts(pool: pg.Pool, sort: string): Promise<(Shift & { taken: number })[]> {
++  const { rows: shifts } = await pool.query<Shift>(
++    `SELECT id, place, starts_at, capacity FROM shifts WHERE starts_at > now() ORDER BY ${sort}`,
++  );
++  return withPlacesTaken(pool, shifts);
++}
++
++async function withPlacesTaken(pool: pg.Pool, shifts: Shift[]) {
++  const { rows: signups } = await pool.query<{ shift_id: number }>('SELECT shift_id FROM signups');
++  return shifts.map((shift) => ({
++    ...shift,
++    taken: signups.filter((signup) => signup.shift_id === shift.id).length,
++  }));
++}
++
++export async function updateShift(pool: pg.Pool, id: number, changes: { place?: string | undefined; capacity?: number | undefined }): Promise<Shift> {
++  const { rows: [shift] } = await pool.query<Shift>('SELECT * FROM shifts WHERE id = $1', [id]);
++  if (!shift) throw new HttpError(404, 'Shift not found');
++  const place = changes.place || shift.place;
++  const capacity = changes.capacity || shift.capacity;
++  await pool.query('UPDATE shifts SET place = $2, capacity = $3 WHERE id = $1', [id, place, capacity]);
++  return { ...shift, place, capacity };
+ }
+ 
+ export async function createShift(pool: pg.Pool, shift: { place: string; startsAt: string; capacity: number }): Promise<Shift> {
+diff --git a/src/signups.ts b/src/signups.ts
+new file mode 100644
+index 0000000..e66116f
+--- /dev/null
++++ b/src/signups.ts
+@@ -0,0 +1,18 @@
++import type pg from 'pg';
++import { HttpError } from './errors.ts';
++
++/** Signs a volunteer up. Whoever repeats it keeps the place they already had. */
++export async function signUp(pool: pg.Pool, shiftId: number, volunteerId: number): Promise<{ taken: number }> {
++  const { rows: [shift] } = await pool.query('SELECT capacity FROM shifts WHERE id = $1', [shiftId]);
++  if (shift == null) throw new HttpError(404, 'Shift not found');
++
++  const { rows: [now] } = await pool.query(
++    'SELECT count(*)::int AS taken, coalesce(bool_or(volunteer_id = $2), false) AS mine FROM signups WHERE shift_id = $1',
++    [shiftId, volunteerId],
++  );
++  if (now.mine) return { taken: now.taken };
++  if (now.taken >= shift.capacity) throw new HttpError(409, 'This shift is full');
++
++  await pool.query('INSERT INTO signups (shift_id, volunteer_id) VALUES ($1, $2)', [shiftId, volunteerId]);
++  return { taken: now.taken + 1 };
++}
+diff --git a/tests/signups.test.ts b/tests/signups.test.ts
+new file mode 100644
+index 0000000..c74f401
+--- /dev/null
++++ b/tests/signups.test.ts
+@@ -0,0 +1,37 @@
++import request from 'supertest';
++import { beforeEach, expect, test } from 'vitest';
++import { signUp } from '../src/signups.ts';
++import { addShift, app, as, COORDINATOR, pool, reset, sent } from './support.ts';
++
++beforeEach(reset);
++
++test('a volunteer signs up, and repeating it changes nothing', async () => {
++  const shift = await addShift();
++  expect((await request(app).post(`/shifts/${shift}/signups`).set(as(2))).body).toEqual({ taken: 1 });
++  expect((await request(app).post(`/shifts/${shift}/signups`).set(as(2))).body).toEqual({ taken: 1 });
++  expect((await request(app).get('/shifts').set(as(2))).body[0].taken).toBe(1);
++});
++
++test('nobody signs up for a full shift', async () => {
++  const shift = await addShift({ capacity: 1 });
++  await signUp(pool, shift, 2);
++  try {
++    await signUp(pool, shift, 3);
++  } catch (error) {
++    expect(error).toMatchObject({ status: 409 });
++  }
++});
++
++test('a coordinator changes a shift', async () => {
++  const shift = await addShift();
++  const { body } = await request(app).patch(`/shifts/${shift}`).set(COORDINATOR).send({ capacity: 5 });
++  expect(body).toMatchObject({ place: 'North store', capacity: 5 });
++});
++
++test('the volunteers of the next shifts get a reminder', async () => {
++  const shift = await addShift({ hours: 12 });
++  await signUp(pool, shift, 2);
++  const { body } = await request(app).post('/reminders').set(COORDINATOR).send({ hours: 24 });
++  expect(body).toEqual({ shifts: 1 });
++  expect(sent).toEqual(['leo@example.org']);
++});
