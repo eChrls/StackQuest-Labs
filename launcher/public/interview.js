@@ -30,6 +30,7 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
     if (button) button.disabled = true;
     try {
       const data = await call(step, body);
+      if (data.session && data.session !== view.id && data.phase === 'questions') { location.replace(`/play/${data.session}`); return data; }
       if (!data.finished && !('saved' in data)) await refresh();
       return data;
     } catch (e) { toast(e.message); return null; } finally { sending = false; if (button?.isConnected) button.disabled = false; }
@@ -143,10 +144,17 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
   $('#report').addEventListener('click', () => { reading = false; refresh().catch((e) => toast(e.message)); });
   $('#leave').addEventListener('click', () => send('end', undefined, $('#leave')));
 
+  /** The exercise of this page is gone if it was never opened, but the interview goes on in another one. */
+  async function elsewhere() {
+    const open = await fetch('/api/interviews').then((r) => r.json()).then((d) => d.open, () => []);
+    const same = open.find((x) => x.id === i.id);
+    return same ? `/play/${same.session}` : '/';
+  }
+
   const debriefing = () => i.phase === 'questions' || (i.phase === 'done' && !reading);
 
   return {
-    cover, pressed, save, finish, debriefing,
+    cover, pressed, save, finish, debriefing, elsewhere,
     editable: () => ['ready', 'break', 'running', 'done'].includes(i.phase),
 
     /** Before the page is drawn with the new state. */
