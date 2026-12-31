@@ -7,10 +7,12 @@ RUN composer install --no-interaction --prefer-dist --no-progress --ignore-platf
 FROM workbench-base
 USER root
 # The libraries of the headless browser by hand: "playwright install --with-deps" adds 130 MB of fonts and an X server.
+# The headless browser draws by itself: the drivers of the graphics card (200 MB) come with libgbm1 but are not used.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends php-cli php-mbstring php-mysql php-sqlite3 php-xdebug php-xml \
       fonts-liberation fonts-noto-color-emoji libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libgbm1 libnss3 \
       libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2 \
+    && dpkg --purge --force-depends libllvm19 mesa-libgallium libz3-4 \
     && rm -rf /var/lib/apt/lists/* /var/cache/debconf/*-old /var/log/* \
     && printf 'xdebug.mode=debug\nxdebug.start_with_request=trigger\nxdebug.log_level=0\n' > /etc/php/$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')/cli/conf.d/99-stackquest.ini
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
@@ -32,7 +34,8 @@ RUN ln -s /workspace/backend/app /opt/stackquest/modules/lab-05/backend/app \
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/stackquest/browsers
 USER root
 # Only the headless browser that the tests use, in the version that Playwright expects.
-RUN cd /opt/stackquest/modules/lab-09 && npx --no playwright install --only-shell chromium && rm -rf /root/.npm
+RUN cd /opt/stackquest/modules/lab-09 && npx --no playwright install --only-shell chromium && rm -rf /root/.npm \
+    && find /opt/stackquest/browsers -path '*/locales/*' -type f ! -name 'en-US*' -delete
 COPY workbench/common/extension /usr/lib/code-server/lib/vscode/extensions/stackquest
 COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
 COPY workbench/common/app/stackquest-app /usr/local/bin/stackquest-app

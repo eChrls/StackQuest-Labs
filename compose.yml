@@ -2,7 +2,10 @@
 name: stackquest
 services:
   launcher:
-    build: ./launcher
+    build:
+      context: .
+      dockerfile: launcher/Dockerfile
+      target: launcher
     image: stackquest/launcher:${STACKQUEST_TAG:-latest}
     # Uses Docker's default network so that it starts even with no free ranges.
     network_mode: bridge
@@ -10,6 +13,8 @@ services:
     environment:
       STACKQUEST_PORT: ${STACKQUEST_PORT:-17300}
       STACKQUEST_NETWORK: ${STACKQUEST_NETWORK:-stackquest}
+      # Where the ready-made tools come from. Empty: build them here.
+      STACKQUEST_REGISTRY: ${STACKQUEST_REGISTRY-ghcr.io/echrls}
     volumes:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - .:/repo:ro

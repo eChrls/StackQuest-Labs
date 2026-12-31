@@ -4,7 +4,8 @@ const LEVELS = { easy: 'Easy', intermediate: 'Intermediate', advanced: 'Advanced
 const REPO = 'https://github.com/eChrls/StackQuest-Labs/tree/main';
 
 async function api(route, method = 'GET', body) {
-  const res = await fetch(`/api/${route}`, { method, body: body && JSON.stringify(body) });
+  const res = await fetch(`/api/${route}`, { method, body: body && JSON.stringify(body) })
+    .catch(() => { throw new Error('StackQuest does not answer. Check that Docker is running and start StackQuest again.'); });
   const data = await res.json();
   if (!res.ok) throw new Error(data.error);
   return data;

@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { chown, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, chown, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { marked } from 'marked';
@@ -12,7 +12,7 @@ const TEST_LIMIT_MS = 180_000;
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
-export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, autosaveMs = 2000 }) {
+export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, attemptsFolder = 'attempts', ownerOf = repoRoot, autosaveMs = 2000 }) {
   const all = new Map();
   const editors = new Map();
   const testing = new Map();
@@ -53,11 +53,11 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     const { exercise, variant } = await load(s);
     return {
       id: s.id, exercise: s.exercise, title: exercise.title, lab: exercise.lab, level: exercise.level, minutes: exercise.minutes,
-      variant: variant.label, variantId: s.variant, open: variant.open, status: s.status, error: s.error ?? null, log: s.log.slice(-8),
+      variant: variant.label, variantId: s.variant, open: variant.open, status: s.status, error: s.error ?? null, log: s.log.slice(-8), progress: s.progress ?? null,
       createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
       statement: html(exercise.statement), hintsTotal: variant.hints.length,
       hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
-      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app),
+      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app), attempts: attemptsFolder,
       guide: s.gaveUp ? {
         intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
         steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
@@ -98,6 +98,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
   async function prepare(s) {
     const note = (line) => { s.log = [...s.log, line].slice(-40); };
+    const report = { note, progress(p) { s.progress = p; } };
     try {
       const { variant } = await load(s);
       const check = await docker.preflight();
@@ -105,8 +106,8 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       check.problems.forEach(note);
       await stopOthers(s.id);
       await docker.ensureNetwork();
-      note('Preparing the editor. The first time takes several minutes.');
-      const image = await docker.buildImage(variant.image, note);
+      const image = await docker.workImage(variant.image, report);
+      for (const service of variant.services) await docker.serviceImage(service.image, report);
       note('Copying the exercise');
       const base = path.join(dirOf(s.id), 'base');
       await stage(repoRoot, variant, base);
@@ -148,12 +149,15 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
   /** On Linux, keeps saved attempts from being owned by root. */
   async function giveToOwner(target) {
-    const { uid, gid } = await stat(repoRoot);
+    const { uid, gid } = await stat(ownerOf);
     const own = async (p) => {
-      await chown(p, uid, gid).catch(() => {});
+      // Docker creates a missing folder as root and does not say who the user is: at least they can edit and delete it.
+      if (uid === 0) await chmod(p, (await stat(p)).isDirectory() ? 0o777 : 0o666).catch(() => {});
+      else await chown(p, uid, gid).catch(() => {});
       if ((await stat(p)).isDirectory()) for (const f of await readdir(p)) await own(path.join(p, f));
     };
-    await chown(attemptsDir, uid, gid).catch(() => {});
+    if (uid === 0) await chmod(attemptsDir, 0o777).catch(() => {});
+    else await chown(attemptsDir, uid, gid).catch(() => {});
     await own(target);
   }
 
@@ -209,7 +213,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       const kept = await docker.exists(id, 'work');
       if (kept || services.length) await docker.resume(id, services, kept);
       if (!kept) {
-        s.image = await docker.buildImage(variant.image, () => {});
+        s.image = await docker.workImage(variant.image);
         await openWorkbench(s, variant, s.image);
       }
       Object.assign(s, { status: 'running', seen: 0 });
@@ -314,6 +318,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
     async save(id) {
       const s = active(id);
+      if (!attemptsFolder) throw fail('StackQuest was started without a folder to save in. Close it and copy the whole command from the README: it includes the folder.');
       await flush(id);
       const { variant } = await load(s);
       return withCopy(s, async (dir) => {
