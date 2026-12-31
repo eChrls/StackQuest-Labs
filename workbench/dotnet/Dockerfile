@@ -1,8 +1,9 @@
 # C# and .NET (lab 15).
 FROM mcr.microsoft.com/dotnet/sdk:10.0.405 AS sdk
-# Left out: F#, the .NET Framework test host, the code formatter and the translations of the tool messages.
+# Left out: F#, the .NET Framework test host, the code formatter, the translations of the tool messages and
+# dotnet-user-jwts, which carries a library with a known vulnerability (CVE-2026-128145).
 RUN cd /usr/share/dotnet/sdk/*/ \
-    && rm -rf FSharp Sdks/Microsoft.NET.Sdk.FSharp TestHostNetFramework DotnetTools/dotnet-format \
+    && rm -rf FSharp Sdks/Microsoft.NET.Sdk.FSharp TestHostNetFramework DotnetTools/dotnet-format DotnetTools/dotnet-user-jwts \
     && find /usr/share/dotnet/sdk -name '*.resources.dll' -delete
 
 FROM workbench-base
