@@ -60,7 +60,7 @@ test('rejects other hosts, other origins and requests without a cookie', async (
 });
 
 test('the API works with the cookie and the same origin', async () => {
-  assert.equal(JSON.parse((await request('/api/catalog', { headers: auth() })).text).labs.length, 10);
+  assert.equal(JSON.parse((await request('/api/catalog', { headers: auth() })).text).labs.length, 12);
   assert.equal((await request('/api/sessions/abcd/hint', { method: 'POST', headers: auth({ origin: `http://127.0.0.1:${port}` }) })).status, 200);
   await request('/api/sessions/abcd/show-step', { method: 'POST', headers: auth(same()), body: '{"step":2}' });
   assert.deepEqual(calls, [['hint', 'abcd'], ['show', 'abcd', 2]]);
