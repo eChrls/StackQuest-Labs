@@ -24,8 +24,3 @@ variants:
         memory: 512m
         env: {POSTGRES_DB: lab15, POSTGRES_USER: lab15, POSTGRES_PASSWORD: lab15_dev}
         ready: pg_isready -h 127.0.0.1 -U lab15 -d lab15
-        # Every run starts from an empty database.
-        reset: >-
-          psql -v ON_ERROR_STOP=1 -U lab15 -d postgres
-          -c 'DROP DATABASE IF EXISTS lab15 WITH (FORCE)'
-          -c 'CREATE DATABASE lab15'

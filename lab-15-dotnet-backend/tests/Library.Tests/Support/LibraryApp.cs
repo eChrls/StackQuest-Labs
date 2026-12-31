@@ -4,9 +4,11 @@ using Library.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Npgsql;
 
 namespace Library.Tests.Support;
 
@@ -22,11 +24,22 @@ public class LibraryApp : WebApplicationFactory<Program>
     public int ShutdownTimeoutSeconds { get; init; } = 10;
     public IHost RunningHost { get; private set; } = null!;
 
+    /// <summary>A database of their own: the tests empty it, and yours keeps its data.</summary>
+    private static string TestDatabase()
+    {
+        var connection = new NpgsqlConnectionStringBuilder(Environment.GetEnvironmentVariable("ConnectionStrings__Library")
+            ?? "Host=localhost;Database=lab15;Username=lab15;Password=lab15_dev");
+        if (!connection.Database!.EndsWith("_test")) connection.Database += "_test";
+        return connection.ConnectionString;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Production");
         builder.UseSetting("ShutdownTimeoutSeconds", ShutdownTimeoutSeconds.ToString());
         builder.UseSetting("Logging:LogLevel:Default", "Warning");
+        builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
+            new Dictionary<string, string?> { ["ConnectionStrings:Library"] = TestDatabase() }));
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEmailSender>();
