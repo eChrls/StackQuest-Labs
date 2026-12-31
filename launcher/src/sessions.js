@@ -16,6 +16,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   const all = new Map();
   const editors = new Map();
   const testing = new Map();
+  const resetting = new Set();
   let queue = Promise.resolve();
   /** Operations that change containers run one at a time. */
   const serial = (work) => { const next = queue.then(work); queue = next.catch(() => {}); return next; };
@@ -56,7 +57,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
       statement: html(exercise.statement), hintsTotal: variant.hints.length,
       hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
-      stepsTotal: variant.steps.length,
+      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app),
       guide: s.gaveUp ? {
         intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
         steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
@@ -117,7 +118,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       }
       note('Opening the editor');
       await openWorkbench(s, variant, image);
-      Object.assign(s, { image, status: 'running' });
+      Object.assign(s, { image, appPort: variant.app?.port ?? null, status: 'running' });
     } catch (error) {
       Object.assign(s, { status: 'failed', error: error.message });
       await docker.remove(s.id).catch(() => {});
@@ -183,7 +184,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     },
 
     async start({ exercise, variant }) {
-      const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), exercise: String(exercise), variant: String(variant),
+      const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), appToken: randomBytes(16).toString('hex'), appPort: null, exercise: String(exercise), variant: String(variant),
         status: 'preparing', createdAt: Date.now(), elapsedMs: 0, seen: 0, hintsShown: 0, gaveUp: false, log: [] };
       await load(s);
       all.set(s.id, s);
@@ -239,6 +240,23 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         await persist(s);
       } finally { testing.delete(id); }
       return get(id);
+    },
+
+    /** State of the application of the exercise. Asking for it the first time starts it. */
+    async app(id) {
+      const s = active(id);
+      const { variant } = await load(s);
+      if (!variant.app) throw fail('This exercise does not have an application', 404);
+      const host = `${s.appToken}.localhost`;
+      const status = resetting.has(id) ? null : await docker.appStatus(id);
+      if (!status && !resetting.has(id)) await docker.startApp(id, variant.app);
+      return { host, ...(status ?? { state: 'starting', generation: 0, processes: [] }) };
+    },
+
+    /** Session and port behind a token of the application, only while the session runs. */
+    appTarget(token) {
+      const s = [...all.values()].find((x) => token && x.appToken === token);
+      return s?.status === 'running' && s.appPort ? { id: s.id, port: s.appPort } : null;
     },
 
     async hint(id) {
@@ -321,9 +339,12 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       const s = active(id);
       await flush(id);
       const { variant } = await load(s);
-      if (variant.app) await docker.stopApp(id);
-      await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image, variant.links);
-      if (variant.app) for (const x of variant.services) await docker.recreateService(id, x);
+      resetting.add(id);
+      try {
+        if (variant.app) await docker.stopApp(id);
+        await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image, variant.links);
+        if (variant.app) for (const x of variant.services) await docker.recreateService(id, x);
+      } finally { resetting.delete(id); }
       Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
       await persist(s);
       return get(id);

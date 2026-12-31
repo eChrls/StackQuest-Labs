@@ -122,6 +122,68 @@ function drawGuide() {
   $('#guide').replaceChildren(intro, ...steps, el('div', { className: 'actions' }, button('Back to my version', 'restore-mine', undefined, 'quiet')), outro);
 }
 
+let appOpen = false;
+let appHost = null;
+let appLoaded = null;
+let appReachable = null;
+let appTimer;
+
+function appNote(title, text, output) {
+  $('#app-note').hidden = !title;
+  if (!title) return;
+  $('#app-note').replaceChildren(el('p', { className: 'verdict', textContent: title }), el('p', { textContent: text }), ...(output ? [el('pre', { textContent: output })] : []));
+}
+
+const appUrl = () => `http://${appHost}:${location.port}/`;
+function loadApp() {
+  $('#app-frame').hidden = false;
+  $('#app-frame').src = appUrl();
+}
+
+/** The application has an address of its own so that its code cannot touch StackQuest. Not every browser resolves it. */
+async function reachable() {
+  if (appReachable === null) appReachable = await fetch(appUrl(), { mode: 'no-cors', cache: 'no-store' }).then(() => true, () => false);
+  const result = appReachable;
+  if (!result) appReachable = null;
+  return result;
+}
+
+async function drawApp() {
+  const status = await api('app');
+  if (!appOpen) return;
+  appHost = status.host;
+  $('#app-tab').href = appUrl();
+  const broken = status.processes.find((p) => p.state === 'failed');
+  $('#app-state').textContent = { starting: 'Starting', ready: 'Running', failed: 'Stopped' }[status.state];
+  if (broken) return appNote(`The ${broken.name} has stopped`, 'It starts again when you save a change.', broken.log.trim());
+  if (status.state === 'starting') return appNote(appLoaded ? '' : 'Starting the application', 'It takes a few seconds. The view opens on its own.');
+  if (status.generation === appLoaded) return appNote('');
+  if (!await reachable()) {
+    $('#app-frame').hidden = true;
+    return appNote('This browser cannot open the application', `It does not find ${appHost}, an address of this computer. Open StackQuest in Chrome, Edge or Firefox. A VPN, proxy or DNS filter can also block it: allow *.localhost there.`);
+  }
+  appNote('');
+  appLoaded = status.generation;
+  return loadApp();
+}
+
+async function pollApp() {
+  try { if (view.status === 'running') await drawApp(); } catch (e) { $('#app-state').textContent = e.message; }
+  if (appOpen) appTimer = setTimeout(pollApp, 1000);
+}
+
+function toggleApp(open) {
+  appOpen = open;
+  $('#app').hidden = !open;
+  $('.stage').classList.toggle('with-app', open);
+  $('#view-app').textContent = open ? 'Hide app' : 'View app';
+  $('#view-app').setAttribute('aria-expanded', String(open));
+  clearTimeout(appTimer);
+  // On a normal laptop three columns do not fit.
+  if (open && innerWidth < 1600) panel(false);
+  if (open) pollApp();
+}
+
 const DRAWN = {};
 /** Redraws a block only if its data has changed, to keep the scroll position. */
 function when(name, data, draw) {
@@ -159,6 +221,7 @@ function render(next) {
   $('#test').textContent = view.testing ? 'Testing' : 'Test';
   $('#hint').disabled = view.hints.length >= view.hintsTotal;
   $('#give-up').hidden = Boolean(view.guide);
+  $('#view-app').hidden = !view.hasApp;
   drawCover();
   drawClock();
 }
@@ -234,6 +297,8 @@ $('#finish').addEventListener('click', async () => {
   if (!answer || (answer === 'save' && !await save())) return;
   if (await act('finish')) location.href = '/';
 });
+$('#view-app').addEventListener('click', () => toggleApp(!appOpen));
+$('#app-reload').addEventListener('click', () => { if (appLoaded) loadApp(); });
 $('#toggle').addEventListener('click', () => panel($('#panel').hidden));
 $('#full').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : fullscreen()));
 document.addEventListener('fullscreenchange', () => { $('#full').textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen'; });

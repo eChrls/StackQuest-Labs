@@ -10,7 +10,8 @@ const ROOT = process.env.STACKQUEST_WORKSPACE ?? '/workspace';
 const STATUS_PORT = Number(process.env.STACKQUEST_STATUS_PORT ?? 7999);
 const SKIP = new Set(['node_modules', 'target', 'vendor', 'dist', '.angular']);
 const app = JSON.parse(process.argv[2]);
-let generation = 1;
+// It never goes back, not even when this program starts again.
+let generation = Date.now();
 
 /** Newest change and number of files: enough to notice edits, new files and deletions. */
 function stamp(target) {

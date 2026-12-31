@@ -24,6 +24,8 @@ async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
     exec: async (id, cmd, ms) => { calls.push(['exec', id, cmd, ms]); return { code: 0, output: '', timedOut: false }; },
     execService: async (id, s, cmd) => calls.push(['reset', id, s, cmd]),
     running: async (id) => alive.has(id),
+    appStatus: async () => null, startApp: async (id, app) => calls.push(['app', id, app.port]), stopApp: async (id) => calls.push(['stopApp', id]),
+    recreateService: async (id, s) => calls.push(['recreate', id, s.name]),
     exists: async (id, part) => !pruned.has(part),
     stop: async (id) => { alive.delete(id); calls.push(['stop', id]); },
     resume: async (id) => { alive.add(id); calls.push(['resume', id]); },
@@ -227,4 +229,32 @@ test('a simultaneous refresh does not revive a finished session', async () => {
   for (let i = 0; i < 20; i += 1) s.sessions.touch(id, 100 + i).catch(() => {});
   await end; await new Promise((r) => setTimeout(r, 200));
   assert.deepEqual(await readdir(s.dirs.stateDir), []);
+});
+
+test('the application starts on demand and its address dies with the session', async () => {
+  const s = await setup(); const id = await s.begin('lab-05/E1', 'vue');
+  assert.equal((await s.sessions.get(id)).hasApp, true);
+  assert.ok(!s.calls.some((c) => c[0] === 'app'), 'nobody has asked for it yet');
+  const { host, state } = await s.sessions.app(id);
+  assert.equal(state, 'starting');
+  assert.deepEqual(s.calls.at(-1), ['app', id, 5173]);
+  const token = host.split('.')[0];
+  assert.match(host, /^[a-f0-9]{32}\.localhost$/);
+  assert.notEqual(token, tokenOf(s), 'it is not the token of the editor');
+  assert.deepEqual(s.sessions.appTarget(token), { id, port: 5173 });
+  assert.equal(s.sessions.appTarget(tokenOf(s)), null);
+  assert.equal(s.sessions.appTarget(undefined), null);
+  const other = await s.begin();
+  assert.equal(s.sessions.appTarget(token), null, 'a stopped session does not answer');
+  await assert.rejects(s.sessions.app(other), /does not have an application/);
+  await s.sessions.resume(id);
+  assert.ok(s.sessions.appTarget(token));
+  await s.sessions.finish(id);
+  assert.equal(s.sessions.appTarget(token), null);
+});
+
+test('starting over also restores the data of the application', async () => {
+  const s = await setup(); const id = await s.begin('lab-05/E1', 'vue'); s.calls.length = 0;
+  await s.sessions.reset(id);
+  assert.deepEqual(s.calls, [['stopApp', id], ['recreate', id, 'mysql']]);
 });

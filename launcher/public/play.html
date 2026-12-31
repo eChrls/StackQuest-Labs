@@ -14,6 +14,7 @@
   <span id="clock" role="timer" aria-label="Time">00:00</span>
   <div class="tools" id="tools" hidden>
     <button id="test" class="primary">Test</button>
+    <button id="view-app" class="quiet" aria-expanded="false" aria-controls="app" hidden>View app</button>
     <button id="hint" class="hint"><span id="bulbs" aria-hidden="true"></span><span id="hint-label">Hint</span></button>
     <button id="give-up" class="quiet">Give up</button>
     <button id="save" class="quiet">Save copy</button>
@@ -25,6 +26,11 @@
 </header>
 <div class="stage">
   <div class="desk"><iframe id="editor" title="Code editor" allow="clipboard-read; clipboard-write; fullscreen"></iframe></div>
+  <section id="app" aria-label="Application" hidden>
+    <div class="appbar"><span id="app-state" role="status"></span><button id="app-reload" class="quiet">Reload</button><a id="app-tab" class="quiet button" target="_blank" rel="noopener">New tab</a></div>
+    <iframe id="app-frame" title="Application of the exercise" sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups allow-downloads" hidden></iframe>
+    <div id="app-note" hidden></div>
+  </section>
   <aside id="panel">
     <div role="tablist" aria-label="Exercise">
       <button role="tab" id="tab-statement" aria-controls="statement">Task</button>
