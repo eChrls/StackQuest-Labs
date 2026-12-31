@@ -1,0 +1,31 @@
+id: A2
+level: advanced
+family: reliability/shutdown
+minutes: 60
+variants:
+  csharp:
+    label: "C#"
+    image: dotnet
+    source: lab-15-dotnet-backend
+    open: src/Library.Api/Services/ReceiptWorker.cs
+    test: dotnet test tests/Library.Tests --filter "FullyQualifiedName~ShutdownTests|FullyQualifiedName~SmokeTests" --logger "junit;LogFilePath=/tmp/stackquest/report.xml"
+    suite: dotnet test tests/Library.Tests --logger "junit;LogFilePath=/tmp/stackquest/report.xml"
+    report: /tmp/stackquest/report.xml
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Library: Host=postgres;Database=lab15;Username=lab15;Password=lab15_dev
+      PGHOST: postgres
+      PGUSER: lab15
+      PGPASSWORD: lab15_dev
+      PGDATABASE: lab15
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lab15, POSTGRES_USER: lab15, POSTGRES_PASSWORD: lab15_dev}
+        ready: pg_isready -h 127.0.0.1 -U lab15 -d lab15
+        # Every run starts from an empty database.
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab15 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab15 WITH (FORCE)'
+          -c 'CREATE DATABASE lab15'

@@ -1,0 +1,27 @@
+diff --git a/src/Library.Api/Services/ReceiptWorker.cs b/src/Library.Api/Services/ReceiptWorker.cs
+index faac5a1..f312332 100644
+--- a/src/Library.Api/Services/ReceiptWorker.cs
++++ b/src/Library.Api/Services/ReceiptWorker.cs
+@@ -10,6 +10,8 @@ public class ReceiptWorker(ReceiptQueue queue, IEmailSender sender, ILogger<Rece
+         {
+             await ExecuteTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+         }
++        // Cancels stoppingToken: whatever is still being sent is given up.
++        await base.StopAsync(cancellationToken);
+     }
+ 
+     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+@@ -18,9 +20,11 @@ public class ReceiptWorker(ReceiptQueue queue, IEmailSender sender, ILogger<Rece
+         {
+             try
+             {
+-                await sender.SendAsync(receipt, CancellationToken.None);
++                // Once the time is up this throws at once, so every receipt left over is logged.
++                stoppingToken.ThrowIfCancellationRequested();
++                await sender.SendAsync(receipt, stoppingToken);
+             }
+-            catch (Exception e) when (e is not OperationCanceledException)
++            catch (Exception e)
+             {
+                 logger.LogError(e, "The receipt for {To} was not sent", receipt.To);
+             }

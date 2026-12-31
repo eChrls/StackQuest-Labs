@@ -1,0 +1,20 @@
+- file: src/Library.Api/Services/FineService.cs
+  anchor: private readonly LibraryDbContext db
+  text: >-
+    When is this field assigned, and how many times in the life of the application? Look up how
+    `FineService` is registered.
+- file: src/Library.Api/Program.cs
+  anchor: AddSingleton<FineService>
+  text: >-
+    A singleton keeps the same `DbContext` for every request. A `DbContext` remembers the entities that
+    it has read, and it cannot run two queries at once. How does each symptom follow from that?
+- file: src/Library.Api/Program.cs
+  anchor: ValidateScopes = false
+  text: >-
+    Someone turned off the check that would have stopped this at once. Which lifetime does
+    `AddDbContext` use, and which services may depend on it?
+- file: src/Library.Api/Services/FineService.cs
+  anchor: public class FineService(
+  text: >-
+    Ask for what you need in the constructor instead of taking it from `IServiceProvider`, and give the
+    service a lifetime that is allowed to have it.

@@ -142,3 +142,13 @@ labs:
     exercises:
       - { id: I1, level: intermediate, title: Build a room booking service, path: exercises/I1-booking-service }
       - { id: A1, level: advanced, title: Build the electricity billing tool, path: exercises/A1-meter-billing }
+  - id: lab-15
+    dir: lab-15-dotnet-backend
+    title: "C# + .NET: backend"
+    exercises:
+      - { id: E1, level: easy, title: The overdue reminders report nothing sent, path: exercises/E1-overdue-reminders }
+      - { id: E2, level: easy, title: The sign-up desk gets server errors, path: exercises/E2-member-signup }
+      - { id: I1, level: intermediate, title: The catalogue search gets slower, path: exercises/I1-catalogue-search }
+      - { id: I2, level: intermediate, title: The fines ignore the new rules, path: exercises/I2-daily-fine }
+      - { id: A1, level: advanced, title: The same copy lent to two people, path: exercises/A1-last-copy }
+      - { id: A2, level: advanced, title: Receipts disappear on every deploy, path: exercises/A2-lost-receipts }

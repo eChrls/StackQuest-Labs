@@ -1,0 +1,22 @@
+diff --git a/src/Library.Api/Services/ReminderService.cs b/src/Library.Api/Services/ReminderService.cs
+index d4250e1..7da9f7c 100644
+--- a/src/Library.Api/Services/ReminderService.cs
++++ b/src/Library.Api/Services/ReminderService.cs
+@@ -18,7 +18,7 @@ public class ReminderService(LibraryDbContext db, IEmailSender sender, TimeProvi
+ 
+         var sent = 0;
+         var failed = 0;
+-        overdue.ForEach(async loan =>
++        foreach (var loan in overdue)
+         {
+             try
+             {
+@@ -31,7 +31,7 @@ public class ReminderService(LibraryDbContext db, IEmailSender sender, TimeProvi
+                 logger.LogWarning(e, "No reminder for loan {Loan}", loan.Id);
+                 failed++;
+             }
+-        });
++        }
+         await db.SaveChangesAsync();
+ 
+         return new ReminderResult(sent, failed);

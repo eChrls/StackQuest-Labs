@@ -1,0 +1,12 @@
+diff --git a/src/Library.Api/Program.cs b/src/Library.Api/Program.cs
+index ab8f413..215fb02 100644
+--- a/src/Library.Api/Program.cs
++++ b/src/Library.Api/Program.cs
+@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
+ 
+ var builder = WebApplication.CreateBuilder(args);
+ 
+-builder.Host.UseDefaultServiceProvider(options => options.ValidateScopes = false);
+ builder.Services.Configure<HostOptions>(options =>
+     options.ShutdownTimeout = TimeSpan.FromSeconds(builder.Configuration.GetValue("ShutdownTimeoutSeconds", 10)));
+ 

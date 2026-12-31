@@ -1,0 +1,16 @@
+diff --git a/src/Library.Api/Services/LoanService.cs b/src/Library.Api/Services/LoanService.cs
+index 0080840..bef3f3e 100644
+--- a/src/Library.Api/Services/LoanService.cs
++++ b/src/Library.Api/Services/LoanService.cs
+@@ -15,7 +15,10 @@ public class LoanService(LibraryDbContext db, ReceiptQueue receipts, TimeProvide
+     {
+         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+ 
+-        var member = await db.Members.FindAsync([request.MemberId], cancellationToken);
++        // The lock on the member makes the loans of one member go one after another, until the transaction ends.
++        var member = await db.Members
++            .FromSql($"""SELECT * FROM "Members" WHERE "Id" = {request.MemberId} FOR UPDATE""")
++            .SingleOrDefaultAsync(cancellationToken);
+         var book = await db.Books.AsNoTracking().SingleOrDefaultAsync(b => b.Id == request.BookId, cancellationToken);
+         if (member is null || book is null) return new(LoanError.NotFound);
+ 

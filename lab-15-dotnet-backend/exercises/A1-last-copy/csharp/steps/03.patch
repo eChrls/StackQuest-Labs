@@ -1,0 +1,33 @@
+diff --git a/src/Library.Api/Services/LoanService.cs b/src/Library.Api/Services/LoanService.cs
+index bef3f3e..f0aa7be 100644
+--- a/src/Library.Api/Services/LoanService.cs
++++ b/src/Library.Api/Services/LoanService.cs
+@@ -43,14 +43,23 @@ public class LoanService(LibraryDbContext db, ReceiptQueue receipts, TimeProvide
+ 
+     public async Task<LoanResponse?> ReturnAsync(int loanId, CancellationToken cancellationToken)
+     {
+-        var loan = await db.Loans.Include(l => l.Book).SingleOrDefaultAsync(l => l.Id == loanId, cancellationToken);
++        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
++
++        // Only the request that changes the loan from "out" to "returned" gives the copy back.
++        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
++        var returned = await db.Loans
++            .Where(l => l.Id == loanId && l.ReturnedOn == null)
++            .ExecuteUpdateAsync(set => set.SetProperty(l => l.ReturnedOn, today), cancellationToken);
++
++        var loan = await db.Loans.AsNoTracking().SingleOrDefaultAsync(l => l.Id == loanId, cancellationToken);
+         if (loan is null) return null;
+-        if (loan.ReturnedOn is null)
++        if (returned == 1)
+         {
+-            loan.ReturnedOn = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+-            loan.Book.AvailableCopies++;
+-            await db.SaveChangesAsync(cancellationToken);
++            await db.Books
++                .Where(b => b.Id == loan.BookId)
++                .ExecuteUpdateAsync(set => set.SetProperty(b => b.AvailableCopies, b => b.AvailableCopies + 1), cancellationToken);
+         }
++        await transaction.CommitAsync(cancellationToken);
+         return ToResponse(loan);
+     }
+ 

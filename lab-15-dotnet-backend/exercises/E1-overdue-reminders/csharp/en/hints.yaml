@@ -1,0 +1,20 @@
+- file: src/Library.Api/Services/ReminderService.cs
+  anchor: overdue.ForEach(
+  text: >-
+    Follow the order in which things happen. When the method reaches `SaveChangesAsync`, how many of the
+    e-mails have been sent? Log a line before and after each send if you are not sure.
+- file: src/Library.Api/Services/ReminderService.cs
+  anchor: async loan =>
+  text: >-
+    `List<T>.ForEach` takes an `Action<T>`, which returns nothing. What can the caller of an `async`
+    lambda that returns nothing wait for? And where does an exception thrown inside it go?
+- file: src/Library.Api/Services/ReminderService.cs
+  anchor: overdue.ForEach(
+  text: >-
+    Use a loop in which each `await` belongs to the method itself, so that the method does not go on
+    until the send has finished.
+- file: src/Library.Api/Controllers/LoansController.cs
+  anchor: public Task<ReminderResult> Remind()
+  text: >-
+    Once it works: if the librarian closes the page halfway, should the API keep e-mailing? A
+    `CancellationToken` parameter in the action is filled in by ASP.NET Core.
