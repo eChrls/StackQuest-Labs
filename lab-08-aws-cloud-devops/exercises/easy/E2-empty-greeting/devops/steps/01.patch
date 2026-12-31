@@ -1,0 +1,11 @@
+--- a/compose.yml
++++ b/compose.yml
+@@ -3,6 +3,8 @@
+     build: .
+     environment:
+       APP_PORT: "8080"
++      # Non-secret configuration of this deployment; the image stays the same everywhere.
++      APP_GREETING: "hello from lab08"
+     ports: ["127.0.0.1:18088:8080"]
+     healthcheck: { test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health')"], interval: 3s, timeout: 2s, retries: 10 }
+   checks:

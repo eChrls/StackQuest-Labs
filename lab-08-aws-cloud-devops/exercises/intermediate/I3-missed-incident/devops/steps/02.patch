@@ -1,0 +1,11 @@
+--- a/observability.json
++++ b/observability.json
+@@ -3,7 +3,7 @@
+   "health_interval_seconds": 30,
+   "health_timeout_seconds": 5,
+   "log_group": "/stackquest/lab08/api",
+-  "log_retention_days": 0,
++  "log_retention_days": 14,
+   "metric_filter": {
+     "name": "request_errors",
+     "pattern": "{ $.event = \"http_request\" && $.status >= 500 }",

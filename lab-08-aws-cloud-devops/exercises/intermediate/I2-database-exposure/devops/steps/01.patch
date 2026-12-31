@@ -1,0 +1,12 @@
+--- a/infra/ecr_rds.tf
++++ b/infra/ecr_rds.tf
+@@ -53,7 +53,8 @@
+   password               = var.db_password
+   db_subnet_group_name   = aws_db_subnet_group.postgres.name
+   vpc_security_group_ids = [aws_security_group.database.id]
+-  publicly_accessible    = true
++  # Private subnets only: the application reaches it through the VPC.
++  publicly_accessible    = false
+   skip_final_snapshot    = true
+ }
+ 

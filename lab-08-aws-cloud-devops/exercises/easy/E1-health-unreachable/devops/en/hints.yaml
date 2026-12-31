@@ -1,0 +1,12 @@
+- file: compose.yml
+  anchor: 'healthcheck:'
+  text: >-
+    Look at where the healthcheck runs from and which address it calls. Is that the same path another service takes?
+- file: app/main.py
+  anchor: 'HTTPServer('
+  text: >-
+    A server does not only choose a port. Which other value does this line pass, and where does it come from?
+- file: compose.yml
+  anchor: 'APP_PORT: "8080"'
+  text: >-
+    The application reads `APP_BIND`, and nobody sets it. Which address means "every interface of this container"?

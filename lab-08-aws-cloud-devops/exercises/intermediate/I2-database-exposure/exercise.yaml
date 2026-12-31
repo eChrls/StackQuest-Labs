@@ -1,0 +1,15 @@
+id: I2
+level: intermediate
+family: terraform/private-database
+minutes: 25
+variants:
+  devops:
+    label: Docker and Terraform
+    image: devops
+    source: lab-08-aws-cloud-devops
+    exclude: [tests/checks.py, .gitignore]
+    keep: [compose.yml, Dockerfile]
+    open: infra/ecr_rds.tf
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_i2_database.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml

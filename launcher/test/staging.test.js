@@ -49,6 +49,26 @@ test('does not copy references, READMEs, exercises or artifacts', async () => {
   assert.equal(await exists(path.join(dest, 'app/x.py')), true);
 });
 
+test('keep brings back only the listed Docker files, also from start and in the changes', async () => {
+  const repo = await temp(); const dest = await temp(); const other = await temp();
+  await tree(repo, { 'lab/compose.yml': 'a', 'lab/api/Dockerfile': 'b', 'lab/Dockerfile': 'c', 'e/start/.dockerignore': 'd' });
+  const keep = ['compose.yml', 'api/Dockerfile', '.dockerignore'];
+  await stage(repo, { source: 'lab', exclude: [], keep, start: path.join(repo, 'e/start') }, dest);
+  const found = await Promise.all([...keep, 'Dockerfile'].map((f) => exists(path.join(dest, f))));
+  assert.deepEqual(found, [true, true, true, false]);
+  await tree(other, { 'compose.yml': 'edited', 'api/Dockerfile': 'b', '.dockerignore': 'd' });
+  assert.deepEqual(await changedFiles(dest, other, keep), ['compose.yml']);
+  assert.deepEqual(await changedFiles(dest, other), []);
+});
+
+test('keep rejects anything that could expose a solution or a secret', async () => {
+  const repo = await temp(); const dest = await temp();
+  await tree(repo, { 'lab/x.py': '1' });
+  for (const bad of ['.env', 'README.md', 'INTERVIEWER_GUIDE.md', 'reference', 'exercises/Dockerfile', '../compose.yml', '/compose.yml', '*']) {
+    await assert.rejects(stage(repo, { source: 'lab', exclude: [], keep: [bad] }, dest), /keep only accepts/, bad);
+  }
+});
+
 test('applies a CRLF patch to LF files', async () => {
   const dest = await temp();
   await tree(dest, { 'app/x.py': 'def f():\n    return 1\n\n' });

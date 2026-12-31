@@ -1,0 +1,12 @@
+- file: .github/workflows/ci.yml
+  anchor: 'docker/build-push-action@v6'
+  text: >-
+    Think about two merges, one on Monday and one on Tuesday. What is each image called after both builds have run?
+- file: .github/workflows/ci.yml
+  anchor: 'tags: lab08:latest'
+  text: >-
+    A tag is a movable pointer. Which part of this name would still mean the same thing next week?
+- file: .github/workflows/ci.yml
+  anchor: 'tags:'
+  text: >-
+    GitHub Actions expressions expose the commit being built in the `github` context. Use it in the tag.

@@ -22,5 +22,4 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 port=int(os.getenv("APP_PORT","8080"))
-# Deliberate E1: loopback binding makes the container unreachable through its service network.
 HTTPServer((os.getenv("APP_BIND","127.0.0.1"),port),Handler).serve_forever()

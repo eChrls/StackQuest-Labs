@@ -1,0 +1,12 @@
+--- a/infra/main.tf
++++ b/infra/main.tf
+@@ -14,7 +14,8 @@
+     from_port   = 8080
+     to_port     = 8080
+     protocol    = "tcp"
+-    cidr_blocks = ["0.0.0.0/0"]
++    # Only clients inside the VPC, not the whole internet.
++    cidr_blocks = [aws_vpc.lab08.cidr_block]
+   }
+   egress {
+     from_port   = 0

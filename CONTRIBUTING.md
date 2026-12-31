@@ -20,7 +20,7 @@ An exercise becomes playable when it has the files below and a `path` in `launch
 
 | File | Content |
 |---|---|
-| `exercise.yaml` | Level, minutes and, per variant, image, source, file to open, test commands and services |
+| `exercise.yaml` | Level, minutes and, per variant, image, source, file to open, test commands and services. Optional `keep`: paths to `compose.yml`, `Dockerfile` or `.dockerignore` files that the session should show; they are left out by default |
 | `en/statement.md` | Symptom, expected behaviour, rules and acceptance criteria. Never the cause |
 | `<variant>/en/hints.yaml` | At least three hints, from vague to concrete, each anchored to a snippet of the starting code |
 | `<variant>/en/walkthrough.md` | The explained solution, with one `## Step N: title` section per patch |
