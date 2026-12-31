@@ -12,6 +12,7 @@ const SKIP = new Set(['node_modules', 'target', 'vendor', 'dist', '.angular']);
 const app = JSON.parse(process.argv[2]);
 // It never goes back, not even when this program starts again.
 let generation = Date.now();
+let leaving = false;
 
 /** Newest change and number of files: enough to notice edits, new files and deletions. */
 function stamp(target) {
@@ -34,6 +35,7 @@ function run(definition) {
   const p = { name: definition.name, state: 'starting', log: '', child: null, stop };
   let seen = watched();
   let attempt = 0;
+  let stopping = Promise.resolve();
 
   function start() {
     const mine = attempt += 1;
@@ -53,9 +55,13 @@ function run(definition) {
     })();
   }
 
-  /** Waits for the old process to leave its port before starting the new one. */
-  async function stop() {
-    const { child } = p;
+  /** Waits for the old process to leave its port before starting the new one, also if another stop is already under way. */
+  function stop() {
+    stopping = Promise.all([stopping, end(p.child)]);
+    return stopping;
+  }
+
+  async function end(child) {
     attempt += 1;
     p.child = null;
     if (!child) return;
@@ -68,10 +74,11 @@ function run(definition) {
   }
 
   async function check() {
+    if (leaving) return;
     const now = watched();
     if (now !== seen) {
       seen = now;
-      if (definition.restart || p.state === 'failed') { p.state = 'starting'; await stop(); start(); } else if (definition.watch) generation += 1;
+      if (definition.restart || p.state === 'failed') { p.state = 'starting'; await stop(); if (leaving) return; start(); } else if (definition.watch) generation += 1;
     }
     setTimeout(check, 500);
   }
@@ -87,7 +94,7 @@ const status = http.createServer((req, res) => {
   res.end(JSON.stringify({ state, generation, processes: processes.map(({ name, state: own, log }) => ({ name, state: own, log })) }));
 });
 let processes = [];
-process.on('SIGTERM', async () => { await Promise.all(processes.map((p) => p.stop())); process.exit(0); });
+process.on('SIGTERM', async () => { leaving = true; await Promise.all(processes.map((p) => p.stop())); process.exit(0); });
 // The port also works as a lock: a second copy leaves without starting anything.
 status.on('error', () => process.exit(0));
 status.listen(STATUS_PORT, () => { processes = app.processes.map(run); });

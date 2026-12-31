@@ -67,3 +67,16 @@ test('stopping it stops the application too', async (t) => {
   await new Promise((r) => { a.child.on('exit', r); });
   await assert.rejects(get(a.port));
 });
+
+test('stopping it in the middle of a restart leaves nothing on the port', async (t) => {
+  const a = await launch(t, { watch: ['src'], restart: true });
+  await a.write('main.js', `process.on("SIGTERM", () => setTimeout(() => process.exit(0), 1500)); ${SERVER}`);
+  await a.until((s) => s.state === 'ready');
+  await a.write('src/text', 'two!');
+  await a.until((s) => s.state === 'starting');
+  a.child.kill('SIGTERM');
+  await new Promise((r) => { a.child.on('exit', r); });
+  await assert.rejects(get(a.port), 'the old process is gone when the program leaves');
+  await new Promise((r) => setTimeout(r, 1000));
+  await assert.rejects(get(a.port), 'and no new one starts');
+});
