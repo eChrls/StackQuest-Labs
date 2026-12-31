@@ -9,7 +9,7 @@ services:
     volumes: [lab4_pg:/var/lib/postgresql/data]
   backend:
     build: ./backend
-    volumes: [lab4_maven:/root/.m2]
+    volumes: [./backend/src:/workspace/src, lab4_maven:/root/.m2]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/lab4
       SPRING_DATASOURCE_USERNAME: lab4
@@ -18,6 +18,8 @@ services:
     ports: ["127.0.0.1:18084:8080"]
   frontend:
     build: ./frontend
+    # Only sources are mounted: node_modules stays in the image, so a clean clone works.
+    volumes: [./frontend/src:/app/src, ./frontend/tests:/app/tests]
     depends_on: [backend]
     ports: ["127.0.0.1:14204:4200"]
   postgres-test:
@@ -28,7 +30,7 @@ services:
   backend-test:
     build: ./backend
     profiles: [test]
-    volumes: [lab4_maven:/root/.m2]
+    volumes: [./backend/src:/workspace/src, lab4_maven:/root/.m2]
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-test:5432/lab4_test
       SPRING_DATASOURCE_USERNAME: lab4

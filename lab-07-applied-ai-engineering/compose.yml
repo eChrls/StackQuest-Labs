@@ -1,11 +1,20 @@
+x-sources: &sources
+  - ./app:/workspace/app
+  - ./tests:/workspace/tests
+  - ./data:/workspace/data
+
 services:
   api:
     build: .
+    volumes: *sources
+    environment: { PYTHONDONTWRITEBYTECODE: "1" }
     ports: ["127.0.0.1:18087:8000"]
-    command: ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000"]
+    command: ["uvicorn","app.main:app","--host","0.0.0.0","--port","8000","--reload","--reload-dir","app"]
   tests:
     build: .
     profiles: [test]
+    volumes: *sources
+    environment: { PYTHONDONTWRITEBYTECODE: "1" }
     command: ["pytest","-q"]
   dev:
     profiles: [dev]

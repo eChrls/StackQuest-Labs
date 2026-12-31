@@ -2,7 +2,7 @@
 
 ## Docker-first setup
 
-Prerequisite: Git and Docker with Compose. Run `docker compose config`, `docker compose up --build api`, and `docker compose --profile test run --rm --build checks` from this Lab. Python and Terraform are not host requirements. For formatting from PowerShell use `docker run --rm -v "${PWD}/infra:/workspace" -w /workspace hashicorp/terraform:1.9 fmt -check`; from POSIX shells use `docker run --rm -v "$PWD/infra:/workspace" -w /workspace hashicorp/terraform:1.9 fmt -check`.
+Prerequisite: Git and Docker with Compose. Run `docker compose config`, `docker compose up --build api`, and `docker compose --profile test run --rm --build checks` from this Lab. The files are copied into the image, so keep `--build`: without it your edits do not reach the checks. Python and Terraform are not host requirements. For formatting from PowerShell use `docker run --rm -v "${PWD}/infra:/workspace" -w /workspace hashicorp/terraform:1.9 fmt -check`; from POSIX shells use `docker run --rm -v "$PWD/infra:/workspace" -w /workspace hashicorp/terraform:1.9 fmt -check`.
 
 ## Diagnostic workflow
 
@@ -12,7 +12,7 @@ This Lab intentionally has no visual debugger. Follow `docker compose config` â†
 
 Small Python HTTP application for cloud/DevOps practice only. Docker is the only prerequisite: no AWS account, credentials, Terraform binary or paid service is required for the local path. Compose provides `api` and an isolated `checks` profile. The API exposes `/health` and `/config`, logs requests to stdout, reads `APP_PORT`, `APP_BIND` and `APP_GREETING`, and has a local healthcheck. Terraform in `infra/` is static AWS preparation; never run `apply` for the local challenge.
 
-Run from the repository root: `docker compose -f lab-08-aws-cloud-devops/compose.yml config`, `docker compose -f lab-08-aws-cloud-devops/compose.yml up --build api`, and `docker compose -f lab-08-aws-cloud-devops/compose.yml --profile test run --rm checks`. The app is intended for `127.0.0.1:18088` in local mode. Terraform can be run without credentials in a Terraform container for `fmt` and syntax checks; provider download/validate is optional and documented separately.
+Run from the repository root: `docker compose -f lab-08-aws-cloud-devops/compose.yml config`, `docker compose -f lab-08-aws-cloud-devops/compose.yml up --build api`, and `docker compose -f lab-08-aws-cloud-devops/compose.yml --profile test run --rm --build checks`. The app is intended for `127.0.0.1:18088` in local mode. Terraform can be run without credentials in a Terraform container for `fmt` and syntax checks; provider download/validate is optional and documented separately.
 
 ## Baseline
 

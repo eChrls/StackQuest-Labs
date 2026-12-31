@@ -2,7 +2,7 @@
 
 ## Docker-first setup
 
-Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Open this Lab and choose **Dev Containers: Reopen in Container**. Python, pip and pytest remain in Docker. Verify `python --version`, `pytest --version`, then run `docker compose --profile test run --rm tests` for the deterministic baseline.
+Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Open this Lab and choose **Dev Containers: Reopen in Container**. Python, pip and pytest remain in Docker. Verify `python --version`, `pytest --version`, then run `docker compose --profile test run --rm tests` for the deterministic baseline. `app/`, `tests/` and `data/` are mounted, so edits reach the tests without rebuilding and the API reloads on change; add `--build` only when `pyproject.toml` or the Dockerfile changes.
 
 ## Visual debugging
 

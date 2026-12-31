@@ -595,6 +595,7 @@ more than three pages).
 | `/api/*` returns nothing from an app's dev server | `cms-api` not running or proxy misconfigured | `docker compose ps cms-api`, then `curl http://127.0.0.1:18089/healthz` |
 | `npm run qa:*` fails at the very first `page.goto` | Target dev server not running | `docker compose up -d <service>` and retry |
 | A test fails with a clear assertion about content/attributes | Likely challenge evidence | Read the failure message — it names the missing landmark, contrast ratio, or JSON-LD field |
+| A dependency is missing after pulling new versions | The `node_modules` volumes keep what they were first created with | `docker compose down -v`, then `docker compose up -d --build` |
 | Angular `ng serve` fails to start | Rare — image build issue | `docker compose build catalog-angular`, check for a `npm ci` error in the log |
 
 ## Mentor / AI Support — SPOILERS
