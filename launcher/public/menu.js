@@ -40,8 +40,10 @@ function draw() {
     return [el('section', { className: 'lab' }, el('h2', { textContent: lab.title }), ...columns)];
   }));
   const ready = labs.flatMap((l) => l.exercises).filter((e) => e.playable).length;
+  const all = labs.flatMap((l) => l.exercises).length;
+  $('#playable').hidden = ready === all;
   $('#message').textContent = shown
-    ? `${ready} exercises can be played in the browser (in blue). The rest open their guide on GitHub.`
+    ? ready === all ? `${shown} ${shown === 1 ? 'exercise' : 'exercises'}` : `${ready} exercises can be played in the browser (in blue). The rest open their guide on GitHub.`
     : 'No exercise matches. Try another level or language.';
 }
 
