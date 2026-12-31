@@ -247,6 +247,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         const suite = variant.suite === variant.test ? tests : await runTests(id, variant, variant.suite, SUITE_LIMIT_MS);
         if (!await docker.running(id)) throw fail('The exercise stopped in the middle of the tests. Your code is kept.');
         s.lastTest = { at: Date.now(), ...tests };
+        s.submittedOk = tests.ok;
         await persist(s);
         return { tests, suite, baseline: s.baseline ?? null };
       } finally { testing.delete(id); end(); }
@@ -270,7 +271,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         const s = find(id);
         const { variant } = await load(s);
         await copyChanges(s, variant, path.join(dirOf(id), 'submitted'), path.join(target, `${s.exercise.replace('/', '-')}-${s.variant}`),
-          { exercise: s.exercise, variant: s.variant, passed: s.lastTest?.ok ?? null });
+          { exercise: s.exercise, variant: s.variant, passed: s.submittedOk ?? null });
       }
       for (const [file, text] of Object.entries(files)) await writeFile(path.join(target, file), text);
       await giveToOwner(target);

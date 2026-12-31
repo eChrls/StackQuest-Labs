@@ -83,7 +83,7 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
       return li;
     });
     return [el('h2', { textContent: 'Follow-up questions' }),
-      el('p', { textContent: 'Answer each one out loud, as you would to the person interviewing you. Then compare. Nothing here is recorded.' }),
+      el('p', { textContent: 'Answer each one out loud, as you would to the person interviewing you. Then compare. Nobody grades them.' }),
       el('ol', { className: 'questions' }, ...items), el('div', { className: 'actions' }, button('See the report', 'primary', (b) => send('report', undefined, b)))];
   }
 
@@ -186,8 +186,8 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
 
     clock(since) {
       const left = i.phase === 'running' ? Math.max(0, i.leftMs - since) : i.leftMs;
-      $('#clock').hidden = ['questions', 'done'].includes(i.phase);
-      $('#clock').textContent = clock(left);
+      // Empty and not hidden: it keeps the buttons in their place.
+      $('#clock').textContent = ['questions', 'done'].includes(i.phase) ? '' : clock(left);
       $('#clock').setAttribute('aria-label', 'Time left');
       $('#clock').classList.toggle('low', left <= 5 * 60_000);
       if (i.phase !== 'running') { warned = null; return; }

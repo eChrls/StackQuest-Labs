@@ -295,10 +295,13 @@ test('saving writes the report and the submitted code together, only at the end'
   await assert.rejects(w.interviews.save(id), code(409));
   await writeFile(path.join(w.ws[session], 'app/new.py'), 'mine\n'); w.time.now += 3 * MIN;
   await w.interviews.submit(id); await w.phase(id, 'break'); await w.interviews.end(id); await w.interviews.report(id);
+  // With the guide applied, the tests pass. The copy is about what was submitted.
+  await w.sessions.resume(session); w.results.test = { a: 'pass' }; await w.interviews.act('test', session);
   const { saved } = await w.interviews.save(id);
   assert.match(saved, /interview-algorithms$/);
   const dir = path.join(w.dirs.attemptsDir, saved);
   assert.deepEqual((await readdir(dir)).sort(), ['lab-10-E1-python', 'report.json', 'report.md']);
+  assert.equal(JSON.parse(await readFile(path.join(dir, 'lab-10-E1-python/summary.json'))).passed, false);
   assert.match(await readFile(path.join(dir, 'report.md'), 'utf8'), /03:00 of 45:00/);
   assert.equal(JSON.parse(await readFile(path.join(dir, 'report.json'))).usedMs, 3 * MIN);
 });
