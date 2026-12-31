@@ -5,3 +5,5 @@ lab-10-leetcode-interview/lab text eol=lf
 .githooks/* text eol=lf
 workbench/java/stackquest-mvn text eol=lf
 Dockerfile text eol=lf
+workbench/web-java/stackquest-spring text eol=lf
+workbench/common/app/stackquest-app text eol=lf
