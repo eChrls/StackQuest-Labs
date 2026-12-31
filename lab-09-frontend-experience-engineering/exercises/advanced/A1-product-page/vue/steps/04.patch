@@ -1,0 +1,111 @@
+diff --git a/apps/product-vue/src/App.vue b/apps/product-vue/src/App.vue
+index 341e962..72ca13f 100644
+--- a/apps/product-vue/src/App.vue
++++ b/apps/product-vue/src/App.vue
+@@ -1,6 +1,7 @@
+ <script setup lang="ts">
+ import { computed, onMounted, ref } from 'vue';
+ import { useProduct } from './composables/useProduct';
++import { useSeo } from './composables/useSeo';
+ 
+ const { product, related, category, loading, error, load } = useProduct();
+ onMounted(load);
+@@ -23,6 +24,8 @@ const effectivePrice = computed(() => {
+ 
+ const activeImage = ref(0);
+ const mainImage = computed(() => product.value?.images[activeImage.value] ?? '');
++
++useSeo(() => ({ product: product.value, category: category.value, price: effectivePrice.value }));
+ </script>
+ 
+ <template>
+diff --git a/apps/product-vue/src/composables/useSeo.ts b/apps/product-vue/src/composables/useSeo.ts
+new file mode 100644
+index 0000000..67e7558
+--- /dev/null
++++ b/apps/product-vue/src/composables/useSeo.ts
+@@ -0,0 +1,84 @@
++import { watchEffect } from 'vue';
++import type { Category, Product } from '../types';
++
++const AVAILABILITY = {
++  in_stock: 'InStock',
++  low_stock: 'LimitedAvailability',
++  out_of_stock: 'OutOfStock',
++} as const;
++
++interface Page {
++  product: Product | null;
++  category: Category | null;
++  price: number;
++}
++
++/** Returns the element of the head, creating it the first time: never a second copy. */
++function inHead<T extends HTMLElement>(selector: string, create: () => T): T {
++  return document.head.querySelector<T>(selector) ?? document.head.appendChild(create());
++}
++
++function setMeta(attribute: 'name' | 'property', key: string, content: string) {
++  inHead(`meta[${attribute}="${key}"]`, () => {
++    const tag = document.createElement('meta');
++    tag.setAttribute(attribute, key);
++    return tag;
++  }).content = content;
++}
++
++function setJsonLd(id: string, data: object) {
++  inHead(`#${id}`, () => Object.assign(document.createElement('script'), { id, type: 'application/ld+json' })).textContent =
++    JSON.stringify(data);
++}
++
++export function useSeo(page: () => Page) {
++  // Runs again when the product arrives and when another finish changes the price.
++  watchEffect(() => {
++    const { product, category, price } = page();
++    if (!product) return;
++    const url = location.origin + location.pathname;
++    const images = product.images.map((image) => new URL(image, location.origin).href);
++    const title = `${product.name} | Terra & Co.`;
++
++    document.title = title;
++    setMeta('name', 'description', product.shortDescription);
++    setMeta('property', 'og:type', 'product');
++    setMeta('property', 'og:url', url);
++    setMeta('property', 'og:title', title);
++    setMeta('property', 'og:description', product.shortDescription);
++    setMeta('property', 'og:image', images[0]);
++    inHead('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' })).href = url;
++
++    setJsonLd('product-schema', {
++      '@context': 'https://schema.org',
++      '@type': 'Product',
++      name: product.name,
++      description: product.description,
++      image: images,
++      offers: {
++        '@type': 'Offer',
++        url,
++        price,
++        priceCurrency: product.currency,
++        availability: `https://schema.org/${AVAILABILITY[product.availability]}`,
++      },
++    });
++
++    // The same trail as the visible breadcrumbs.
++    const trail = [
++      { name: 'Home', path: '/' },
++      ...(category ? [{ name: category.name, path: `/catalog?category=${category.id}` }] : []),
++      { name: product.name, path: location.pathname },
++    ];
++    setJsonLd('breadcrumb-schema', {
++      '@context': 'https://schema.org',
++      '@type': 'BreadcrumbList',
++      itemListElement: trail.map((step, i) => ({
++        '@type': 'ListItem',
++        position: i + 1,
++        name: step.name,
++        item: new URL(step.path, location.origin).href,
++      })),
++    });
++  });
++}

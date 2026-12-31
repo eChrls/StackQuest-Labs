@@ -1,0 +1,41 @@
+diff --git a/apps/catalog-angular/src/app/app.css b/apps/catalog-angular/src/app/app.css
+index 8c73419..f1a590c 100644
+--- a/apps/catalog-angular/src/app/app.css
++++ b/apps/catalog-angular/src/app/app.css
+@@ -127,6 +127,11 @@
+ }
+ 
+ .expand-trigger {
++  /* Looks like the link it replaces. */
++  border: none;
++  background: none;
++  padding: 2px 0;
++  font-family: inherit;
+   color: #1a5aa8;
+   cursor: pointer;
+   font-size: 12px;
+diff --git a/apps/catalog-angular/src/app/app.html b/apps/catalog-angular/src/app/app.html
+index e390d78..09465cb 100644
+--- a/apps/catalog-angular/src/app/app.html
++++ b/apps/catalog-angular/src/app/app.html
+@@ -50,10 +50,17 @@
+         <span class="badge {{ product.availability }}">{{ availabilityLabel(product.availability) }}</span>
+         <p class="short-description">{{ product.shortDescription }}</p>
+ 
+-        <div class="expand-trigger" (click)="toggleExpand(product.id)">
++        <!-- A button can be focused and answers to Enter and Space without extra code. -->
++        <button
++          type="button"
++          class="expand-trigger"
++          [attr.aria-expanded]="isExpanded(product.id)"
++          [attr.aria-controls]="'details-' + product.id"
++          (click)="toggleExpand(product.id)"
++        >
+           {{ isExpanded(product.id) ? 'Hide details' : 'Show details' }}
+-        </div>
+-        <div class="details" *ngIf="isExpanded(product.id)">
++        </button>
++        <div class="details" [id]="'details-' + product.id" [hidden]="!isExpanded(product.id)">
+           <p>{{ product.description }}</p>
+         </div>
+       </div>

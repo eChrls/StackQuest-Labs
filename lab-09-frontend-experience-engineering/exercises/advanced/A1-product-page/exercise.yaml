@@ -1,0 +1,26 @@
+id: A1
+level: advanced
+family: frontend/accessible-widgets-structured-data
+minutes: 75
+variants:
+  vue:
+    label: Vue
+    image: web
+    source: lab-09-frontend-experience-engineering
+    exclude: [apps/landing-vue, apps/catalog-angular, qa/playwright/tests/easy.spec.ts, qa/playwright/tests/intermediate.spec.ts]
+    open: apps/product-vue/src/App.vue
+    test: sh qa/playwright/web-test.sh advanced dev:product 5174
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-09/node_modules
+    hosts: [cms-api]
+    app:
+      port: 5174
+      processes:
+        - name: cms
+          in: services/cms-api
+          run: npm start
+          ready: http://127.0.0.1:4000/healthz
+        - name: web
+          run: npm run dev:product
+          ready: http://127.0.0.1:5174/

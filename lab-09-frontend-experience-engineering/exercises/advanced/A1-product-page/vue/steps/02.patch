@@ -1,0 +1,105 @@
+diff --git a/apps/product-vue/src/App.vue b/apps/product-vue/src/App.vue
+index f253c12..de25d82 100644
+--- a/apps/product-vue/src/App.vue
++++ b/apps/product-vue/src/App.vue
+@@ -11,12 +11,14 @@ function selectVariant(id: string) {
+   selectedVariantId.value = id;
+ }
+ 
++const selectedVariant = computed(() => {
++  const options = product.value?.variants?.options ?? [];
++  return options.find((opt) => opt.id === selectedVariantId.value) ?? options[0];
++});
++
+ const effectivePrice = computed(() => {
+   if (!product.value) return 0;
+-  const variants = product.value.variants;
+-  if (!variants) return product.value.price;
+-  const selected = variants.options.find((opt) => opt.id === selectedVariantId.value) ?? variants.options[0];
+-  return product.value.price + (selected?.priceDelta ?? 0);
++  return product.value.price + (selectedVariant.value?.priceDelta ?? 0);
+ });
+ 
+ const activeImage = ref(0);
+@@ -62,22 +64,29 @@ const mainImage = computed(() => product.value?.images[activeImage.value] ?? '')
+         </p>
+         <p class="short-description">{{ product.shortDescription }}</p>
+ 
+-        <div v-if="product.variants" class="variants">
+-          <p class="variants-label">{{ product.variants.label }}</p>
++        <!-- Native radios: one tab stop, arrow keys and a checked state at no cost. -->
++        <fieldset v-if="product.variants" class="variants">
++          <legend class="variants-label">{{ product.variants.label }}: {{ selectedVariant?.label }}</legend>
+           <div class="swatches">
+-            <span
++            <label
+               v-for="opt in product.variants.options"
+               :key="opt.id"
+               class="swatch"
+-              :class="{ selected: (selectedVariantId ?? product.variants.options[0].id) === opt.id }"
+               :style="opt.swatch ? { backgroundColor: opt.swatch } : {}"
+               :title="opt.label"
+-              @click="selectVariant(opt.id)"
+             >
++              <input
++                type="radio"
++                name="variant"
++                :value="opt.id"
++                :aria-label="opt.label"
++                :checked="opt.id === selectedVariant?.id"
++                @change="selectVariant(opt.id)"
++              />
+               <span v-if="!opt.swatch" class="swatch-text">{{ opt.label }}</span>
+-            </span>
++            </label>
+           </div>
+-        </div>
++        </fieldset>
+ 
+         <button type="button" class="cta" :disabled="product.availability === 'out_of_stock'">
+           {{ product.availability === 'out_of_stock' ? 'Out of stock' : 'Add to cart' }}
+diff --git a/apps/product-vue/src/style.css b/apps/product-vue/src/style.css
+index bce61ba..18cbeb8 100644
+--- a/apps/product-vue/src/style.css
++++ b/apps/product-vue/src/style.css
+@@ -121,7 +121,14 @@ h1 {
+   margin: 0 0 24px;
+ }
+ 
++.variants {
++  border: none;
++  margin: 0;
++  padding: 0;
++}
++
+ .variants-label {
++  padding: 0;
+   font-size: 13px;
+   color: #6b6156;
+   margin: 0 0 8px;
+@@ -144,11 +151,24 @@ h1 {
+   background: #eee;
+ }
+ 
+-.swatch.selected {
++/* Hidden to the eye, still focusable and readable: the label is what is seen. */
++.swatch input {
++  position: absolute;
++  opacity: 0;
++  width: 1px;
++  height: 1px;
++}
++
++.swatch:has(input:checked) {
+   outline: 2px solid #1f1c19;
+   outline-offset: 2px;
+ }
+ 
++.swatch:has(input:focus-visible) {
++  outline: 3px solid #8a5a2b;
++  outline-offset: 3px;
++}
++
+ .swatch-text {
+   font-size: 10px;
+ }

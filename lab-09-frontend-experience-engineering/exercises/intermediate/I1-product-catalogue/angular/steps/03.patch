@@ -1,0 +1,37 @@
+diff --git a/apps/catalog-angular/src/app/app.css b/apps/catalog-angular/src/app/app.css
+index f1a590c..a6830f2 100644
+--- a/apps/catalog-angular/src/app/app.css
++++ b/apps/catalog-angular/src/app/app.css
+@@ -121,6 +121,16 @@
+   color: #a33;
+ }
+ 
++.empty-state {
++  margin: 0;
++  padding: 0 16px;
++}
++
++.empty-state span {
++  display: block;
++  padding-top: 16px;
++}
++
+ .short-description {
+   color: #555;
+   margin: 4px 0;
+diff --git a/apps/catalog-angular/src/app/app.html b/apps/catalog-angular/src/app/app.html
+index 09465cb..2fab084 100644
+--- a/apps/catalog-angular/src/app/app.html
++++ b/apps/catalog-angular/src/app/app.html
+@@ -41,6 +41,11 @@
+     </label>
+   </header>
+ 
++  <!-- The region is always there: screen readers announce what changes inside it. -->
++  <p class="empty-state" role="status">
++    <span *ngIf="filteredProducts().length === 0">No products found. Try another search or category.</span>
++  </p>
++
+   <main class="product-list" [class.list]="view() === 'list'">
+     <div class="card" *ngFor="let product of filteredProducts()">
+       <img [src]="product.images[0]" [alt]="product.name" />

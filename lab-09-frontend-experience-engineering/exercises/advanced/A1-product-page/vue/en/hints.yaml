@@ -1,0 +1,19 @@
+- file: apps/product-vue/src/App.vue
+  anchor: const mainImage = computed(
+  text: >-
+    The main picture is decided here, and nothing can change the decision. What state is missing, and
+    what kind of element should change it?
+- file: apps/product-vue/src/App.vue
+  anchor: class="swatch"
+  text: >-
+    A finish is one choice among several. HTML has had a control for exactly that for decades, with
+    keyboard behaviour included. It can be styled to look like a swatch.
+- file: apps/product-vue/src/App.vue
+  anchor: <dl class="specs">
+  text: >-
+    Is there an element that shows and hides content with no JavaScript at all?
+- file: apps/product-vue/src/App.vue
+  anchor: const effectivePrice = computed(
+  text: >-
+    The metadata has to follow the product and also this price. Writing it once after loading is not
+    enough: what in Vue runs again when anything it read changes?

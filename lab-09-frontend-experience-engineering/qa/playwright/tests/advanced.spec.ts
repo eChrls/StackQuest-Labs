@@ -1,66 +1,109 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { getJsonLdBlocks, findByType } from '../helpers/jsonld';
 
+const PRODUCT = '/api/products/aurora-desk-lamp';
+const fixture = async (page: Page) => (await page.request.get(PRODUCT)).json();
+
+const ready = async (page: Page) => {
+  await page.goto('/');
+  await expect(page.locator('.gallery-main')).toBeVisible();
+};
+
+/** The only JSON-LD block of a type, or undefined while there is none or several. */
+async function block(page: Page, type: string): Promise<Record<string, any> | undefined> {
+  const found = (await getJsonLdBlocks(page)).filter((b) => findByType([b], type));
+  return found.length === 1 ? findByType(found, type) : undefined;
+}
+
 test.describe('Advanced — Product detail (Vue)', () => {
-  test('the gallery lets the user browse every product image', async ({ page }) => {
-    await page.goto('/');
-    const mainImage = page.locator('.gallery-main');
-    const initialSrc = await mainImage.getAttribute('src');
-
-    const thumbs = page.locator('.gallery-thumbs img');
+  test('every gallery image can be chosen with the mouse and the keyboard', async ({ page }) => {
+    await ready(page);
+    const main = page.locator('.gallery-main');
+    const thumbs = page.locator('.gallery-thumbs').getByRole('button');
     await expect(thumbs).toHaveCount(4);
-    await thumbs.nth(1).click();
 
-    await expect(mainImage).not.toHaveAttribute('src', initialSrc ?? '');
+    for (const i of [1, 2, 3, 0]) {
+      const thumb = thumbs.nth(i);
+      if (i % 2) await thumb.click();
+      else {
+        await thumb.focus();
+        await page.keyboard.press('Enter');
+      }
+      await expect(main).toHaveAttribute('src', (await thumb.locator('img').getAttribute('src'))!);
+      await expect(page.locator('.gallery-thumbs [aria-pressed="true"], .gallery-thumbs [aria-current="true"]')).toHaveCount(1);
+      expect(await thumb.evaluate((el) => el.getAttribute('aria-pressed') ?? el.getAttribute('aria-current'))).toBe('true');
+    }
   });
 
-  test('specifications are presented as an accessible disclosure', async ({ page }) => {
-    await page.goto('/');
-    const toggle = page.getByRole('button', { name: /specifications/i });
+  test('specifications are a disclosure that starts closed and can be closed again', async ({ page }) => {
+    const { specs } = await fixture(page);
+    await ready(page);
+    const toggle = page.locator('button, summary').filter({ hasText: /specifications/i });
+    const value = page.getByText(specs[0].value, { exact: true });
+    const expanded = () =>
+      toggle.evaluate((el) => (el.tagName === 'SUMMARY' ? String((el.parentElement as HTMLDetailsElement).open) : el.getAttribute('aria-expanded')));
+
     await expect(toggle).toBeVisible();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(value).toBeHidden();
+    expect(await expanded()).toBe('false');
 
-    await toggle.click();
-    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  });
-
-  test('variant selection is keyboard-operable with correct roles and updates the price', async ({ page }) => {
-    await page.goto('/');
-    const priceText = await page.locator('.price').innerText();
-    const basePrice = Number.parseFloat(priceText);
-
-    const options = page.getByRole('radio');
-    await expect(options).toHaveCount(3);
-
-    await options.nth(2).focus();
-    await expect(options.nth(2)).toBeFocused();
+    await toggle.focus();
     await page.keyboard.press('Enter');
-    await expect(options.nth(2)).toHaveAttribute('aria-checked', 'true');
+    await expect(value).toBeVisible();
+    await expect.poll(expanded).toBe('true');
 
-    const updatedPriceText = await page.locator('.price').innerText();
-    const updatedPrice = Number.parseFloat(updatedPriceText);
-    expect(updatedPrice).not.toBe(basePrice);
+    await page.keyboard.press('Enter');
+    await expect(value).toBeHidden();
+    await expect.poll(expanded).toBe('false');
   });
 
-  test('ships Product, Offer and BreadcrumbList JSON-LD with real values', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.locator('.gallery-main')).toBeVisible();
-    const blocks = await getJsonLdBlocks(page);
+  test('finishes behave as a radio group and update the price', async ({ page }) => {
+    const { price, variants } = await fixture(page);
+    await ready(page);
+    const options = page.getByRole('radio');
+    await expect(options).toHaveCount(variants.options.length);
+    for (const option of variants.options) await expect(page.getByRole('radio', { name: option.label })).toHaveCount(1);
+    await expect(options.first()).toBeChecked();
 
-    const productBlock = findByType(blocks, 'Product');
-    expect(productBlock, 'expected a Product JSON-LD block').toBeTruthy();
-    expect(productBlock?.['name']).toBeTruthy();
-    expect(productBlock?.['image']).toBeTruthy();
+    const shown = async () => Number.parseFloat(await page.locator('.price').innerText());
+    await options.first().focus();
+    for (const i of [1, 2]) {
+      await page.keyboard.press('ArrowRight');
+      await expect(options.nth(i)).toBeChecked();
+      await expect(options.nth(i)).toBeFocused();
+      await expect(options.nth(i - 1)).not.toBeChecked();
+      await expect.poll(shown).toBe(price + variants.options[i].priceDelta);
+    }
+  });
 
-    const offer = productBlock?.['offers'] as Record<string, unknown> | undefined;
-    expect(offer?.['@type']).toBe('Offer');
-    expect(typeof offer?.['price']).toBe('number');
-    expect(offer?.['priceCurrency']).toBeTruthy();
-    expect(String(offer?.['availability'] ?? '')).toContain('schema.org');
+  test('ships metadata, Product, Offer and BreadcrumbList that match the page', async ({ page }) => {
+    const original = await fixture(page);
+    const changed = { ...original, name: 'Test Lantern', availability: 'out_of_stock' };
+    await page.route(`**${PRODUCT}`, (route) => route.fulfill({ json: changed }));
+    await ready(page);
 
-    const breadcrumbs = findByType(blocks, 'BreadcrumbList');
-    expect(breadcrumbs, 'expected a BreadcrumbList JSON-LD block').toBeTruthy();
-    const items = breadcrumbs?.['itemListElement'];
-    expect(Array.isArray(items) && items.length).toBe(3);
+    await expect(page).toHaveTitle(/Test Lantern/);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', changed.shortDescription);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /^https?:\/\//);
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', /Test Lantern/);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute('content', changed.shortDescription);
+    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https?:\/\/.+aurora-desk-lamp-1\.svg$/);
+
+    await expect.poll(async () => (await block(page, 'Product'))?.['name']).toBe('Test Lantern');
+    const product = (await block(page, 'Product'))!;
+    expect(String(product['image'])).toContain('aurora-desk-lamp');
+    expect(product['offers']).toMatchObject({ '@type': 'Offer', price: changed.price, priceCurrency: changed.currency });
+    expect(product['offers']['availability']).toMatch(/^https?:\/\/schema\.org\/OutOfStock$/);
+
+    const trail = (await block(page, 'BreadcrumbList'))?.['itemListElement'] as Array<Record<string, any>>;
+    const visible = await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('listitem').allTextContents();
+    expect(trail?.map((entry) => entry['name'])).toEqual(visible.map((text) => text.trim()));
+    expect(trail?.map((entry) => entry['position'])).toEqual([1, 2, 3]);
+
+    await page.getByRole('radio').nth(2).focus();
+    await page.keyboard.press('Space');
+    await expect
+      .poll(async () => (await block(page, 'Product'))?.['offers']?.['price'])
+      .toBe(changed.price + changed.variants.options[2].priceDelta);
   });
 });

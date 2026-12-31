@@ -1,0 +1,20 @@
+- file: apps/catalog-angular/src/app/app.ts
+  anchor: view = signal<ViewMode>('grid')
+  text: >-
+    A signal lives in memory, and a reload throws the memory away. Where can the browser keep a value
+    for one session? Think about both moments: saving it and reading it back.
+- file: apps/catalog-angular/src/app/app.html
+  anchor: class="expand-trigger"
+  text: >-
+    Press `Tab` through a card. What gets skipped? Some HTML elements come with focus and keyboard
+    activation; this one does not.
+- file: apps/catalog-angular/src/app/app.html
+  anchor: '*ngFor="let product of filteredProducts()"'
+  text: >-
+    What does this loop draw when the list is empty? A message that appears later has to be somewhere
+    a screen reader is already listening.
+- file: apps/catalog-angular/src/app/app.ts
+  anchor: filteredProducts = computed(
+  text: >-
+    The structured data describes what is on screen. This signal already knows what that is. Which
+    Angular tool runs some code again every time a signal changes?
