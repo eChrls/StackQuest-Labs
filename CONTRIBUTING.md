@@ -52,6 +52,26 @@ Exercises whose application can be seen in a browser declare it in `exercise.yam
 - For browser tests, use Playwright from the `web` image. It runs without root and without a sandbox of its own.
 - `verify.js` also checks that the application opens at the start and after the guide.
 
+## Code review exercises
+
+With `format: review` in its `exercise.yaml`, an exercise is a change to review instead of code to fix: the learner comments on its lines, sends the review and compares it with the real problems. Copy E1 in `lab-16-code-review`. Besides the usual files, each variant has:
+
+| File | Content |
+|---|---|
+| `change.patch` | The change, over the project in `source`: 60 to 200 lines, with its own tests, all green |
+| `en/review.yaml` | `problems`: 4 to 7, each with `severity` (`blocking`, `important` or `minor`), `kind` and `at`, its places. `fine`: one or two things that look wrong and are right, each with `title`, `text` and `at` |
+| `en/walkthrough.md` and `steps/NN.patch` | One step per problem, **in the same order as in `review.yaml`**. Each step has a paragraph that begins with `**Impact.**` and a better version of the code |
+| `proof/` | Tests that show that each problem is real, with the folders of the project. Their names begin with `problem_N`. The key `proof` of `exercise.yaml` runs them |
+
+- `en/statement.md` is the author's description. It has to say what the reader needs to tell a problem from a decision: rules, sizes, who calls. Never where the problems are.
+- A place is a `file` and a piece of a line that appears only once in the change, `from`, with an optional `to`. With only `file`, it is the whole file: for missing tests.
+- If a problem can be seen in two places, such as a query and the method that uses it, give both.
+- The rest of the change has to be good. If a reader finds a problem that is not on the list, put it on the list or fix it.
+- The list and the guide never enter a session until the review is sent or the learner gives up. `proof/` never does.
+- A review does not appear in interview mode, which measures with tests.
+
+`verify.js` checks that the tests of the author pass, that every `problem_N` fails with the change and passes after the guide, that the places exist, and that an empty review or one that marks everything does not pass.
+
 ## Work images
 
 Each folder of `workbench/` is an image with the editor and the tools of a language. Their Dockerfiles start with `FROM workbench-base`, or `FROM workbench-jvm` for Java: the launcher builds that one first. To build one by hand, use `docker compose run --rm launcher node bin/images.js build python`.

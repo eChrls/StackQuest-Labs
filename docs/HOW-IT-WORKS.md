@@ -37,6 +37,13 @@ If you prefer not to give that access, each lab can also be run by hand: its REA
 | Open exercises | Docker volumes `stackquest-<id>-workspace` |
 | Tools | Docker images `ghcr.io/echrls/stackquest-workbench`, or `stackquest/workbench-*` if they were built here |
 
+## Code reviews
+
+- **Your comments** are saved in the session as you write them. The project is there too, to look around and run its tests, but nothing you change in it counts.
+- **The comparison** looks only at the lines you marked, with a small margin. It does not read your text.
+- **The answers** stay in StackQuest until you send the review or give up: neither the page nor the container of the exercise has them before.
+- **Save copy** writes your review and its result to `review.md`, next to the project.
+
 ## Interview mode
 
 - **Choice.** One to three exercises at random, whose estimated time fits in yours, one after the other. An exercise counts as done if you solved it, opened its guide or saw it in an interview. If none is left, you can include the ones you have done.
