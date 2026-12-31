@@ -1,0 +1,12 @@
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "public void updateStatus("
+  text: >-
+    Make a table of four by four: current status and requested status. Which boxes does the condition here reject?
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "requested!=PaymentStatus.CAPTURED"
+  text: >-
+    With `&&`, asking for `CAPTURED` passes whatever the current status is.
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "throw new InvalidTransitionException()"
+  text: >-
+    List what is allowed instead of what is forbidden: the condition becomes "anything that is not one of these two".

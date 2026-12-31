@@ -1,0 +1,13 @@
+- file: backend/src/main/java/com/lab3/mapper/PaymentMapper.java
+  anchor: "public PaymentDto toDto("
+  text: >-
+    The answer is built here, field by field. Compare each argument with the order of the fields of the DTO.
+- file: backend/src/main/java/com/lab3/mapper/PaymentMapper.java
+  anchor: "payment.getMerchant().getId(), payment.getMerchant().getId()"
+  text: >-
+    The same value is passed twice. When you fix it, run the app and read the backend output, not only the screen.
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "public PaymentDto find("
+  text: >-
+    The merchant is loaded only when somebody asks for more than its id (`FetchType.LAZY`).
+    Who keeps the database session open at that moment? `open-in-view` is off in `application.yml`.

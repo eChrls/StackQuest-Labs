@@ -1,0 +1,13 @@
+- file: frontend/src/App.tsx
+  anchor: "async function changeStatus("
+  text: >-
+    Read what happens after the request succeeds. What does React receive, and is it different from what it had?
+- file: frontend/src/App.tsx
+  anchor: "selected.status=next; setSelected(selected);"
+  text: >-
+    The object is edited and then handed back. React compares by identity: the same object means nothing changed.
+- file: frontend/src/hooks/usePayments.ts
+  anchor: "[merchantId,status,page]"
+  text: >-
+    The list is a second copy of the same data. This effect only runs again when one of these values changes,
+    and a capture changes none of them.

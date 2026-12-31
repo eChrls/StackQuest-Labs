@@ -7,7 +7,6 @@ variants:
     label: React
     image: web-java
     source: lab-03-react-spring-fullstack
-    exclude: [backend/advanced_checks.py]
     open: frontend/src/App.tsx
     test: cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml src/test/T1.pagination.test.tsx
     suite: cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml

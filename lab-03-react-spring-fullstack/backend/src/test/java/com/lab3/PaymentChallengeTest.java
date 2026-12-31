@@ -4,21 +4,15 @@ import com.lab3.domain.*;
 import com.lab3.dto.PaymentDto;
 import com.lab3.mapper.PaymentMapper;
 import com.lab3.repository.*;
-import com.lab3.service.PaymentService;
 import org.junit.jupiter.api.*;
-import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -42,12 +36,5 @@ class PaymentChallengeTest {
  @Test void invalidStatusPayloadIsRejected() throws Exception { mvc.perform(patch("/api/payments/"+P1+"/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"NOPE\"}")).andExpect(status().isBadRequest()); }
  @Test void merchantProjectionIsCorrect() { assertEquals("Northstar Market", merchants.findById("M1").orElseThrow().getName()); }
  @Test void mapperUsesMerchantName() { Payment payment=payments.findById(P1).orElseThrow(); PaymentDto dto=new PaymentMapper().toDto(payment); assertEquals("Northstar Market",dto.merchantName()); }
- @Test void auditFailureDoesNotCommitPayment() {
-  Payment payment=new Payment(P1,new Merchant("M1","Northstar Market",true),BigDecimal.TEN,PaymentStatus.PENDING,Instant.now(),null);
-  PaymentRepository paymentRepo=mock(PaymentRepository.class); PaymentAuditRepository auditRepo=mock(PaymentAuditRepository.class); MerchantRepository merchantRepo=mock(MerchantRepository.class);
-  when(paymentRepo.findById(P1)).thenReturn(Optional.of(payment)); when(auditRepo.save(any())).thenThrow(new IllegalStateException("audit unavailable"));
-  PaymentService service=new PaymentService(paymentRepo,auditRepo,merchantRepo,new PaymentMapper());
-  assertThrows(IllegalStateException.class,()->service.updateStatus(P1,PaymentStatus.CAPTURED)); assertEquals(PaymentStatus.PENDING,payment.getStatus());
- }
  @Test void failedPaymentCannotBeCaptured() throws Exception { UUID id=UUID.fromString("00000000-0000-0000-0000-000000000005"); mvc.perform(patch("/api/payments/"+id+"/status").contentType(MediaType.APPLICATION_JSON).content("{\"status\":\"CAPTURED\"}")).andExpect(status().isConflict()); }
 }

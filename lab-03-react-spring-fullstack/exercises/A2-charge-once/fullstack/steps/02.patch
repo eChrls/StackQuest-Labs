@@ -1,0 +1,71 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index 01d85f4..6013b23 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -16,6 +16,6 @@ export default function App() {
+   <section className="payments"><div className="toolbar"><div><p className="eyebrow">PAYMENT LEDGER</p><h2>{merchantId ?? 'Choose a merchant'}</h2></div><label>Status <select aria-label="Payment status" value={status} onChange={e=>{setStatus(e.target.value as PaymentStatus|'ALL');setPage(1)}}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label></div>
+    {loading&&<p>Loading payments...</p>}{error&&<p role="alert">{error}</p>}{data&&<><div className="payment-list">{data.content.map(p=><button className="payment" key={p.id} onClick={()=>getPayment(p.id).then(setSelected).catch(e=>setMessage(e.message))}><span className={`dot ${p.status.toLowerCase()}`}></span><span><strong>{p.description||'Untitled payment'}</strong><small>{p.id.slice(-8)} · {new Date(p.createdAt).toLocaleDateString()}</small></span><b>${p.amount.toFixed(2)}</b><em>{p.status}</em></button>)}</div><nav className="pager"><button disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button><span>Page {page} of {data.totalPages}</span><button disabled={page>=data.totalPages} onClick={()=>setPage(page+1)}>Next</button></nav></>}
+   </section></section>
+-  {selected&&<section className="detail"><div><p className="eyebrow">PAYMENT DETAIL</p><h2>{selected.description||'Untitled payment'}</h2><p>{selected.merchantName} · {selected.merchantId}</p></div><dl><dt>Amount</dt><dd>${selected.amount.toFixed(2)}</dd><dt>Status</dt><dd>{selected.status}</dd><dt>Created</dt><dd>{new Date(selected.createdAt).toLocaleString()}</dd><dt>Payment ID</dt><dd>{selected.id}</dd></dl>{selected.status==='PENDING'&&<div className="actions" key={selected.id}><ChargeButton key={selected.id} paymentId={selected.id} onCharged={()=>getPayment(selected.id).then(setSelected)}/><button onClick={()=>changeStatus('FAILED')}>Mark failed</button></div>}</section>}
++  {selected&&<section className="detail"><div><p className="eyebrow">PAYMENT DETAIL</p><h2>{selected.description||'Untitled payment'}</h2><p>{selected.merchantName} · {selected.merchantId}</p></div><dl><dt>Amount</dt><dd>${selected.amount.toFixed(2)}</dd><dt>Status</dt><dd>{selected.status}</dd><dt>Created</dt><dd>{new Date(selected.createdAt).toLocaleString()}</dd><dt>Payment ID</dt><dd>{selected.id}</dd></dl>{selected.status==='PENDING'&&<div className="actions" key={selected.id}><ChargeButton key={selected.id} paymentId={selected.id} onCharged={notice=>{if(notice)setMessage(notice);return getPayment(selected.id).then(setSelected);}}/><button onClick={()=>changeStatus('FAILED')}>Mark failed</button></div>}</section>}
+   {message&&<p role="status" className="toast">{message}</p>}</main>;
+ }
+diff --git a/frontend/src/api/charges.ts b/frontend/src/api/charges.ts
+index 3932c7f..3975f24 100644
+--- a/frontend/src/api/charges.ts
++++ b/frontend/src/api/charges.ts
+@@ -1,7 +1,10 @@
+ const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:18083';
+ 
+-export async function chargePayment(paymentId: string) {
+-  const response = await fetch(`${baseUrl}/api/payments/${paymentId}/charge`, { method: 'POST' });
++export class AlreadyCharged extends Error {}
++
++export async function chargePayment(paymentId: string, key: string) {
++  const response = await fetch(`${baseUrl}/api/payments/${paymentId}/charge`, { method: 'POST', headers: { 'Idempotency-Key': key } });
++  if (response.status === 409) throw new AlreadyCharged();
+   if (!response.ok) throw new Error('The charge failed');
+   return response.json();
+ }
+diff --git a/frontend/src/components/ChargeButton.tsx b/frontend/src/components/ChargeButton.tsx
+index f7938cd..ac5f44f 100644
+--- a/frontend/src/components/ChargeButton.tsx
++++ b/frontend/src/components/ChargeButton.tsx
+@@ -1,22 +1,30 @@
+-import { useState } from 'react';
+-import { chargePayment } from '../api/charges';
++import { useRef, useState } from 'react';
++import { AlreadyCharged, chargePayment } from '../api/charges';
+ 
+-export default function ChargeButton({ paymentId, onCharged }: { paymentId: string; onCharged: () => void }) {
++export default function ChargeButton({ paymentId, onCharged }: { paymentId: string; onCharged: (notice?: string) => void }) {
+   const [error, setError] = useState('');
++  const [busy, setBusy] = useState(false);
++  // One key for this intention to charge: every retry sends it again.
++  const key = useRef(crypto.randomUUID());
+ 
+   async function charge() {
+     setError('');
++    setBusy(true);
+     try {
+-      await chargePayment(paymentId);
++      await chargePayment(paymentId, key.current);
+       onCharged();
+-    } catch {
+-      setError('The charge failed. Try again.');
++    } catch (e) {
++      // Another screen got there first: show what is true instead of an error.
++      if (e instanceof AlreadyCharged) onCharged('This payment was already charged');
++      else setError('The charge failed. Try again.');
++    } finally {
++      setBusy(false);
+     }
+   }
+ 
+   return (
+     <>
+-      <button onClick={charge}>Charge</button>
++      <button onClick={charge} disabled={busy}>{busy ? 'Charging...' : 'Charge'}</button>
+       {error && <p role="alert">{error}</p>}
+     </>
+   );

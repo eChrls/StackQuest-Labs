@@ -1,0 +1,76 @@
+diff --git a/backend/src/main/java/com/lab3/controller/PaymentSearchController.java b/backend/src/main/java/com/lab3/controller/PaymentSearchController.java
+index 164a49a..2074e09 100644
+--- a/backend/src/main/java/com/lab3/controller/PaymentSearchController.java
++++ b/backend/src/main/java/com/lab3/controller/PaymentSearchController.java
+@@ -1,14 +1,22 @@
+ package com.lab3.controller;
+ 
++import com.lab3.domain.Payment;
++import com.lab3.domain.PaymentStatus;
+ import com.lab3.dto.PaymentDto;
++import com.lab3.dto.PaymentPageDto;
+ import com.lab3.mapper.PaymentMapper;
+ import com.lab3.repository.PaymentRepository;
++import jakarta.persistence.criteria.Predicate;
++import org.springframework.data.domain.PageRequest;
+ import org.springframework.data.domain.Sort;
++import org.springframework.data.jpa.domain.Specification;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.RequestMapping;
++import org.springframework.web.bind.annotation.RequestParam;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+-import java.util.List;
++import java.util.ArrayList;
++import java.util.Locale;
+ 
+ /** Payments of every merchant, for the explorer. */
+ @RestController
+@@ -23,7 +31,30 @@ public class PaymentSearchController {
+     }
+ 
+     @GetMapping
+-    public List<PaymentDto> search() {
+-        return payments.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream().map(mapper::toDto).toList();
++    public PaymentPageDto search(@RequestParam(required = false) String merchantId,
++            @RequestParam(required = false) PaymentStatus status, @RequestParam(required = false) String q,
++            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
++        // The id breaks ties: without it, rows of the same instant can repeat or vanish between pages.
++        var order = Sort.by(Sort.Direction.DESC, "createdAt", "id");
++        // The client does not decide how much memory a request takes.
++        var pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, 100), order);
++        var result = payments.findAll(matching(merchantId, status, q), pageable);
++        return new PaymentPageDto(result.map(mapper::toDto).getContent(), result.getNumber(), result.getSize(),
++                result.getTotalElements(), result.getTotalPages());
++    }
++
++    /** Only the filters that were sent become conditions. */
++    private static Specification<Payment> matching(String merchantId, PaymentStatus status, String q) {
++        return (payment, query, cb) -> {
++            var conditions = new ArrayList<Predicate>();
++            if (merchantId != null && !merchantId.isEmpty()) conditions.add(cb.equal(payment.get("merchant").get("id"), merchantId));
++            if (status != null) conditions.add(cb.equal(payment.get("status"), status));
++            if (q != null && !q.isEmpty()) {
++                // % and _ are wildcards for LIKE: typed by a person, they are just characters.
++                String literal = q.toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
++                conditions.add(cb.like(cb.lower(payment.get("description")), "%" + literal + "%", '\\'));
++            }
++            return cb.and(conditions.toArray(Predicate[]::new));
++        };
+     }
+ }
+diff --git a/backend/src/main/java/com/lab3/repository/PaymentRepository.java b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+index 1f33bd6..833283a 100644
+--- a/backend/src/main/java/com/lab3/repository/PaymentRepository.java
++++ b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+@@ -2,8 +2,9 @@ package com.lab3.repository;
+ import com.lab3.domain.*;
+ import org.springframework.data.domain.*;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+ import java.util.UUID;
+-public interface PaymentRepository extends JpaRepository<Payment,UUID> {
++public interface PaymentRepository extends JpaRepository<Payment,UUID>, JpaSpecificationExecutor<Payment> {
+     Page<Payment> findByMerchantId(String merchantId, Pageable pageable);
+     Page<Payment> findByMerchantIdAndStatus(String merchantId, PaymentStatus status, Pageable pageable);
+ }

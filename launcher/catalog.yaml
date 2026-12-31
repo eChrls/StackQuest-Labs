@@ -27,14 +27,14 @@ labs:
     title: "React + Spring: full-stack"
     exercises:
       - { id: T1, level: easy, title: The payment list skips payments, path: exercises/T1-pagination-mismatch }
-      - { id: T2, level: easy, title: A successful update shows an error }
-      - { id: T3, level: easy, title: The detail view misses the status change }
-      - { id: T4, level: easy, title: Wrong merchant name }
-      - { id: T5, level: intermediate, title: Payment and audit are not atomic }
-      - { id: T6, level: intermediate, title: Invalid transitions are accepted }
-      - { id: T7, level: intermediate, title: Merchant summary }
-      - { id: A1, level: advanced, title: Reporting performance in PostgreSQL }
-      - { id: A2, level: advanced, title: Idempotent concurrent captures }
+      - { id: T2, level: easy, title: A successful update shows an error, path: exercises/T2-update-error }
+      - { id: T3, level: easy, title: The screen keeps the old status, path: exercises/T3-stale-detail }
+      - { id: T4, level: easy, title: Wrong merchant name, path: exercises/T4-merchant-name }
+      - { id: T5, level: intermediate, title: Captured payments with no history, path: exercises/T5-missing-history }
+      - { id: T6, level: intermediate, title: Finished payments change again, path: exercises/T6-finished-payments }
+      - { id: T7, level: intermediate, title: Merchant summary, path: exercises/T7-merchant-summary }
+      - { id: A1, level: advanced, title: The payment explorer freezes, path: exercises/A1-payment-explorer }
+      - { id: A2, level: advanced, title: Customers charged twice, path: exercises/A2-charge-once }
   - id: lab-04
     dir: lab-04-angular-spring-enterprise
     title: "Angular + Spring: enterprise"

@@ -1,0 +1,28 @@
+diff --git a/backend/src/main/java/com/lab3/service/PaymentService.java b/backend/src/main/java/com/lab3/service/PaymentService.java
+index b4fa995..9d4b23a 100644
+--- a/backend/src/main/java/com/lab3/service/PaymentService.java
++++ b/backend/src/main/java/com/lab3/service/PaymentService.java
+@@ -8,6 +8,7 @@ import com.lab3.mapper.PaymentMapper;
+ import com.lab3.repository.*;
+ import org.springframework.data.domain.*;
+ import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
+ import java.time.Instant;
+ import java.util.*;
+ 
+@@ -15,12 +16,15 @@ import java.util.*;
+ public class PaymentService {
+     private final PaymentRepository payments; private final PaymentAuditRepository audits; private final MerchantRepository merchants; private final PaymentMapper mapper;
+     public PaymentService(PaymentRepository payments, PaymentAuditRepository audits, MerchantRepository merchants, PaymentMapper mapper){this.payments=payments;this.audits=audits;this.merchants=merchants;this.mapper=mapper;}
++    // The merchant is loaded on demand: the session must stay open while the answer is built.
++    @Transactional(readOnly = true)
+     public Page<PaymentDto> list(String merchantId, PaymentStatus status, int page, int size){
+         if(!merchants.existsById(merchantId)) throw new NotFoundException("Merchant not found");
+         Pageable pageable=PageRequest.of(page,size,Sort.by(Sort.Direction.DESC,"createdAt"));
+         Page<Payment> result=status==null?payments.findByMerchantId(merchantId,pageable):payments.findByMerchantIdAndStatus(merchantId,status,pageable);
+         return result.map(mapper::toDto);
+     }
++    @Transactional(readOnly = true)
+     public PaymentDto find(UUID id){return mapper.toDto(payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found")));}
+     public void updateStatus(UUID id, PaymentStatus requested){
+         Payment payment=payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found"));

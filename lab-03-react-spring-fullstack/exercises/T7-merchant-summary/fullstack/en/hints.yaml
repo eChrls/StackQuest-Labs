@@ -1,0 +1,14 @@
+- file: backend/src/main/java/com/lab3/controller/MerchantController.java
+  anchor: "@GetMapping(\"/{merchantId}/payments\")"
+  text: >-
+    Start with the API, the part without surprises: one record for the answer and one method next to this one.
+- file: backend/src/main/java/com/lab3/repository/PaymentRepository.java
+  anchor: "findByMerchantIdAndStatus"
+  text: >-
+    You need counts and sums, not payments. Which `SELECT` gives one row per status?
+    A status with no payments gives no row: decide what that means.
+- file: frontend/src/App.tsx
+  anchor: "<div className=\"payment-list\">"
+  text: >-
+    On the screen, the card is its own component that receives the merchant id.
+    Think about what it shows between choosing a merchant and receiving the answer, and about answers that arrive out of order.

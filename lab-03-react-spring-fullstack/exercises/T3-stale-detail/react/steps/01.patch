@@ -1,0 +1,14 @@
+diff --git a/frontend/src/App.tsx b/frontend/src/App.tsx
+index b739904..811d447 100644
+--- a/frontend/src/App.tsx
++++ b/frontend/src/App.tsx
+@@ -9,7 +9,8 @@ export default function App() {
+  const {data,error,loading}=usePayments(merchantId,status,page);
+  useEffect(()=>{getMerchants().then(items=>{setMerchants(items); if(items[0])setMerchantId(items[0].id);}).catch(e=>setMessage(e.message));},[]);
+  const chooseMerchant=(id:string)=>{setMerchantId(id);setPage(1);setSelected(null);};
+- async function changeStatus(next: PaymentStatus){ if(!selected)return; try { await updatePaymentStatus(selected.id,next); selected.status=next; setSelected(selected); } catch(e) { setMessage(e instanceof Error?e.message:'Update failed'); } }
++ async function changeStatus(next: PaymentStatus){ if(!selected)return; try { await updatePaymentStatus(selected.id,next); // A new object from the server: React only repaints when it receives something different.
++   setSelected(await getPayment(selected.id)); } catch(e) { setMessage(e instanceof Error?e.message:'Update failed'); } }
+  return <main><header><p className="eyebrow">OPERATIONS / PAYMENTS</p><h1>Merchant Payments</h1><p className="lede">Trace every payment from merchant account to settlement state.</p></header>
+   <section className="workspace"><aside><h2>Merchants</h2>{merchants.map(m=><button className={m.id===merchantId?'merchant active':'merchant'} key={m.id} onClick={()=>chooseMerchant(m.id)}><strong>{m.name}</strong><span>{m.id} · {m.active?'Active':'Inactive'}</span></button>)}</aside>
+   <section className="payments"><div className="toolbar"><div><p className="eyebrow">PAYMENT LEDGER</p><h2>{merchantId ?? 'Choose a merchant'}</h2></div><label>Status <select aria-label="Payment status" value={status} onChange={e=>{setStatus(e.target.value as PaymentStatus|'ALL');setPage(1)}}>{statuses.map(s=><option key={s}>{s}</option>)}</select></label></div>

@@ -1,0 +1,21 @@
+diff --git a/backend/src/main/java/com/lab3/service/PaymentService.java b/backend/src/main/java/com/lab3/service/PaymentService.java
+index b4fa995..1244583 100644
+--- a/backend/src/main/java/com/lab3/service/PaymentService.java
++++ b/backend/src/main/java/com/lab3/service/PaymentService.java
+@@ -8,6 +8,7 @@ import com.lab3.mapper.PaymentMapper;
+ import com.lab3.repository.*;
+ import org.springframework.data.domain.*;
+ import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
+ import java.time.Instant;
+ import java.util.*;
+ 
+@@ -22,6 +23,8 @@ public class PaymentService {
+         return result.map(mapper::toDto);
+     }
+     public PaymentDto find(UUID id){return mapper.toDto(payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found")));}
++    // The payment and its history are one fact: both are saved, or neither is.
++    @Transactional
+     public void updateStatus(UUID id, PaymentStatus requested){
+         Payment payment=payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found"));
+         if(payment.getStatus()!=PaymentStatus.PENDING && requested!=PaymentStatus.CAPTURED) throw new InvalidTransitionException();
