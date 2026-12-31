@@ -2,6 +2,12 @@
 
 For anyone who wants to know what the command does, change something or solve a problem. To practise you do not need any of this.
 
+## The menu
+
+`StackQuest.cmd` (Windows) and `stackquest.sh` (macOS and Linux) are text files that run the command below for you. They install nothing. Each option also works without the menu: `StackQuest.cmd play`, `download`, `update` or `stop`.
+
+If port 17300 is taken they use the next free one, and StackQuest keeps running when you close the window.
+
 ## What the command does
 
 ```text
@@ -59,7 +65,7 @@ Your list of done exercises is in the `stackquest-state` volume (`stackquest_sta
 
 ## Update, stop and remove
 
-Stop it with `Ctrl+C`. Your open exercises are kept.
+Use the menu, or `Ctrl+C` and these commands if you started it by hand. Your open exercises are kept.
 
 Update:
 

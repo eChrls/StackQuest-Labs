@@ -6,18 +6,34 @@ Practise coding interviews with real projects: something fails, you find out why
 
 ## Play in the browser
 
-You only need [Docker](https://docs.docker.com/get-docker/), open and running. Paste this in a terminal (on Windows, PowerShell):
+You only need [Docker](https://docs.docker.com/get-docker/).
+
+- **Windows:** download [StackQuest.cmd](https://github.com/eChrls/StackQuest-Labs/releases/latest/download/StackQuest.cmd), open it with a double click and press Enter. Windows may warn you because the file comes from the internet: you can read it first with Notepad.
+- **macOS and Linux:** paste this in a terminal and press Enter in the menu:
+
+```sh
+curl -fLO https://github.com/eChrls/StackQuest-Labs/releases/latest/download/stackquest.sh && sh stackquest.sh
+```
+
+The menu starts Docker if it can, downloads StackQuest (about 100 MB), opens it in your browser, and also updates it and stops it. With Docker installed, it takes about a minute the first time.
+
+<details>
+<summary>Without the menu, with one command</summary>
+
+With Docker running (on Windows, in PowerShell). `Ctrl+C` stops it.
 
 ```sh
 docker run --rm --name stackquest -p 127.0.0.1:17300:17300 -v /var/run/docker.sock:/var/run/docker.sock -v stackquest-state:/state -v "$HOME/StackQuest:/attempts" ghcr.io/echrls/stackquest-labs
 ```
 
-Then open <http://localhost:17300> and pick an exercise. The first time, each language downloads its own tools: between 230 and 670 MB, plus the database if the exercise has one. After that it takes seconds and works without internet.
+</details>
+
+Pick an exercise at <http://localhost:17300>. The first time, each language downloads its own tools: between 230 and 670 MB, plus the database if the exercise has one. After that it takes seconds and works without internet. Option 2 of the menu downloads everything at once.
 
 > [!WARNING]
-> The command gives StackQuest control over Docker on your computer (`docker.sock`), because it opens each exercise in a container. In practice that is almost as much as administrator access, so only run it if you trust this repository. Nobody else on your network can open it: it only answers on `127.0.0.1`. [What it does with that access](docs/HOW-IT-WORKS.md#docker-access).
+> This gives StackQuest control over Docker on your computer (`docker.sock`), because it opens each exercise in a container. In practice that is almost as much as administrator access, so only run it if you trust this repository. Nobody else on your network can open it: it only answers on `127.0.0.1`. [What it does with that access](docs/HOW-IT-WORKS.md#docker-access).
 
-- **Stop:** `Ctrl+C`. Your open exercises are still there the next time.
+- **Stop:** option 4 of the menu. Your open exercises are still there the next time.
 - **Your code:** the button **Save copy** writes it to the `StackQuest` folder of your user.
 - **Update, remove or solve a problem:** [How it works](docs/HOW-IT-WORKS.md).
 

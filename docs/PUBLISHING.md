@@ -28,6 +28,14 @@ If a run fails halfway, use **Re-run failed jobs**, not **Re-run all jobs**: the
 
 Images that have not changed are not built again. To renew the system packages, change the date in `workbench/base/Dockerfile`.
 
+## The menu files
+
+The README links to the files of the latest release. After changing one, publish a new release with both:
+
+```sh
+gh release create v1.0.1 StackQuest.cmd stackquest.sh --title "StackQuest 1.0.1" --generate-notes
+```
+
 ## Try it without publishing
 
 With a registry on this computer. It needs bash, Node 24 and `npm ci` done in `launcher/`:

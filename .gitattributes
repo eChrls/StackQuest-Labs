@@ -1,6 +1,8 @@
 *.sh text eol=lf
 *.patch text eol=lf
 *.cmd text eol=crlf
+# Published as it is, so it keeps its Windows line endings inside Git too.
+StackQuest.cmd -text
 lab-10-leetcode-interview/lab text eol=lf
 .githooks/* text eol=lf
 workbench/java/stackquest-mvn text eol=lf
