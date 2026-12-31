@@ -22,6 +22,7 @@
   "java.compile.nullAnalysis.mode": "disabled",
   "java.configuration.updateBuildConfiguration": "automatic",
   "java.import.gradle.enabled": false,
+  "java.jdt.ls.java.home": "/opt/java",
   "java.jdt.ls.vmargs": "-Xmx1G -XX:+UseSerialGC",
   "java.server.launchMode": "Standard",
   "python.defaultInterpreterPath": "/opt/venv/bin/python",

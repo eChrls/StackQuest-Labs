@@ -4,24 +4,18 @@ WORKDIR /app
 COPY lab-05-vue-php/backend/composer.json lab-05-vue-php/backend/composer.lock ./
 RUN composer install --no-interaction --prefer-dist --no-progress --ignore-platform-reqs
 
-FROM codercom/code-server:4.151.0
+FROM workbench-base
 USER root
 # The libraries of the headless browser by hand: "playwright install --with-deps" adds 130 MB of fonts and an X server.
-RUN apt-get update && apt-get upgrade -y \
+RUN apt-get update \
     && apt-get install -y --no-install-recommends php-cli php-mbstring php-mysql php-sqlite3 php-xdebug php-xml \
       fonts-liberation fonts-noto-color-emoji libasound2t64 libatk-bridge2.0-0t64 libatk1.0-0t64 libgbm1 libnss3 \
       libxcomposite1 libxdamage1 libxfixes3 libxkbcommon0 libxrandr2 \
-    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /var/lib/apt/lists/* /var/cache/debconf/*-old /var/log/* \
     && printf 'xdebug.mode=debug\nxdebug.start_with_request=trigger\nxdebug.log_level=0\n' > /etc/php/$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')/cli/conf.d/99-stackquest.ini
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
-      --install-extension Vue.volar --install-extension Angular.ng-template --install-extension xdebug.php-debug \
+      --install-extension Vue.volar@3.4.5 --install-extension Angular.ng-template@22.3.0 --install-extension xdebug.php-debug@1.40.2 \
     && rm -rf /tmp/setup && chown -R coder:coder /opt/stackquest
-# code-server already brings Node 24: only npm is missing.
-COPY --from=node:24-trixie-slim /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
-RUN ln -s /usr/lib/code-server/lib/node /usr/local/bin/node \
-    && ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
-    && mkdir -p /opt/stackquest/modules && chown coder:coder /opt/stackquest/modules
 USER coder
 # Dependencies of the exercises: sessions download nothing.
 COPY --chown=coder:coder lab-05-vue-php/frontend/package.json lab-05-vue-php/frontend/package-lock.json /opt/stackquest/modules/lab-05/frontend/
@@ -44,7 +38,4 @@ COPY workbench/common/settings.json workbench/common/setup.sh /tmp/
 COPY workbench/common/app/stackquest-app /usr/local/bin/stackquest-app
 RUN sh /tmp/setup.sh && chmod 755 /usr/local/bin/stackquest-app
 USER coder
-ENV NG_CLI_ANALYTICS=false NPM_CONFIG_OFFLINE=true NPM_CONFIG_UPDATE_NOTIFIER=false
-WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--disable-proxy", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
-CMD ["/workspace"]
+ENV NG_CLI_ANALYTICS=false NPM_CONFIG_OFFLINE=true
