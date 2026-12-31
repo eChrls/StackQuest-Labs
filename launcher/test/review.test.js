@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkReview, judge, parseChange, toMarkdown } from '../src/review.js';
+import { checkReview, judge, parseChange, toMarkdown, unproven } from '../src/review.js';
 
 const lines = (n) => Array.from({ length: n }, (_, i) => `+line ${i + 1};`).join('\n');
 const PATCH = `diff --git a/src/a.js b/src/a.js
@@ -123,4 +123,20 @@ test('the saved review has the comments and, at the end, the comparison', () => 
   assert.match(done, /1 of 4 problems found/);
   assert.match(done, /Found: P0/);
   assert.match(done, /Missed: P1/);
+});
+
+test('a problem is only proven by its own tests, and all of them have to fail', () => {
+  const problems = [{ kind: 'security' }, { kind: 'correctness' }, { kind: 'performance' }, { kind: 'tests' }];
+  const cases = [
+    { title: 'problem_1_the_code_is_in_the_answer', status: 'fail' },
+    { title: 'problem_2_one', status: 'fail' }, { title: 'problem_2_other', status: 'pass' },
+    { title: 'problem_10_is_not_problem_1', status: 'pass' }, { title: 'something_that_was_right', status: 'fail' },
+  ];
+  assert.deepEqual(unproven(problems, cases), [
+    'problem 2: "problem_2_other" passes with the change',
+    'problem 3: no proof',
+    '"problem_10_is_not_problem_1" does not belong to any problem',
+    '"something_that_was_right" fails with the change',
+  ]);
+  assert.deepEqual(unproven([{ kind: 'tests' }], []), []);
 });

@@ -119,6 +119,24 @@ export function checkReview({ change: patch, review, steps }) {
   return wrong;
 }
 
+/** What the proof says, run with the change: every problem needs tests named problem_N, and all of them fail. */
+export function unproven(problems, cases) {
+  const wrong = [];
+  const own = problems.map(() => []);
+  for (const c of cases) {
+    const n = Number(c.title.match(/(?:^|\W)problem_(\d+)/)?.[1]);
+    if (own[n - 1]) own[n - 1].push(c);
+    else if (n) wrong.push(`"${c.title}" does not belong to any problem`);
+    else if (c.status !== 'pass') wrong.push(`"${c.title}" fails with the change`);
+  }
+  const missing = problems.flatMap(({ kind }, i) => {
+    // Missing tests cannot be proven by another test: the review shows them.
+    if (!own[i].length) return kind === 'tests' ? [] : [`problem ${i + 1}: no proof`];
+    return own[i].filter((c) => c.status !== 'fail').map((c) => `problem ${i + 1}: "${c.title}" passes with the change`);
+  });
+  return [...missing, ...wrong];
+}
+
 /** The review as a file, for the saved copy. */
 export function toMarkdown({ title, change, marks, result }) {
   const where = (m) => { const r = change.find((f) => f.path === m.file).rows[m.row]; return `${m.file}:${r.new ?? `${r.old} (removed)`}`; };
