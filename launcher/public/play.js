@@ -391,7 +391,7 @@ async function poll() {
     opening = false;
     // The launcher has restarted: requesting the page renews the permission.
     if (e.status === 403) await fetch(location.pathname).catch(() => {});
-    else if (e.status === 404) { location.replace('/'); return; }
+    else if (e.status === 404) { location.replace(await interview?.elsewhere() ?? '/'); return; }
     else toast(e.message);
   }
   setTimeout(poll, 2000);
