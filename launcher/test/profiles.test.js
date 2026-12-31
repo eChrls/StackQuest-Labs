@@ -49,6 +49,16 @@ test('algorithms can be asked for in one language, and leave SQL out', () => {
   assert.ok(!keys(any).some((k) => /\/S/.test(k)));
 });
 
+test('reviews never come up in an interview, even if a profile names their lab', () => {
+  const sql = PROFILES.find((p) => p.id === 'sql').stacks[0];
+  sql.exercises.push('lab-16');
+  try {
+    assert.ok(labs.find((l) => l.id === 'lab-16').exercises.every((e) => e.playable));
+    for (const minutes of DURATIONS) assert.ok(!keys(pool(labs, { profile: 'sql', minutes, done: none, repeat: true })).some((k) => k.startsWith('lab-16/')));
+  } finally { sql.exercises.pop(); }
+  assert.ok(PROFILES.flatMap((p) => p.stacks).every((s) => !s.exercises.some((e) => e.startsWith('lab-16'))));
+});
+
 test('unknown profiles, technologies and durations are refused', () => {
   for (const bad of [{ profile: 'x', minutes: 45 }, { profile: 'sql', stack: 'x', minutes: 45 }, { profile: 'sql', minutes: 46 }, { profile: 'sql', minutes: '45' }, {}, { profile: 'constructor', minutes: 45 }]) {
     assert.throws(() => pool(labs, { done: none, ...bad }), (e) => e.code === 400);

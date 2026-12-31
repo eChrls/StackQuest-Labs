@@ -42,6 +42,7 @@ Then open <http://localhost:17300> and pick an exercise. The first time, each la
 | [Lab 13: Node.js and TypeScript](./lab-13-node-typescript-backend/) | Node.js, Express, PostgreSQL, Vitest | Errors, validation, slow queries, concurrency and shutdown |
 | [Lab 14: Build from scratch](./lab-14-build-from-scratch/) | TypeScript or Python | A take-home test: requirements, an empty folder and acceptance tests |
 | [Lab 15: C# and .NET](./lab-15-dotnet-backend/) | .NET 10, ASP.NET Core, EF Core, PostgreSQL | Async, validation, slow queries, lifetimes, concurrency and shutdown |
+| [Lab 16: Code review](./lab-16-code-review/) | Java, Python, TypeScript or SQL | Reading a colleague's change, finding what matters and saying how serious it is |
 
 ## In each exercise
 

@@ -1,0 +1,12 @@
+diff --git a/migrations/002_teacher_pay.sql b/migrations/002_teacher_pay.sql
+index 142323f..deaf73d 100644
+--- a/migrations/002_teacher_pay.sql
++++ b/migrations/002_teacher_pay.sql
+@@ -11,6 +11,7 @@ CREATE TABLE pay_adjustments (
+     reason       text    NOT NULL,
+     created_at   timestamp NOT NULL DEFAULT now()
+ );
++CREATE INDEX pay_adjustments_by_lesson ON pay_adjustments (lesson_id);
+ 
+ -- The rate of the teacher on the day of the lesson, so that a rise
+ -- does not change the lessons that were given before it.

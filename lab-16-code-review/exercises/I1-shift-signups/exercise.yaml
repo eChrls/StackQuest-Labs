@@ -1,0 +1,28 @@
+id: I1
+level: intermediate
+family: code-review/node
+format: review
+minutes: 40
+variants:
+  typescript:
+    label: TypeScript
+    image: node
+    source: lab-16-code-review/food-bank
+    open: src/signups.ts
+    test: npx --no -- tsc --noEmit && npx --no -- vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml
+    proof: npx --no -- vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml tests/proof.test.ts
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-13/node_modules
+    env:
+      DATABASE_URL: postgres://foodbank:foodbank_dev@postgres:5432/foodbank
+      PGHOST: postgres
+      PGUSER: foodbank
+      PGPASSWORD: foodbank_dev
+      PGDATABASE: foodbank
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: foodbank, POSTGRES_USER: foodbank, POSTGRES_PASSWORD: foodbank_dev}
+        ready: pg_isready -h 127.0.0.1 -U foodbank -d foodbank

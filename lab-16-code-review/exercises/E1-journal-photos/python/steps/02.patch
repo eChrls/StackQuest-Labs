@@ -1,0 +1,14 @@
+diff --git a/app/photos.py b/app/photos.py
+index 647d1a1..42c8045 100644
+--- a/app/photos.py
++++ b/app/photos.py
+@@ -82,6 +82,9 @@ def read_photo(photo_id: int, db: Db, member: Member) -> FileResponse:
+ @router.delete("/photos/{photo_id}", status_code=204)
+ def delete_photo(photo_id: int, db: Db, member: Member) -> None:
+     photo = find_photo(db, photo_id)
++    entry = db.execute("SELECT member_id FROM entries WHERE id = ?", (photo["entry_id"],)).fetchone()
++    if entry["member_id"] != member["id"]:
++        raise HTTPException(403, "Only the author can delete the photos of an entry")
+     with db:
+         db.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
+     path_of(photo["entry_id"], photo_id).unlink(missing_ok=True)

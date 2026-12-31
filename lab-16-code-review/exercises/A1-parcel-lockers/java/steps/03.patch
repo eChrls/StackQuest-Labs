@@ -1,0 +1,21 @@
+diff --git a/src/main/java/com/example/lockers/DeliveryController.java b/src/main/java/com/example/lockers/DeliveryController.java
+index 3d7f2ac..3aeae51 100644
+--- a/src/main/java/com/example/lockers/DeliveryController.java
++++ b/src/main/java/com/example/lockers/DeliveryController.java
+@@ -18,13 +18,14 @@ public class DeliveryController {
+ 
+     public record NewDelivery(@NotBlank String tracking, @NotBlank String phone) { }
+ 
+-    public record ParcelView(long id, String tracking, int locker, String pickupCode) { }
++    /** What the courier sees. The code is only for the recipient. */
++    public record ParcelView(long id, String tracking, int locker) { }
+ 
+     @PostMapping("/stations/{id}/parcels")
+     @ResponseStatus(HttpStatus.CREATED)
+     public ParcelView deliver(@PathVariable long id, @Valid @RequestBody NewDelivery delivery) {
+         Parcel parcel = deliveries.deliver(id, delivery.tracking(), delivery.phone());
+-        return new ParcelView(parcel.getId(), parcel.getTracking(), parcel.getLocker().getNumber(), parcel.getPickupCode());
++        return new ParcelView(parcel.getId(), parcel.getTracking(), parcel.getLocker().getNumber());
+     }
+ 
+     @GetMapping("/stations")

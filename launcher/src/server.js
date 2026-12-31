@@ -10,11 +10,12 @@ import { proxyRequest, proxyUpgrade } from './proxy.js';
 import { createSessions } from './sessions.js';
 
 const PUBLIC = path.resolve(import.meta.dirname, '../public');
-const ASSETS = { 'app.css': 'text/css', 'menu.js': 'text/javascript', 'play.js': 'text/javascript', 'interview.js': 'text/javascript', 'interview-menu.js': 'text/javascript' };
+const ASSETS = { 'app.css': 'text/css', 'menu.js': 'text/javascript', 'play.js': 'text/javascript', 'interview.js': 'text/javascript', 'interview-menu.js': 'text/javascript', 'review.js': 'text/javascript' };
 const ACTIONS = {
   resume: (s, id) => s.resume(id), test: (s, id) => s.test(id), hint: (s, id) => s.hint(id), 'give-up': (s, id) => s.giveUp(id),
   'show-step': (s, id, b) => s.showStep(id, b.step), 'apply-step': (s, id, b) => s.applyStep(id, b.step), 'restore-mine': (s, id) => s.restoreMine(id),
   save: (s, id) => s.save(id), reset: (s, id) => s.reset(id), finish: (s, id) => s.finish(id), app: (s, id) => s.app(id),
+  'review-comment': (s, id, b) => s.reviewComment(id, b), 'review-delete': (s, id, b) => s.reviewDelete(id, b), 'review-send': (s, id) => s.reviewSend(id),
 };
 const INTERVIEW = {
   begin: (i, id) => i.begin(id), submit: (i, id) => i.submit(id), retry: (i, id) => i.retry(id), end: (i, id) => i.end(id),

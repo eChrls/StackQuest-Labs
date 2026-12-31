@@ -1,0 +1,13 @@
+diff --git a/app/photos.py b/app/photos.py
+index c130d85..e64ad6e 100644
+--- a/app/photos.py
++++ b/app/photos.py
+@@ -39,7 +39,7 @@ def add_photo(entry_id: int, filename: str, body: Annotated[bytes, Body(media_ty
+         raise HTTPException(415, "Only JPEG photos are accepted")
+ 
+     stored = db.execute("SELECT count(*) FROM photos WHERE entry_id = ?", (entry_id,)).fetchone()[0]
+-    if stored > MAX_PHOTOS:
++    if stored >= MAX_PHOTOS:
+         raise HTTPException(409, f"An entry can have {MAX_PHOTOS} photos at most")
+ 
+     # If the file cannot be written, the row is rolled back and the client gets the error.

@@ -1,0 +1,48 @@
+diff --git a/src/main/java/com/example/lockers/DeliveryService.java b/src/main/java/com/example/lockers/DeliveryService.java
+index 2803bf8..afd24e5 100644
+--- a/src/main/java/com/example/lockers/DeliveryService.java
++++ b/src/main/java/com/example/lockers/DeliveryService.java
+@@ -48,8 +48,6 @@ public class DeliveryService {
+ 
+     /** For the map of the control room. */
+     public List<StationStatus> stations() {
+-        return stations.findAll().stream()
+-                .map(s -> new StationStatus(s.getId(), s.getName(), lockers.countByStationId(s.getId()), lockers.countByStationIdAndOccupiedFalse(s.getId())))
+-                .toList();
++        return stations.status();
+     }
+ }
+diff --git a/src/main/java/com/example/lockers/LockerRepository.java b/src/main/java/com/example/lockers/LockerRepository.java
+index ab42151..681cb48 100644
+--- a/src/main/java/com/example/lockers/LockerRepository.java
++++ b/src/main/java/com/example/lockers/LockerRepository.java
+@@ -18,8 +18,4 @@ public interface LockerRepository extends JpaRepository<Locker, Long> {
+             SELECT * FROM lockers WHERE station_id = :stationId AND NOT occupied
+             ORDER BY number LIMIT 1 FOR UPDATE SKIP LOCKED""", nativeQuery = true)
+     Optional<Locker> takeFree(long stationId);
+-
+-    long countByStationId(long stationId);
+-
+-    long countByStationIdAndOccupiedFalse(long stationId);
+ }
+diff --git a/src/main/java/com/example/lockers/StationRepository.java b/src/main/java/com/example/lockers/StationRepository.java
+index c4d945a..5a36096 100644
+--- a/src/main/java/com/example/lockers/StationRepository.java
++++ b/src/main/java/com/example/lockers/StationRepository.java
+@@ -1,6 +1,16 @@
+ package com.example.lockers;
+ 
++import java.util.List;
++
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface StationRepository extends JpaRepository<Station, Long> {
++
++    @Query("""
++            SELECT new com.example.lockers.DeliveryService$StationStatus(
++                s.id, s.name, count(l), count(CASE WHEN l.occupied = false THEN 1 END))
++            FROM Station s LEFT JOIN Locker l ON l.station = s
++            GROUP BY s.id, s.name ORDER BY s.name""")
++    List<DeliveryService.StationStatus> status();
+ }

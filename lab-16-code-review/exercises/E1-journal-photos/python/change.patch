@@ -1,0 +1,179 @@
+diff --git a/app/db.py b/app/db.py
+index 4a9f089..10fe5fc 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -23,6 +23,11 @@ CREATE TABLE IF NOT EXISTS entries (
+     text TEXT NOT NULL
+ );
+ CREATE INDEX IF NOT EXISTS entries_by_plot ON entries (plot_id, day);
++CREATE TABLE IF NOT EXISTS photos (
++    id INTEGER PRIMARY KEY,
++    entry_id INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
++    filename TEXT NOT NULL
++);
+ """
+ 
+ 
+diff --git a/app/entries.py b/app/entries.py
+index 37fc23f..605ca8a 100644
+--- a/app/entries.py
++++ b/app/entries.py
+@@ -28,7 +28,11 @@ def list_entries(plot_id: int, db: Db, member: Member) -> list[dict]:
+         " WHERE e.plot_id = ? ORDER BY e.day DESC, e.id DESC",
+         (plot_id,),
+     ).fetchall()
+-    return [dict(row) for row in rows]
++    entries = [dict(row) for row in rows]
++    for entry in entries:
++        photos = db.execute("SELECT count(*) FROM photos WHERE entry_id = ?", (entry["id"],))
++        entry["photos"] = photos.fetchone()[0]
++    return entries
+ 
+ 
+ @router.post("/entries", status_code=201)
+diff --git a/app/main.py b/app/main.py
+index 7eb79ff..136cb03 100644
+--- a/app/main.py
++++ b/app/main.py
+@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
+ 
+ from fastapi import FastAPI
+ 
+-from app import db, entries
++from app import db, entries, photos
+ 
+ 
+ @asynccontextmanager
+@@ -13,3 +13,4 @@ async def lifespan(_: FastAPI):
+ 
+ app = FastAPI(title="Community garden journal", lifespan=lifespan)
+ app.include_router(entries.router)
++app.include_router(photos.router)
+diff --git a/app/photos.py b/app/photos.py
+new file mode 100644
+index 0000000..8c93f4a
+--- /dev/null
++++ b/app/photos.py
+@@ -0,0 +1,86 @@
++"""Photos of the journal entries. The files are in DATA_DIR/photos, in one folder per entry."""
++import logging
++import sqlite3
++from pathlib import Path
++from typing import Annotated
++
++from fastapi import APIRouter, Body, HTTPException, Query
++from fastapi.responses import FileResponse
++
++from app.db import DATA_DIR
++from app.entries import Db, Member
++
++log = logging.getLogger(__name__)
++router = APIRouter()
++
++PHOTO_DIR = DATA_DIR / "photos"
++MAX_PHOTOS = 10
++JPEG = b"\xff\xd8\xff"
++
++
++def find_photo(db: sqlite3.Connection, photo_id: int) -> sqlite3.Row:
++    photo = db.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
++    if photo is None:
++        raise HTTPException(404, "Photo not found")
++    return photo
++
++
++def path_of(photo: sqlite3.Row) -> Path:
++    return PHOTO_DIR / str(photo["entry_id"]) / photo["filename"]
++
++
++@router.post("/entries/{entry_id}/photos", status_code=201)
++def add_photo(entry_id: int, filename: str, body: Annotated[bytes, Body(media_type="image/jpeg")], db: Db, member: Member) -> dict:
++    entry = db.execute("SELECT member_id FROM entries WHERE id = ?", (entry_id,)).fetchone()
++    if entry is None:
++        raise HTTPException(404, "Entry not found")
++    if entry["member_id"] != member["id"]:
++        raise HTTPException(403, "Only the author can add photos to an entry")
++    if not body.startswith(JPEG):
++        raise HTTPException(415, "Only JPEG photos are accepted")
++
++    stored = db.execute("SELECT count(*) FROM photos WHERE entry_id = ?", (entry_id,)).fetchone()[0]
++    if stored > MAX_PHOTOS:
++        raise HTTPException(409, f"An entry can have {MAX_PHOTOS} photos at most")
++
++    with db:
++        cursor = db.execute("INSERT INTO photos (entry_id, filename) VALUES (?, ?)", (entry_id, filename))
++
++    folder = PHOTO_DIR / str(entry_id)
++    folder.mkdir(parents=True, exist_ok=True)
++    target = folder / filename
++    return save(target, body, {"id": cursor.lastrowid, "filename": filename})
++
++
++def save(target: Path, body: bytes, photo: dict) -> dict:
++    """Writes the file and returns what the client needs to show the photo."""
++    try:
++        target.write_bytes(body)
++    except OSError as error:
++        log.warning("Photo %s could not be written: %s", photo["id"], error)
++    return {**photo, "url": f"/photos/{photo['id']}"}
++
++
++@router.get("/photos")
++def my_photos(plot: Annotated[list[int], Query(min_length=1, max_length=20)], db: Db, member: Member) -> list[dict]:
++    """Photos of the member in the chosen plots, the newest first."""
++    marks = ", ".join("?" * len(plot))
++    rows = db.execute(
++        "SELECT p.id, p.filename, e.plot_id, e.day FROM photos p JOIN entries e ON e.id = p.entry_id"
++        f" WHERE e.member_id = ? AND e.plot_id IN ({marks}) ORDER BY p.id DESC",
++        (member["id"], *plot),
++    )
++    return [dict(row) for row in rows]
++
++
++@router.get("/photos/{photo_id}")
++def read_photo(photo_id: int, db: Db, member: Member) -> FileResponse:
++    return FileResponse(path_of(find_photo(db, photo_id)), media_type="image/jpeg")
++
++
++@router.delete("/photos/{photo_id}", status_code=204)
++def delete_photo(photo_id: int, db: Db, member: Member) -> None:
++    photo = find_photo(db, photo_id)
++    with db:
++        db.execute("DELETE FROM photos WHERE id = ?", (photo_id,))
++    path_of(photo).unlink(missing_ok=True)
+diff --git a/tests/test_photos.py b/tests/test_photos.py
+new file mode 100644
+index 0000000..12a84b6
+--- /dev/null
++++ b/tests/test_photos.py
+@@ -0,0 +1,30 @@
++from tests.conftest import ANA
++
++PHOTO = b"\xff\xd8\xff\xe0 a small photo"
++
++
++def upload(client, entry_id, name="seedlings.jpg", body=PHOTO):
++    return client.post(f"/entries/{entry_id}/photos", params={"filename": name}, content=body, headers=ANA)
++
++
++def test_a_photo_can_be_added_and_read(client, entry_id):
++    added = upload(client, entry_id)
++    assert added.status_code == 201
++    assert client.get(added.json()["url"], headers=ANA).content == PHOTO
++    assert client.get("/plots/1/entries", headers=ANA).json()[0]["photos"] == 1
++
++
++def test_only_jpeg_is_accepted(client, entry_id):
++    assert upload(client, entry_id, "notes.txt", b"hello").status_code == 415
++
++
++def test_the_gallery_has_the_photos_of_the_chosen_plots(client, entry_id):
++    upload(client, entry_id)
++    assert len(client.get("/photos", params={"plot": [1, 2]}, headers=ANA).json()) == 1
++    assert client.get("/photos", params={"plot": 2}, headers=ANA).json() == []
++
++
++def test_a_photo_can_be_deleted(client, entry_id):
++    photo = upload(client, entry_id).json()
++    assert client.delete(photo["url"], headers=ANA).status_code == 204
++    assert client.get(photo["url"], headers=ANA).status_code == 404

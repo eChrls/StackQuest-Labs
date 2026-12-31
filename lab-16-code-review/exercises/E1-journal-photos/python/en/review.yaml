@@ -1,0 +1,38 @@
+# Problem n is explained in "Step n" of walkthrough.md. This list never reaches a session before its end.
+problems:
+  - severity: blocking
+    kind: security
+    at:
+      - { file: app/photos.py, from: folder = PHOTO_DIR, to: target = folder / filename }
+      - { file: app/photos.py, from: 'return PHOTO_DIR / str(photo["entry_id"]) / photo["filename"]' }
+      - { file: app/photos.py, from: 'def add_photo(' }
+  - severity: blocking
+    kind: security
+    at:
+      - { file: app/photos.py, from: '@router.delete', to: path_of(photo).unlink }
+  - severity: important
+    kind: correctness
+    at:
+      - { file: app/photos.py, from: 'def save(', to: 'return {**photo, "url"' }
+  - severity: important
+    kind: performance
+    at:
+      - { file: app/entries.py, from: entries = , to: return entries }
+      - { file: app/db.py, from: CREATE TABLE IF NOT EXISTS photos, to: ); }
+  - severity: important
+    kind: correctness
+    at:
+      - { file: app/photos.py, from: stored = db.execute, to: raise HTTPException(409 }
+      - { file: app/photos.py, from: MAX_PHOTOS = 10 }
+  - severity: important
+    kind: tests
+    at:
+      - { file: tests/test_photos.py }
+fine:
+  - title: The query built with an f-string
+    text: >-
+      It looks like an SQL injection, and it is worth stopping there. But the only thing that goes into the
+      text is `?, ?, ?`, one mark per plot. The values travel apart, as parameters, and FastAPI has already
+      turned them into integers. It is the usual way to write an `IN` with a variable number of values.
+    at:
+      - { file: app/photos.py, from: marks = , to: '(member["id"], *plot)' }

@@ -1,0 +1,33 @@
+diff --git a/tests/test_photos.py b/tests/test_photos.py
+index 12a84b6..1ac3c6e 100644
+--- a/tests/test_photos.py
++++ b/tests/test_photos.py
+@@ -1,4 +1,5 @@
+-from tests.conftest import ANA
++from app.db import DATA_DIR
++from tests.conftest import ANA, BEN
+ 
+ PHOTO = b"\xff\xd8\xff\xe0 a small photo"
+ 
+@@ -18,6 +19,21 @@ def test_only_jpeg_is_accepted(client, entry_id):
+     assert upload(client, entry_id, "notes.txt", b"hello").status_code == 415
+ 
+ 
++def test_only_the_author_deletes_the_photos_of_an_entry(client, entry_id):
++    photo = upload(client, entry_id).json()
++    assert client.delete(photo["url"], headers=BEN).status_code == 403
++    assert client.get(photo["url"], headers=BEN).status_code == 200
++
++
++def test_an_entry_has_ten_photos_at_most(client, entry_id):
++    assert [upload(client, entry_id).status_code for _ in range(11)] == [201] * 10 + [409]
++
++
++def test_the_name_of_the_file_never_takes_part_in_a_path(client, entry_id):
++    upload(client, entry_id, "../../outside.jpg")
++    assert not (DATA_DIR / "outside.jpg").exists()
++
++
+ def test_the_gallery_has_the_photos_of_the_chosen_plots(client, entry_id):
+     upload(client, entry_id)
+     assert len(client.get("/photos", params={"plot": [1, 2]}, headers=ANA).json()) == 1

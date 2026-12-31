@@ -41,10 +41,11 @@ export async function loadCatalog(repoRoot) {
       title: lab.title,
       exercises: await Promise.all(lab.exercises.map(async (e) => {
         if (!LEVELS.has(e.level)) throw new Error(`Unknown level in ${lab.id}/${e.id}: ${e.level}`);
-        const entry = { key: `${lab.id}/${e.id}`, id: e.id, level: e.level, title: e.title, playable: Boolean(e.path), variants: [] };
+        const entry = { key: `${lab.id}/${e.id}`, id: e.id, level: e.level, title: e.title, playable: Boolean(e.path), review: false, variants: [] };
         if (e.path) {
           const config = await yaml(inside(repoRoot, lab.dir, e.path, 'exercise.yaml'));
           entry.minutes = config.minutes;
+          entry.review = config.format === 'review';
           entry.variants = Object.entries(config.variants).map(([id, v]) => ({ id, label: v.label }));
         }
         return entry;
@@ -74,6 +75,8 @@ export async function loadExercise(repoRoot, key) {
   const config = await yaml(path.join(dir, 'exercise.yaml'));
   const variants = await Promise.all(Object.entries(config.variants).map(async ([id, v]) => {
     inside(repoRoot, v.source);
+    // In a review, the change is part of the starting code, and the list of its problems never leaves the launcher before the end.
+    const change = config.format === 'review' ? await text(path.join(dir, id, 'change.patch')) : null;
     const guide = parseWalkthrough(await text(path.join(dir, id, 'en/walkthrough.md')));
     return {
       id,
@@ -91,7 +94,8 @@ export async function loadExercise(repoRoot, key) {
       hosts: v.hosts ?? [],
       links: v.links ?? {},
       app: v.app ?? null,
-      setup: v.after ? await solved(repoRoot, lab, v.after, id) : [],
+      setup: [...(v.after ? await solved(repoRoot, lab, v.after, id) : []), ...(change ? [change] : [])],
+      ...(change && { change, review: await yaml(path.join(dir, id, 'en/review.yaml')), proof: v.proof, proofDir: path.join(dir, id, 'proof') }),
       start: await optionalDir(path.join(dir, id, 'start')),
       hints: await yaml(path.join(dir, id, 'en/hints.yaml')),
       ...guide,

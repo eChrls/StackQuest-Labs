@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { FILE, setup } from './fakes/docker.js';
+import { loadExercise } from '../src/catalog.js';
+import { judge, parseChange } from '../src/review.js';
+import { FILE, repoRoot, setup } from './fakes/docker.js';
 
 test('starts a session ready to use', async () => {
   const s = await setup(); const id = await s.begin();
@@ -350,4 +352,93 @@ test('learn mode tells which exercises are done: solved or with the guide open',
   done.length = 0;
   const again = good.make(); await again.init();
   assert.deepEqual(done, ['lab-10/E2'], 'also from sessions of an earlier version');
+});
+
+const REVIEW = ['lab-16/E1', 'python'];
+const everything = async (dir) => {
+  const names = await readdir(dir, { recursive: true, withFileTypes: true });
+  return (await Promise.all(names.filter((f) => f.isFile()).map(async (f) => `${f.name}\n${await readFile(path.join(f.parentPath, f.name), 'latin1')}`))).join('\n');
+};
+const secrets = async () => {
+  const { variants: [v] } = await loadExercise(repoRoot, REVIEW[0]);
+  return [...v.steps.map((s) => s.title), ...v.review.fine.flatMap((f) => [f.title, f.text.slice(0, 40)]), 'severity: blocking', 'problem_1', 'review.yaml'];
+};
+const place = async (n) => {
+  const { variants: [v] } = await loadExercise(repoRoot, REVIEW[0]);
+  const { file, first } = judge(parseChange(v.change), v.review, []).problems[n].place;
+  return { file, row: first };
+};
+
+test('a review shows the change, already applied, and nothing of the list', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  await s.sessions.reviewComment(id, { ...await place(0), severity: 'blocking', text: 'Path traversal' });
+  await s.sessions.hint(id);
+  const v = await s.sessions.get(id);
+  assert.ok(v.review.files.some((f) => f.path === 'app/photos.py' && f.status === 'new'));
+  assert.deepEqual([v.review.result, v.guide, v.stepsTotal], [null, null, undefined], 'one step per problem: their number is a clue');
+  assert.match(await readFile(path.join(s.ws[id], 'app/photos.py'), 'utf8'), /def add_photo/);
+  const { token } = s.calls.find((c) => c[0] === 'work')[2];
+  const seen = [JSON.stringify(v), JSON.stringify(await s.sessions.internalState(token)), await everything(s.ws[id]), JSON.stringify(s.calls)].join('\n');
+  for (const secret of await secrets()) assert.ok(!seen.includes(secret), secret);
+  await assert.rejects(s.sessions.showStep(id, 1), /giving up/i);
+  await assert.rejects(s.sessions.internalFile(token, 1, 'app/photos.py'), /giving up/i);
+});
+
+test('comments are kept, replaced by line, deleted and checked', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  const at = { file: 'app/photos.py', row: 4 };
+  await s.sessions.reviewComment(id, { ...at, severity: 'minor', text: 'one' });
+  await s.sessions.reviewComment(id, { ...at, severity: 'important', text: '  two  ' });
+  const again = s.make(); await again.init();
+  assert.deepEqual((await again.get(id)).review.marks, [{ ...at, severity: 'important', text: 'two' }]);
+  for (const bad of [{ row: 9999 }, { row: '4' }, { row: -1 }, { file: '../x' }, { severity: 'huge' }, { text: ' ' }, { text: 7 }, { text: 'x'.repeat(2001) }]) {
+    await assert.rejects(s.sessions.reviewComment(id, { ...at, severity: 'minor', text: 'x', ...bad }), (e) => e.code === 400, JSON.stringify(bad));
+  }
+  assert.deepEqual((await s.sessions.reviewDelete(id, at)).review.marks, []);
+});
+
+test('sending a review compares it, opens the guide and closes the comments', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  await assert.rejects(s.sessions.reviewSend(id), /no comments/i);
+  await s.sessions.reviewComment(id, { ...await place(1), severity: 'minor', text: 'No check of the author' });
+  const v = await s.sessions.reviewSend(id);
+  const { result } = v.review;
+  assert.deepEqual([result.ok, result.found, result.total, result.blockingMissed, result.sent], [false, 1, 6, 1, true]);
+  assert.deepEqual(result.problems[1].marks, [0]);
+  assert.match(result.problems[0].text, /Impact/);
+  assert.equal(result.problems[0].title, v.guide.steps[0].title);
+  assert.match(result.fine[0].text, /<code>/);
+  await assert.rejects(s.sessions.reviewComment(id, { ...await place(0), severity: 'minor', text: 'late' }), /already/i);
+  await assert.rejects(s.sessions.reviewSend(id), /already/i);
+  await s.sessions.applyStep(id, 1);
+  assert.match(await readFile(path.join(s.ws[id], 'app/photos.py'), 'utf8'), /only a label/);
+  await s.sessions.restoreMine(id);
+  assert.doesNotMatch(await readFile(path.join(s.ws[id], 'app/photos.py'), 'utf8'), /only a label/);
+  const clean = await s.sessions.reset(id);
+  assert.deepEqual([clean.review.marks, clean.review.result, clean.guide], [[], null, null]);
+});
+
+test('giving up in a review compares what there is', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  const v = await s.sessions.giveUp(id);
+  assert.deepEqual([v.review.result.sent, v.review.result.found, v.guide.steps.length], [false, 0, 6]);
+  await assert.rejects(s.sessions.reviewSend(id), /already/i);
+});
+
+test('the saved copy of a review has its comments', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  assert.equal((await s.sessions.save(id)).saved, null);
+  await s.sessions.reviewComment(id, { ...await place(0), severity: 'blocking', text: 'Path traversal' });
+  const draft = path.join(s.dirs.attemptsDir, (await s.sessions.save(id)).saved);
+  assert.match(await readFile(path.join(draft, 'review.md'), 'utf8'), /Path traversal/);
+  assert.ok(!(await everything(draft)).includes('problems found'));
+});
+
+test('a review is not judged by tests, and other exercises have no comments', async () => {
+  const s = await setup(); const id = await s.begin(...REVIEW);
+  await assert.rejects(s.sessions.test(id), /review/i);
+  const other = await s.begin();
+  assert.equal('review' in await s.sessions.get(other), false);
+  await assert.rejects(s.sessions.reviewComment(other, { file: FILE, row: 0, severity: 'minor', text: 'x' }), (e) => e.code === 404);
+  await assert.rejects(s.sessions.reviewSend(other), (e) => e.code === 404);
 });

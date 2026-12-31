@@ -1,0 +1,36 @@
+diff --git a/app/db.py b/app/db.py
+index 10fe5fc..c04cfb3 100644
+--- a/app/db.py
++++ b/app/db.py
+@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS photos (
+     entry_id INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+     filename TEXT NOT NULL
+ );
++CREATE INDEX IF NOT EXISTS photos_by_entry ON photos (entry_id);
+ """
+ 
+ 
+diff --git a/app/entries.py b/app/entries.py
+index 605ca8a..aa85480 100644
+--- a/app/entries.py
++++ b/app/entries.py
+@@ -23,16 +23,13 @@ class NewEntry(BaseModel):
+ @router.get("/plots/{plot_id}/entries")
+ def list_entries(plot_id: int, db: Db, member: Member) -> list[dict]:
+     rows = db.execute(
+-        "SELECT e.id, e.day, e.text, m.name AS author"
++        "SELECT e.id, e.day, e.text, m.name AS author,"
++        " (SELECT count(*) FROM photos p WHERE p.entry_id = e.id) AS photos"
+         " FROM entries e JOIN members m ON m.id = e.member_id"
+         " WHERE e.plot_id = ? ORDER BY e.day DESC, e.id DESC",
+         (plot_id,),
+     ).fetchall()
+-    entries = [dict(row) for row in rows]
+-    for entry in entries:
+-        photos = db.execute("SELECT count(*) FROM photos WHERE entry_id = ?", (entry["id"],))
+-        entry["photos"] = photos.fetchone()[0]
+-    return entries
++    return [dict(row) for row in rows]
+ 
+ 
+ @router.post("/entries", status_code=201)

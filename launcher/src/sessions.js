@@ -6,10 +6,12 @@ import { marked } from 'marked';
 import { inside, loadExercise } from './catalog.js';
 import { MEMORY } from './docker.js';
 import { parseJUnit } from './junit.js';
+import { judge, parseChange, SEVERITIES, toMarkdown } from './review.js';
 import { applyStep as patchStep, changedFiles, lineChanges, stage } from './staging.js';
 
 const TEST_LIMIT_MS = 180_000;
 const SUITE_LIMIT_MS = 300_000;
+const COMMENT_LIMIT = 2000;
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
@@ -41,7 +43,9 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   const active = (id) => { const s = find(id); if (s.status !== 'running') throw fail('The session is not running'); return s; };
   /** Help and changes of a learning session: an interview has none of them, and is saved and finished as a whole. */
   const learning = (s) => { if (s.interview) throw fail('This is not available in an interview', 403); return s; };
-  const surrendered = (s) => { if (!s.gaveUp) throw fail('Steps are only shown after giving up'); return s; };
+  /** The answers are open: after giving up or, in a review, after sending it. */
+  const revealed = (s) => Boolean(s.gaveUp || s.sentAt);
+  const surrendered = (s) => { if (!revealed(s)) throw fail('Steps are only shown after giving up'); return s; };
   const byToken = (token) => [...all.values()].find((s) => token && s.token === token) ?? (() => { throw fail('Invalid token', 403); })();
 
   async function load(s) {
@@ -51,10 +55,32 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     return { exercise, variant };
   }
 
+  const byPlace = (at) => (m) => m.file === at.file && m.row === at.row;
+  /** The comparison of a review. It is made each time and only once the answers are open, so there is no copy of it to leak. */
+  function compared(s, variant) {
+    if (!revealed(s)) return null;
+    const { problems, fine } = variant.review;
+    return judge(parseChange(variant.change), {
+      problems: problems.map((p, i) => ({ ...p, title: variant.steps[i].title, text: html(variant.steps[i].text) })),
+      fine: fine.map((f) => ({ ...f, text: html(f.text) })),
+    }, s.marks ?? []);
+  }
+  const reviewOf = (s, variant) => {
+    const result = compared(s, variant);
+    return { files: parseChange(variant.change), marks: s.marks ?? [], result: result && { ...result, sent: Boolean(s.sentAt) } };
+  };
+  /** Variant of a review that still takes comments. */
+  async function reviewing(s) {
+    const { exercise, variant } = await load(learning(s));
+    if (!variant.review) throw fail('This exercise is not a review', 404);
+    if (revealed(s)) throw fail('This review is already closed. Start over to try again.');
+    return { exercise, variant };
+  }
+
   async function get(id) {
     const s = find(id);
     const { exercise, variant } = await load(s);
-    const guide = s.gaveUp ? {
+    const guide = revealed(s) ? {
       intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
       steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
     } : null;
@@ -72,7 +98,8 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
       statement: html(exercise.statement), hintsTotal: variant.hints.length,
       hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
-      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app), attempts: attemptsFolder, guide,
+      hasApp: Boolean(variant.app), attempts: attemptsFolder, guide,
+      ...(variant.review ? { review: reviewOf(s, variant) } : { stepsTotal: variant.steps.length }),
     };
   }
 
@@ -169,6 +196,14 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   async function withCopy(s, work) {
     const dir = await mkdtemp(path.join(tmpdir(), 'stackquest-'));
     try { await docker.readWorkspace(s.id, dir); return await work(dir); } finally { await rm(dir, { recursive: true, force: true }); }
+  }
+
+  /** Keeps the code as "my version", to compare it with the guide and go back to it. */
+  async function keepMine(s) {
+    await flush(s.id);
+    const mine = path.join(dirOf(s.id), 'mine');
+    await rm(mine, { recursive: true, force: true });
+    await withCopy(s, (dir) => cp(dir, mine, { recursive: true }));
   }
 
   const changesOf = async (s, dir, variant) => changedFiles(path.join(dirOf(s.id), 'base'), dir, variant.keep);
@@ -296,7 +331,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
           Object.assign(s, { status: 'failed', error: 'Preparation was interrupted. Start the exercise again.' });
           await docker.remove(s.id).catch(() => {});
         } else if (s.status === 'running' && !(await docker.running(s.id))) s.status = 'stopped';
-        if (!s.interview && (s.gaveUp || s.lastTest?.ok)) onDone(s.exercise);
+        if (!s.interview && (revealed(s) || s.lastTest?.ok)) onDone(s.exercise);
         await persist(s);
       }
     },
@@ -352,6 +387,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
     async test(id) {
       const s = active(id);
+      if ((await load(s)).variant.review) throw fail('A review is not checked with tests: send it when it is ready');
       if (testing.has(id)) throw fail('A test run is already in progress');
       let end;
       testing.set(id, new Promise((r) => { end = r; }));
@@ -392,15 +428,48 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
 
     async giveUp(id) {
       const s = learning(active(id));
-      if (!s.gaveUp) {
-        await flush(id);
-        const mine = path.join(dirOf(id), 'mine');
-        await rm(mine, { recursive: true, force: true });
-        await withCopy(s, (dir) => cp(dir, mine, { recursive: true }));
+      if (!revealed(s)) {
+        await keepMine(s);
         s.gaveUp = true;
         onDone(s.exercise);
         await persist(s);
       }
+      return get(id);
+    },
+
+    /** Writes the comment of a line of the change. A line has one comment at most. */
+    async reviewComment(id, { file, row, severity, text }) {
+      const s = active(id);
+      const { variant } = await reviewing(s);
+      const lines = parseChange(variant.change).find((f) => f.path === file)?.rows;
+      if (!lines || !Number.isInteger(row) || !lines[row]) throw fail('That line is not in the change', 400);
+      if (!SEVERITIES.includes(severity)) throw fail('Say how serious it is', 400);
+      if (typeof text !== 'string' || !text.trim()) throw fail('Write what is wrong', 400);
+      if (text.length > COMMENT_LIMIT) throw fail(`A comment can have ${COMMENT_LIMIT} characters at most`, 400);
+      const mark = { file, row, severity, text: text.trim() };
+      const marks = s.marks ?? [];
+      s.marks = marks.some(byPlace(mark)) ? marks.map((m) => (byPlace(mark)(m) ? mark : m)) : [...marks, mark];
+      await persist(s);
+      return get(id);
+    },
+
+    async reviewDelete(id, at) {
+      const s = active(id);
+      await reviewing(s);
+      s.marks = (s.marks ?? []).filter((m) => !byPlace(at)(m));
+      await persist(s);
+      return get(id);
+    },
+
+    /** Closes the review and opens the answers. */
+    async reviewSend(id) {
+      const s = active(id);
+      await reviewing(s);
+      if (!s.marks?.length) throw fail('Your review has no comments yet');
+      await keepMine(s);
+      s.sentAt = Date.now();
+      onDone(s.exercise);
+      await persist(s);
       return get(id);
     },
 
@@ -440,13 +509,14 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       const s = learning(active(id));
       needFolder();
       await flush(id);
-      const { variant } = await load(s);
+      const { exercise, variant } = await load(s);
       return withCopy(s, async (dir) => {
-        if (!(await changesOf(s, dir, variant)).length) return { saved: null };
+        if (!s.marks?.length && !(await changesOf(s, dir, variant)).length) return { saved: null };
         const saved = `${stamp()}-${s.exercise.replace('/', '-')}-${s.variant}`;
         const target = path.join(attemptsDir, saved);
         await copyChanges(s, variant, dir, target, { exercise: s.exercise, variant: s.variant, minutes: Math.round(s.elapsedMs / 60_000), hints: s.hintsShown,
-          gaveUp: s.gaveUp, passed: s.lastTest?.ok ?? null });
+          gaveUp: s.gaveUp, passed: (variant.review ? s.sentAt && compared(s, variant).ok : s.lastTest?.ok) ?? null });
+        if (variant.review) await writeFile(path.join(target, 'review.md'), toMarkdown({ title: exercise.title, change: parseChange(variant.change), marks: s.marks ?? [], result: compared(s, variant) }));
         await giveToOwner(target);
         return { saved };
       });
@@ -462,7 +532,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image, variant.links);
         if (variant.app) for (const x of variant.services) await docker.recreateService(id, x);
       } finally { resetting.delete(id); }
-      Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
+      Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0, marks: [], sentAt: null });
       await persist(s);
       return get(id);
     }),
@@ -478,7 +548,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       e.seen = Date.now();
       editors.set(s.id, e);
       const { exercise, variant } = await load(s);
-      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: s.interview ? 0 : variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
+      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: s.interview ? 0 : variant.hints.length, view: revealed(s) ? s.view ?? null : null };
     },
 
     /** The editor confirms that it has saved everything requested up to `seq`. */

@@ -1,0 +1,47 @@
+diff --git a/tests/signups.test.ts b/tests/signups.test.ts
+index c74f401..32afb52 100644
+--- a/tests/signups.test.ts
++++ b/tests/signups.test.ts
+@@ -1,7 +1,8 @@
+ import request from 'supertest';
+ import { beforeEach, expect, test } from 'vitest';
++import { sendReminders } from '../src/reminders.ts';
+ import { signUp } from '../src/signups.ts';
+-import { addShift, app, as, COORDINATOR, pool, reset, sent } from './support.ts';
++import { addShift, app, as, COORDINATOR, mailer, pool, reset, sent } from './support.ts';
+ 
+ beforeEach(reset);
+ 
+@@ -15,11 +16,27 @@ test('a volunteer signs up, and repeating it changes nothing', async () => {
+ test('nobody signs up for a full shift', async () => {
+   const shift = await addShift({ capacity: 1 });
+   await signUp(pool, shift, 2);
+-  try {
+-    await signUp(pool, shift, 3);
+-  } catch (error) {
+-    expect(error).toMatchObject({ status: 409 });
+-  }
++  await expect(signUp(pool, shift, 3)).rejects.toMatchObject({ status: 409 });
++});
++
++test('the last place goes to one volunteer, even if several ask at once', async () => {
++  const shift = await addShift({ capacity: 1 });
++  const results = await Promise.allSettled([2, 3, 4].map((volunteer) => signUp(pool, shift, volunteer)));
++  expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
++});
++
++test('with capacity 0 a shift is closed', async () => {
++  const shift = await addShift();
++  await request(app).patch(`/shifts/${shift}`).set(COORDINATOR).send({ capacity: 0 });
++  await expect(signUp(pool, shift, 2)).rejects.toMatchObject({ status: 409 });
++});
++
++test('a reminder that fails is not counted, and is sent the next time', async () => {
++  const shift = await addShift({ hours: 12 });
++  await signUp(pool, shift, 2);
++  const broken = { send: () => Promise.reject(new Error('mail provider down')) };
++  expect(await sendReminders(pool, broken, 24)).toEqual({ shifts: 0 });
++  expect(await sendReminders(pool, mailer, 24)).toEqual({ shifts: 1 });
+ });
+ 
+ test('a coordinator changes a shift', async () => {

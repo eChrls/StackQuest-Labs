@@ -1,4 +1,5 @@
 import { interviewPage } from '/interview.js';
+import { reviewPage } from '/review.js';
 
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
@@ -14,6 +15,8 @@ let busy = false;
 let testing = false;
 /** What changes when the exercise belongs to an interview. Null in learn mode. */
 let interview = null;
+/** What changes when the exercise is a code review. Null in the others. */
+let review = null;
 
 async function api(action, body) {
   const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {})
@@ -83,6 +86,7 @@ function drawBulbs(lit, total) {
 }
 
 function drawResult() {
+  if (review) { review.drawResult(); return; }
   const box = $('#result');
   if (view.testing) return box.replaceChildren(el('p', { className: 'verdict', textContent: 'Running the tests on your code' }));
   const t = view.lastTest;
@@ -116,7 +120,7 @@ function drawGuide() {
   if (!view.guide) return;
   const button = (label, action, body, className) => {
     const b = el('button', { type: 'button', className, textContent: label });
-    b.addEventListener('click', () => act(action, body, b));
+    b.addEventListener('click', () => { review?.project(); act(action, body, b); });
     return b;
   };
   const steps = view.guide.steps.map((s, i) => {
@@ -234,6 +238,7 @@ function drawProgress(p) {
 function drawCover() {
   $('#cover').hidden = view.status === 'running' && entered;
   $('#tools').hidden = view.status !== 'running' || !entered;
+  if (review) $('.stage').inert = !entered;
   if (interview) { $('.stage').inert = !entered; $('#cover').hidden ||= interview.debriefing(); }
   if ($('#cover').hidden) return;
   const [title, text, action] = interview?.cover(editorReady) ?? {
@@ -256,10 +261,11 @@ function render(next) {
   view = { ...next, testing: testing || next.testing };
   seenAt = Date.now();
   if (view.interview) (interview ??= interviewPage(page)).update(view);
+  if (view.review) { review ??= reviewPage({ $, el, ask, toast, show, act, view: () => view }); review.update(); when('review', view.review, review.draw); }
   document.title = `${view.title} - StackQuest`;
   $('#title').textContent = view.title;
   when('statement', view.statement, () => { $('#statement').innerHTML = view.statement; });
-  when('result', [view.lastTest, view.testing], drawResult);
+  when('result', [view.lastTest, view.testing, view.review], drawResult);
   when('hints', view.hints, () => { drawHints(); drawBulbs(view.hints.length, view.hintsTotal); });
   when('guide', view.guide, drawGuide);
   $('#test').disabled = view.testing;
@@ -304,11 +310,16 @@ async function act(action, body, button) {
  * change code that nobody sees, and Tab would never reach the button that starts the clock.
  */
 function keepOut() {
-  if (entered || $('#cover').hidden || document.activeElement !== $('#editor')) return;
+  if (document.activeElement !== $('#editor')) return;
+  if (review?.watching() && entered) (lastFocus?.isConnected ? lastFocus : document.body).focus();
   // An interview does not start by pressing a key by accident.
-  (interview || $('#enter').hidden ? $('#cover') : $('#enter')).focus();
+  if (!entered && !$('#cover').hidden) (interview || $('#enter').hidden ? $('#cover') : $('#enter')).focus();
 }
 window.addEventListener('blur', () => setTimeout(keepOut));
+/** Where to go back when the editor, hidden behind the change of a review, takes the focus. */
+let lastFocus = null;
+document.addEventListener('focusin', (e) => { if (e.target !== $('#editor')) lastFocus = e.target; });
+const focusWork = () => (review?.watching() ? review.focus() : $('#editor').focus());
 
 /** What the interview needs from this page. */
 const page = {
@@ -335,7 +346,7 @@ $('#enter').addEventListener('click', async () => {
   if (view.status === 'stopped') { editorReady = false; $('#enter').disabled = true; await act('resume'); $('#enter').disabled = false; await openEditor(); }
   entered = true;
   render(view);
-  $('#editor').focus();
+  focusWork();
 });
 $('#test').addEventListener('click', async () => {
   if (!busy) show('result');
@@ -343,24 +354,24 @@ $('#test').addEventListener('click', async () => {
 });
 $('#hint').addEventListener('click', async () => { if (await act('hint')) show('hints'); });
 $('#give-up').addEventListener('click', async () => {
-  if (await ask('See the explained solution?', 'You will see the whole guide and can apply each step. Your version is kept and you can go back to it.', [['yes', 'Give up']])) {
-    if (await act('give-up')) show('guide');
+  if (await ask('See the explained solution?', review?.texts.giveUp ?? 'You will see the whole guide and can apply each step. Your version is kept and you can go back to it.', [['yes', 'Give up']])) {
+    if (await act('give-up')) { show(review ? 'result' : 'guide'); if (review) $('#tab-result').focus(); }
   }
 });
 async function save() {
   const r = await act('save');
-  if (r) toast(r.saved ? `Copy saved in ${view.attempts}/${r.saved}` : 'You have not changed anything yet: there is nothing to save.');
+  if (r) toast(r.saved ? `Copy saved in ${view.attempts}/${r.saved}` : review?.texts.nothing ?? 'You have not changed anything yet: there is nothing to save.');
   return r;
 }
 $('#save').addEventListener('click', () => (interview ? interview.save() : save()));
 $('#reset').addEventListener('click', async () => {
-  if (await ask('Start over?', 'Your code, used hints and time are deleted. To keep your code, save a copy first.', [['yes', 'Start over']])) {
+  if (await ask('Start over?', review?.texts.reset ?? 'Your code, used hints and time are deleted. To keep your code, save a copy first.', [['yes', 'Start over']])) {
     if (await act('reset')) { show('statement'); toast('Exercise restarted'); }
   }
 });
 $('#finish').addEventListener('click', async () => {
   if (interview) { interview.finish(); return; }
-  const answer = await ask('Finish the exercise?', `Finishing deletes the code of this session. A saved copy stays in ${view.attempts}.`,
+  const answer = await ask('Finish the exercise?', `${review?.texts.finish ?? 'Finishing deletes the code of this session.'} A saved copy stays in ${view.attempts}.`,
     [['drop', 'Finish without saving'], ['save', 'Save and finish']]);
   if (!answer || (answer === 'save' && !await save())) return;
   // Otherwise the view asks for an application that is being deleted.

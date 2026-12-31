@@ -219,3 +219,14 @@ test('the editor of a submitted exercise is closed', async () => {
   assert.equal(await upgrade({ cookie, ...same() }, '/edit/beef/ws'), 'echo');
   assert.deepEqual(interviews.tracked, [['beef', 'function']]);
 });
+
+test('the actions of a review reach the session with their data', async () => {
+  calls.length = 0;
+  Object.assign(sessions, Object.fromEntries(['reviewComment', 'reviewDelete', 'reviewSend'].map((n) => [n, async (id, b) => { calls.push([n, id, b]); return { id }; }])));
+  for (const action of ['review-comment', 'review-delete', 'review-send']) {
+    assert.equal((await request(`/api/sessions/abcd/${action}`, { method: 'POST', headers: auth(same()), body: '{"row":1}' })).status, 200);
+  }
+  assert.deepEqual(calls.map((c) => c[0]), ['reviewComment', 'reviewDelete', 'reviewSend']);
+  assert.deepEqual(calls[0], ['reviewComment', 'abcd', { row: 1 }]);
+  assert.equal((await request('/review.js')).status, 200);
+});

@@ -1,0 +1,22 @@
+id: I2
+level: intermediate
+family: code-review/sql
+format: review
+minutes: 40
+variants:
+  sql:
+    label: SQL (PostgreSQL)
+    image: python
+    source: lab-16-code-review/music-school
+    open: queries/monthly_pay.sql
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    proof: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_proof.py
+    report: /tmp/stackquest/*.xml
+    env:
+      DATABASE_URL: postgresql://school:school_dev@postgres:5432/school
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: school, POSTGRES_USER: school, POSTGRES_PASSWORD: school_dev}
+        ready: pg_isready -h 127.0.0.1 -U school -d school

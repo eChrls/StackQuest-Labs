@@ -1,13 +1,15 @@
 // Checks every playable exercise: red at the start, green after the guide, and nothing else broken.
+// A code review is different: its tests pass with the change, and its proof shows that each problem is real.
 // Usage: docker compose run --rm launcher node bin/verify.js [lab-10/E1 | lab-10 ...]
 import { randomBytes } from 'node:crypto';
-import { cp, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { loadCatalog, loadExercise } from '../src/catalog.js';
 import { createDocker, MEMORY } from '../src/docker.js';
 import { parseJUnit } from '../src/junit.js';
+import { checkReview, unproven } from '../src/review.js';
 import { applyStep, stage } from '../src/staging.js';
 
 const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
@@ -40,6 +42,31 @@ async function verify(key, variant) {
     }
     if (status?.state !== 'ready') problems.push(`the app does not open ${when}: ${JSON.stringify(status?.processes ?? 'no answer').slice(-1500)}`);
   };
+  const green = (when, r) => {
+    if (r.code !== 0 || !r.total || r.failed) problems.push(`${when}, ${r.failed} of ${r.total} fail: ${[...r.broken].join(', ')}\n${r.output.slice(-1500)}`);
+  };
+  /** The tests of the author pass, and still every problem of the list is real. */
+  const review = async (touched) => {
+    problems.push(...checkReview(variant));
+    const suiteBefore = await run(variant.test);
+    green('with the change', suiteBefore);
+    const proof = (await readdir(variant.proofDir, { recursive: true, withFileTypes: true }))
+      .filter((f) => f.isFile()).map((f) => path.relative(variant.proofDir, path.join(f.parentPath, f.name)));
+    for (const f of proof) if (await access(path.join(done, f)).then(() => true, () => false)) problems.push(`the proof replaces ${f}`);
+    await docker.writeFiles(id, variant.proofDir, proof);
+    const before = await run(variant.proof);
+    problems.push(...unproven(variant.review.problems, before.cases));
+    await docker.writeFiles(id, done, touched);
+    const after = await run(variant.proof);
+    green('the proof, after the guide', after);
+    if (after.total !== before.total) problems.push(`the proof has ${before.total} tests with the change and ${after.total} after the guide`);
+    const removed = await docker.exec(id, `rm ${proof.map((f) => `'${f}'`).join(' ')}`, 20_000);
+    if (removed.code !== 0) problems.push(removed.output);
+    const suiteAfter = await run(variant.test);
+    green('the suite, after the guide', suiteAfter);
+    if (suiteAfter.total < suiteBefore.total) problems.push(`the guide removes tests: ${suiteBefore.total} to ${suiteAfter.total}`);
+    return `${variant.review.problems.length} problems, proof ${before.failed}/${before.total} red and then ${after.total - after.failed}/${after.total} green, whole suite ${suiteBefore.failed} to ${suiteAfter.failed} failures of ${suiteAfter.total}`;
+  };
   try {
     await stage(repoRoot, variant, base);
     await readFile(path.join(base, variant.open));
@@ -55,20 +82,25 @@ async function verify(key, variant) {
     await docker.writeWorkspace(id, base, image, variant.links);
     for (const s of variant.services) await docker.startService(id, s);
     await docker.startWorkbench(id, { image, env: variant.env, token: '-', memory: MEMORY[variant.image] ?? '3g', hosts: variant.hosts });
-    if (variant.app) await opens('at the start');
-
-    const before = await run(variant.test);
-    if (!before.failed) problems.push(`at least one test should fail at the start (${before.total} run)\n${before.output.slice(-1500)}`);
-    const suiteBefore = await run(variant.suite);
-    await docker.writeFiles(id, done, [...touched]);
-    if (variant.app) await opens('after the guide');
-    const after = await run(variant.test);
-    if (after.code !== 0 || !after.total || after.failed) problems.push(`after the guide, ${after.failed} of ${after.total} fail: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
-    const suiteAfter = await run(variant.suite);
-    const fresh = [...suiteAfter.broken].filter((n) => !suiteBefore.broken.has(n));
-    if (fresh.length) problems.push(`the guide breaks: ${fresh.join(', ')}`);
-    if (suiteAfter.total < suiteBefore.total) problems.push(`the guide removes tests: ${suiteBefore.total} to ${suiteAfter.total}`);
-    console.log(`${problems.length ? 'FAIL' : 'PASS'} ${key} ${variant.id}: ${before.failed}/${before.total} red, ${after.total - after.failed}/${after.total} green, whole suite ${suiteBefore.failed} to ${suiteAfter.failed} failures of ${suiteAfter.total}`);
+    if (variant.review) {
+      const summary = await review([...touched]);
+      console.log(`${problems.length ? 'FAIL' : 'PASS'} ${key} ${variant.id}: ${summary}`);
+    } else {
+      if (variant.app) await opens('at the start');
+  
+      const before = await run(variant.test);
+      if (!before.failed) problems.push(`at least one test should fail at the start (${before.total} run)\n${before.output.slice(-1500)}`);
+      const suiteBefore = await run(variant.suite);
+      await docker.writeFiles(id, done, [...touched]);
+      if (variant.app) await opens('after the guide');
+      const after = await run(variant.test);
+      if (after.code !== 0 || !after.total || after.failed) problems.push(`after the guide, ${after.failed} of ${after.total} fail: ${[...after.broken].join(', ')}\n${after.output.slice(-1500)}`);
+      const suiteAfter = await run(variant.suite);
+      const fresh = [...suiteAfter.broken].filter((n) => !suiteBefore.broken.has(n));
+      if (fresh.length) problems.push(`the guide breaks: ${fresh.join(', ')}`);
+      if (suiteAfter.total < suiteBefore.total) problems.push(`the guide removes tests: ${suiteBefore.total} to ${suiteAfter.total}`);
+      console.log(`${problems.length ? 'FAIL' : 'PASS'} ${key} ${variant.id}: ${before.failed}/${before.total} red, ${after.total - after.failed}/${after.total} green, whole suite ${suiteBefore.failed} to ${suiteAfter.failed} failures of ${suiteAfter.total}`);
+    }
   } catch (e) {
     problems.push(e.message);
     console.log(`FAIL ${key} ${variant.id}`);
