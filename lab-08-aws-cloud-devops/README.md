@@ -127,3 +127,9 @@ Teardown is mandatory: empty/delete ECR images as required, destroy every Terraf
 ## Agent Continuity — Intermediate
 
 A new agent should first run Compose config and the six-check baseline, then isolate I1, I2 and I3 using the tickets above. Challenge failures are the six named assertions; Docker daemon/image download/provider download failures are infrastructure failures and do not count. Contributors may add further Easy, Intermediate, Advanced or specialised cloud challenges.
+
+## Web exercises
+
+The six tickets are playable in [StackQuest Web](../README.md#play-in-the-browser), with hints and a guide in `exercises/`. The web checks are the pytest files in `tests/test_*.py`; `tests/checks.py` remains the check of the Docker Compose path above.
+
+Sessions have Terraform and the AWS provider (from a local mirror, nothing is downloaded), but no Docker and no AWS account: Compose settings are applied to the application started as a local process, the workflow and Dockerfile are analysed statically, and Terraform is checked with `terraform validate` and `terraform test` with a mock provider.

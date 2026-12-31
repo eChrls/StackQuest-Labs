@@ -75,14 +75,14 @@ labs:
       - { id: I3, level: intermediate, title: Inyección de prompts y permisos }
   - id: lab-08
     dir: lab-08-aws-cloud-devops
-    title: AWS y DevOps
+    title: AWS and DevOps
     exercises:
-      - { id: E1, level: easy, title: 'Contenedor, puerto y salud' }
-      - { id: E2, level: easy, title: Configuración en ejecución }
-      - { id: E3, level: easy, title: Exposición en Terraform }
-      - { id: I1, level: intermediate, title: Identidad de la imagen en CI/CD }
-      - { id: I2, level: intermediate, title: 'Terraform, ECR y RDS privado' }
-      - { id: I3, level: intermediate, title: Observabilidad y detección de incidentes }
+      - { id: E1, level: easy, title: Nobody can reach the health endpoint, path: exercises/easy/E1-health-unreachable }
+      - { id: E2, level: easy, title: The greeting is empty, path: exercises/easy/E2-empty-greeting }
+      - { id: E3, level: easy, title: The security review rejected the plan, path: exercises/easy/E3-security-review }
+      - { id: I1, level: intermediate, title: The rollback brought back the wrong build, path: exercises/intermediate/I1-rollback-image }
+      - { id: I2, level: intermediate, title: The database does not pass the audit, path: exercises/intermediate/I2-database-exposure }
+      - { id: I3, level: intermediate, title: The incident nobody could investigate, path: exercises/intermediate/I3-missed-incident }
   - id: lab-09
     dir: lab-09-frontend-experience-engineering
     title: Experiencia de frontend

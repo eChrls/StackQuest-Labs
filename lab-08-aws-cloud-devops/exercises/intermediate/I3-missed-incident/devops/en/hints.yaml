@@ -1,0 +1,12 @@
+- file: observability.json
+  anchor: '"metric_filter"'
+  text: >-
+    Follow the signal in order: probe, logs, metric, alarm. Check each link against what the application really does.
+- file: app/main.py
+  anchor: 'if self.path == "/health":'
+  text: >-
+    Compare the routes the application serves with what the configuration asks it for.
+- file: observability.json
+  anchor: '"log_retention_days": 0'
+  text: >-
+    Two values are wrong. For the second one, ask yourself how old a log line can be when someone reads it the next morning.

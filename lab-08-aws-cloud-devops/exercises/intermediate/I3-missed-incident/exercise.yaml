@@ -1,0 +1,15 @@
+id: I3
+level: intermediate
+family: observability
+minutes: 30
+variants:
+  devops:
+    label: Docker and Terraform
+    image: devops
+    source: lab-08-aws-cloud-devops
+    exclude: [tests/checks.py, .gitignore]
+    keep: [compose.yml, Dockerfile]
+    open: observability.json
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_i3_observability.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml

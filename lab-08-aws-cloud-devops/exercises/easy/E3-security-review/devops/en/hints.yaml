@@ -1,0 +1,12 @@
+- file: infra/main.tf
+  anchor: 'resource "aws_security_group" "app"'
+  text: >-
+    This resource is the application's firewall. Read it one direction at a time: who can come in, and where it can go.
+- file: infra/main.tf
+  anchor: 'ingress {'
+  text: >-
+    The review is about clients reaching the application. Which block decides that, and which sources does it accept?
+- file: infra/main.tf
+  anchor: 'vpc_id = aws_vpc.lab08.id'
+  text: >-
+    The VPC already has an address range. Refer to it instead of writing the numbers again.

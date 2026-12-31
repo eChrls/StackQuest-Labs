@@ -1,0 +1,12 @@
+- file: app/main.py
+  anchor: 'os.getenv("APP_GREETING","")'
+  text: >-
+    Start from the response: where does the value of `greeting` come from, and what happens when it is missing?
+- file: compose.yml
+  anchor: 'environment:'
+  text: >-
+    Compare what the application asks for with what the `api` service receives. On a running stack you would use `docker compose config`.
+- file: compose.yml
+  anchor: 'APP_PORT: "8080"'
+  text: >-
+    The service declares its variables here. Image defaults (`ENV`) and your own shell are not the place for a value that depends on the deployment.

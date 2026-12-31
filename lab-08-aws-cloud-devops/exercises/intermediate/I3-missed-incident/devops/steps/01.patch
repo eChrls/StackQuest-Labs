@@ -1,0 +1,9 @@
+--- a/observability.json
++++ b/observability.json
+@@ -1,5 +1,5 @@
+ {
+-  "health_path": "/status",
++  "health_path": "/health",
+   "health_interval_seconds": 30,
+   "health_timeout_seconds": 5,
+   "log_group": "/stackquest/lab08/api",

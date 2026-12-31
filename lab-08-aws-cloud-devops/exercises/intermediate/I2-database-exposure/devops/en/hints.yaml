@@ -1,0 +1,12 @@
+- file: infra/ecr_rds.tf
+  anchor: 'resource "aws_db_subnet_group" "postgres"'
+  text: >-
+    Draw the chain: VPC, subnets, subnet group, database. Then check which settings of each link decide who can get there.
+- file: infra/ecr_rds.tf
+  anchor: 'security_groups = [aws_security_group.app.id]'
+  text: >-
+    The firewall and the subnets look consistent with the design. Now read the database resource itself, line by line.
+- file: infra/ecr_rds.tf
+  anchor: 'resource "aws_db_instance" "postgres"'
+  text: >-
+    One setting of this resource asks AWS for something that a database in private subnets should never have.
