@@ -80,18 +80,20 @@ function drawResult() {
   if (view.testing) return box.replaceChildren(el('p', { className: 'verdict', textContent: 'Running the tests on your code' }));
   const t = view.lastTest;
   if (!t) return box.replaceChildren(el('p', { textContent: 'Press "Test" to run the tests of this exercise.' }));
-  const passed = t.cases.filter((c) => c.status === 'pass').length;
+  // Skipped tests belong to other exercises of the same file.
+  const cases = t.cases.filter((c) => c.status !== 'skip');
+  const passed = cases.filter((c) => c.status === 'pass').length;
   const verdict = t.ok ? 'Solved: all tests pass'
     : t.timedOut ? 'Your code did not finish in 3 minutes'
-      : t.total ? `${passed} of ${t.total} tests pass` : 'The tests could not run';
+      : t.total ? `${passed} of ${cases.length} tests pass` : 'The tests could not run';
   const help = t.ok ? 'Before you finish, explain out loud what your solution does and what it costs.'
     : t.timedOut ? 'Look for a loop that never advances or an endless wait.'
       : t.total ? '' : 'This is usually a syntax or compilation error. Check the full output.';
   return box.replaceChildren(
     el('p', { className: `verdict ${t.ok ? 'pass' : 'fail'}`, textContent: verdict }),
     ...(help ? [el('p', { textContent: help })] : []),
-    el('ul', { className: 'cases' }, ...t.cases.map((c) => el('li', {},
-      el('span', { className: c.status, textContent: { pass: 'Pass: ', fail: 'Fail: ', skip: 'Skipped: ' }[c.status] }),
+    el('ul', { className: 'cases' }, ...cases.map((c) => el('li', {},
+      el('span', { className: c.status, textContent: { pass: 'Pass: ', fail: 'Fail: ' }[c.status] }),
       c.name.split('.').pop(), ...(c.message ? [el('p', { textContent: c.message })] : [])))),
     el('details', { open: !t.total }, el('summary', { textContent: 'Full output' }), el('pre', { textContent: t.output || 'No output' })));
 }
