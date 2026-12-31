@@ -37,6 +37,19 @@ If you prefer not to give that access, each lab can also be run by hand: its REA
 | Open exercises | Docker volumes `stackquest-<id>-workspace` |
 | Tools | Docker images `ghcr.io/echrls/stackquest-workbench`, or `stackquest/workbench-*` if they were built here |
 
+## Interview mode
+
+- **Choice.** One to three exercises at random, whose estimated time fits in yours, one after the other. An exercise counts as done if you solved it, opened its guide or saw it in an interview. If none is left, you can include the ones you have done.
+- **Before the clock.** StackQuest downloads the tools, opens each exercise and runs all its tests once, to know which ones already failed. None of that is your time.
+- **The clock** is kept by StackQuest, not by the page. Closing the tab, reloading or restarting StackQuest does not stop it. It stops only between two exercises, until you start the next one.
+- **When time runs out,** your code is submitted as it is. A test run in progress finishes and counts.
+- **Submitting** closes the editor, keeps a copy of your code, and runs the tests of the exercise and the whole suite.
+- **The report** has facts only. "Tests broken" are the ones that passed at the start and fail with your code.
+- **Save copy** writes the report and your submitted code to one folder. Until you press **Finish**, everything is kept.
+- While an interview is open, learn mode does not open other exercises. **Discard** in the menu ends it.
+
+Your list of done exercises is in the `stackquest-state` volume (`stackquest_state` in a clone), in `interviews/history.json`.
+
 ## Update, stop and remove
 
 Stop it with `Ctrl+C`. Your open exercises are kept.
@@ -82,4 +95,4 @@ Contributors use the repository. On Windows open `start.cmd`; on macOS and Linux
 
 The tools are downloaded if they were published with exactly your files. If you change something they contain, such as a `pom.xml`, they are built on your computer.
 
-Design: [StackQuest Web](superpowers/specs/2026-12-26-stackquest-web-design.md), [application view](superpowers/specs/2026-12-31-app-view-design.md) and [delivery](superpowers/specs/2026-12-31-delivery-design.md). To publish: [PUBLISHING.md](PUBLISHING.md).
+Design: [StackQuest Web](superpowers/specs/2026-12-26-stackquest-web-design.md), [application view](superpowers/specs/2026-12-31-app-view-design.md), [interview mode](superpowers/specs/2026-12-31-interview-mode-design.md) and [delivery](superpowers/specs/2026-12-31-delivery-design.md). To publish: [PUBLISHING.md](PUBLISHING.md).

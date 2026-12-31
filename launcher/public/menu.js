@@ -1,3 +1,5 @@
+import { interviewMenu } from '/interview-menu.js';
+
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 const LEVELS = { easy: 'Easy', intermediate: 'Intermediate', advanced: 'Advanced', sql: 'SQL' };
@@ -67,10 +69,13 @@ $('#go').addEventListener('click', async () => {
   } catch (e) { $('#start-error').textContent = e.message; $('#go').disabled = false; }
 });
 
+const interviews = interviewMenu({ $, el, api, changed: () => drawSessions() });
+
 async function drawSessions() {
   const list = await api('sessions');
-  $('#saved').hidden = !list.length;
-  $('#sessions').replaceChildren(...list.map((s) => {
+  const open = await interviews.open();
+  $('#saved').hidden = !list.length && !open.length;
+  $('#sessions').replaceChildren(...open, ...list.map((s) => {
     const drop = el('button', { className: 'quiet', type: 'button', textContent: 'Discard' });
     drop.addEventListener('click', async () => {
       if (!confirm(`Your code for "${s.title}" will be deleted. Discard it?`)) return;

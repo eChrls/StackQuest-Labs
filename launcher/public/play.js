@@ -1,3 +1,5 @@
+import { interviewPage } from '/interview.js';
+
 const $ = (s) => document.querySelector(s);
 const el = (tag, props = {}, ...children) => { const n = Object.assign(document.createElement(tag), props); n.append(...children); return n; };
 const id = location.pathname.split('/')[2];
@@ -10,6 +12,8 @@ let editorReady = false;
 let entered = false;
 let busy = false;
 let testing = false;
+/** What changes when the exercise belongs to an interview. Null in learn mode. */
+let interview = null;
 
 async function api(action, body) {
   const res = await fetch(`/api/sessions/${id}${action ? `/${action}` : ''}`, action ? { method: 'POST', body: body && JSON.stringify(body) } : {})
@@ -63,6 +67,7 @@ async function fullscreen() {
 
 function drawClock() {
   if (!view) return;
+  if (interview) { interview.clock(Date.now() - seenAt); keepOut(); return; }
   const ms = view.elapsedMs + (view.status === 'running' ? Math.min(Date.now() - seenAt, 5000) : 0);
   const s = Math.floor(ms / 1000);
   const two = (n) => String(n).padStart(2, '0');
@@ -228,8 +233,9 @@ function drawProgress(p) {
 function drawCover() {
   $('#cover').hidden = view.status === 'running' && entered;
   $('#tools').hidden = view.status !== 'running' || !entered;
+  if (interview) { $('.stage').inert = !entered; $('#cover').hidden ||= interview.debriefing(); }
   if ($('#cover').hidden) return;
-  const [title, text, action] = {
+  const [title, text, action] = interview?.cover(editorReady) ?? {
     preparing: ['Preparing the exercise', view.progress ? 'Only the first time with these tools. After that, seconds.' : 'It takes a few seconds.', null],
     failed: ['It could not be prepared', view.error, 'Try again'],
     stopped: ['Exercise paused', 'Your code, hints and time are saved.', 'Continue'],
@@ -239,13 +245,16 @@ function drawCover() {
   $('#cover-text').textContent = text ?? '';
   $('#enter').hidden = !action;
   if (action) $('#enter').textContent = action;
-  drawProgress(view.status === 'preparing' ? view.progress : null);
-  $('#log').replaceChildren(...(view.status === 'preparing' ? view.log : []).map((l) => el('li', { textContent: l.slice(0, 160) })));
+  const { progress, log } = view.interview ?? view;
+  const preparing = (view.interview?.phase ?? view.status) === 'preparing';
+  drawProgress(preparing ? progress : null);
+  $('#log').replaceChildren(...(preparing ? log : []).map((l) => el('li', { textContent: l.slice(0, 160) })));
 }
 
 function render(next) {
   view = { ...next, testing: testing || next.testing };
   seenAt = Date.now();
+  if (view.interview) (interview ??= interviewPage(page)).update(view);
   document.title = `${view.title} - StackQuest`;
   $('#title').textContent = view.title;
   when('statement', view.statement, () => { $('#statement').innerHTML = view.statement; });
@@ -257,6 +266,7 @@ function render(next) {
   $('#hint').disabled = view.hints.length >= view.hintsTotal;
   $('#give-up').hidden = Boolean(view.guide);
   $('#view-app').hidden = !view.hasApp;
+  interview?.draw();
   drawCover();
   drawClock();
 }
@@ -288,7 +298,26 @@ async function act(action, body, button) {
   } catch (e) { toast(e.message); return null; } finally { busy = false; testing = false; if (button?.isConnected) button.disabled = false; if (view) render({ ...view, testing: false }); }
 }
 
+/**
+ * The editor takes the focus while it loads behind the cover, `inert` or not. The keys would then
+ * change code that nobody sees, and Tab would never reach the button that starts the clock.
+ */
+function keepOut() {
+  if (interview && !entered && !$('#cover').hidden && document.activeElement === $('#editor')) $('#cover').focus();
+}
+window.addEventListener('blur', () => setTimeout(keepOut));
+
+/** What the interview needs from this page. */
+const page = {
+  $, el, ask, toast, show, act, fullscreen, toggleApp, render: (next) => render(next), refresh: async () => render(await api('')),
+  enter() { entered = true; render(view); $('#editor').focus(); },
+  leave() { entered = false; if (appOpen) toggleApp(false); },
+  /** The editor has to load again: its container is another one, or its connection was cut. */
+  closeEditor() { editorReady = false; $('#editor').src = 'about:blank'; },
+};
+
 $('#enter').addEventListener('click', async () => {
+  if (interview && await interview.pressed()) return;
   if (view.status === 'failed') {
     try {
       const res = await fetch('/api/sessions', { method: 'POST', body: JSON.stringify({ exercise: view.exercise, variant: view.variantId }) });
@@ -320,13 +349,14 @@ async function save() {
   if (r) toast(r.saved ? `Copy saved in ${view.attempts}/${r.saved}` : 'You have not changed anything yet: there is nothing to save.');
   return r;
 }
-$('#save').addEventListener('click', save);
+$('#save').addEventListener('click', () => (interview ? interview.save() : save()));
 $('#reset').addEventListener('click', async () => {
   if (await ask('Start over?', 'Your code, used hints and time are deleted. To keep your code, save a copy first.', [['yes', 'Start over']])) {
     if (await act('reset')) { show('statement'); toast('Exercise restarted'); }
   }
 });
 $('#finish').addEventListener('click', async () => {
+  if (interview) { interview.finish(); return; }
   const answer = await ask('Finish the exercise?', `Finishing deletes the code of this session. A saved copy stays in ${view.attempts}.`,
     [['drop', 'Finish without saving'], ['save', 'Save and finish']]);
   if (!answer || (answer === 'save' && !await save())) return;
@@ -355,13 +385,13 @@ async function poll() {
     const next = await api('');
     if (!busy || (testing && next.testing)) render(next);
     if (view.status === 'preparing') { setTimeout(poll, 700); return; }
-    if (view.status === 'running' && !editorReady && !opening) { opening = true; await openEditor(); opening = false; }
+    if (view.status === 'running' && !editorReady && !opening && (interview?.editable() ?? true)) { opening = true; await openEditor(); opening = false; }
     if (view.status === 'stopped') { entered = false; drawCover(); }
   } catch (e) {
     opening = false;
     // The launcher has restarted: requesting the page renews the permission.
     if (e.status === 403) await fetch(location.pathname).catch(() => {});
-    else if (e.status === 404) { location.replace('/'); return; }
+    else if (e.status === 404) { location.replace(await interview?.elsewhere() ?? '/'); return; }
     else toast(e.message);
   }
   setTimeout(poll, 2000);

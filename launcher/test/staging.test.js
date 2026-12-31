@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { stage, applyStep, changedFiles } from '../src/staging.js';
+import { stage, applyStep, changedFiles, lineChanges } from '../src/staging.js';
 
 const temp = () => mkdtemp(path.join(tmpdir(), 'sq-'));
 async function tree(root, files) {
@@ -88,4 +88,13 @@ test('lists changed, new and deleted files', async () => {
   await tree(a, { 'same.py': '1', 'edit.py': '1', 'gone.py': '1' });
   await tree(b, { 'same.py': '1', 'edit.py': '2', 'new/n.py': '1', 'target/x.class': '1' });
   assert.deepEqual(await changedFiles(a, b), ['edit.py', 'gone.py', 'new/n.py']);
+});
+
+test('counts the lines added and removed in each changed file', async () => {
+  const a = await temp(); const b = await temp();
+  await tree(a, { 'edit.py': '1\n2\n3\n', 'gone.py': '1\n', 'same.py': '1\n', 'a b.py': '1\n' });
+  await tree(b, { 'edit.py': '1\nx\n3\n4\n', 'dir/new.py': '1\n2\n', 'same.py': '1\n', 'a b.py': '2\n' });
+  assert.deepEqual(await lineChanges(a, b, ['a b.py', 'dir/new.py', 'edit.py', 'gone.py']), { added: 5, removed: 3, files: [
+    { file: 'a b.py', added: 1, removed: 1 }, { file: 'dir/new.py', added: 2, removed: 0 }, { file: 'edit.py', added: 2, removed: 1 }, { file: 'gone.py', added: 0, removed: 1 }] });
+  assert.deepEqual(await lineChanges(a, b, []), { added: 0, removed: 0, files: [] });
 });

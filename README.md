@@ -52,6 +52,14 @@ Then open <http://localhost:17300> and pick an exercise. The first time, each la
 
 You do not need to install VS Code, and your settings are not touched.
 
+## Interview mode
+
+When you want to know how you do under real conditions, press **Start an interview** in the menu. Choose a profile (Java, full-stack, frontend, Python, algorithms, DevOps, Node.js, C# or SQL) and 45, 60 or 90 minutes.
+
+- You get random exercises that you have not done, a countdown and the tests. No hints, no guide and no level.
+- The clock starts when everything is ready, and then it does not stop, not even if you close the page.
+- At the end: follow-up questions, a report with what happened (time, tests, changes) and the full guide. There is no score.
+
 ## Contribute
 
 Clone the repository and open `start.cmd` on Windows, or run `./start.sh` on macOS and Linux. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add exercises, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) what we expect from each other. The [roadmap](docs/ROADMAP.md) has ideas to start with.

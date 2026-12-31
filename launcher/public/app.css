@@ -37,9 +37,9 @@ fieldset { border: 0; padding: 0; margin: 0; }
 #filters { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; padding: .8rem 0; }
 #filters fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; }
 #filters legend { float: left; margin-right: .6rem; }
-#filters fieldset input, #variants input { position: absolute; opacity: 0; }
-#filters fieldset span, #variants span { display: block; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
-#filters input:checked + span, #variants input:checked + span { background: var(--act); border-color: var(--act); color: var(--act-ink); font-weight: 600; }
+#filters fieldset input, #variants input, .pills input { position: absolute; opacity: 0; }
+#filters fieldset span, #variants span, .pills span { display: block; padding: .3rem .8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+#filters input:checked + span, #variants input:checked + span, .pills input:checked + span { background: var(--act); border-color: var(--act); color: var(--act-ink); font-weight: 600; }
 input:focus-visible + span { outline: 3px solid var(--act); outline-offset: 2px; }
 select { font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: .3rem .5rem; }
 .lab { display: grid; grid-template-columns: minmax(11rem, 1fr) repeat(3, minmax(0, 1.5fr)); gap: .5rem 1.2rem; padding: 1.2rem 0; border-top: 1px solid var(--line); }
@@ -56,6 +56,13 @@ a.level { color: var(--soft); }
 a.level:hover { background: var(--raised); color: var(--text); }
 #variants { display: flex; gap: .4rem; margin-top: 1rem; }
 #variants legend { margin-bottom: .4rem; }
+#interview-offer { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.6rem; max-width: 60rem; margin-bottom: 1.5rem; padding: .9rem 1rem; background: var(--raised); border-radius: 8px; }
+#interview-offer div { flex: 1 1 22rem; }
+#interview-offer h2 { font-size: 1.15rem; margin: 0 0 .2rem; }
+#interview-offer p { margin: 0; color: var(--soft); }
+#interview { width: min(38rem, calc(100vw - 2rem)); }
+.pills { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; position: relative; }
+.pills legend { margin-bottom: .4rem; }
 
 .safety { max-width: 60rem; margin: 2rem 0 0; color: var(--soft); font-size: .92rem; }
 
@@ -115,8 +122,24 @@ pre { background: #101a2d; border-radius: 6px; padding: .7rem; overflow: auto; w
 #progress-amount { color: var(--soft); font-variant-numeric: tabular-nums; }
 #log { list-style: none; padding: 0; color: var(--soft); font-size: .88rem; overflow-wrap: anywhere; }
 #log li:last-child { color: var(--text); }
+#clock.low { color: var(--bulb); font-weight: 650; }
+#debrief { position: fixed; inset: 0; overflow: auto; background: var(--ink); padding: clamp(1.5rem, 6vh, 4rem) 1.5rem 4rem; }
+#debrief > div { width: min(46rem, 100%); margin: 0 auto; }
+#debrief:focus-visible, #cover:focus-visible { outline: none; }
+#debrief h2 { font-size: clamp(1.6rem, 4vw, 2.3rem); margin: 0 0 .5rem; }
+#debrief .actions { justify-content: flex-start; }
+.questions { list-style: none; padding: 0; margin: 1.5rem 0 0; }
+.questions > li, .round { border-top: 1px solid var(--line); padding: 1.1rem 0; }
+.questions h3, .round h3 { font-size: 1.15rem; margin: 0 0 .4rem; }
+.questions p, .round > p { margin: 0 0 .6rem; }
+.from { color: var(--soft); font-size: .92rem; }
+.facts { display: grid; grid-template-columns: minmax(8rem, auto) minmax(0, 1fr); gap: .5rem 1.4rem; margin: .8rem 0; overflow-wrap: anywhere; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; }
+.facts ul { list-style: none; padding: 0; margin: .2rem 0 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
 #toast { position: fixed; left: 1rem; bottom: 2.4rem; margin: 0; max-width: 32rem; background: var(--text); color: var(--ink); padding: .6rem 1rem; border-radius: 6px; overflow-wrap: anywhere; }
 
+@media (max-width: 34rem) { .facts { grid-template-columns: 1fr; gap: .1rem; } .facts dd { margin-bottom: .6rem; } }
 @media (max-width: 60rem) {
   .lab { grid-template-columns: 1fr; }
   .lab .sql { grid-column: auto; }

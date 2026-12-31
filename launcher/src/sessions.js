@@ -6,13 +6,14 @@ import { marked } from 'marked';
 import { inside, loadExercise } from './catalog.js';
 import { MEMORY } from './docker.js';
 import { parseJUnit } from './junit.js';
-import { applyStep as patchStep, changedFiles, stage } from './staging.js';
+import { applyStep as patchStep, changedFiles, lineChanges, stage } from './staging.js';
 
 const TEST_LIMIT_MS = 180_000;
+const SUITE_LIMIT_MS = 300_000;
 const html = (md) => (md ? marked.parse(md) : '');
 const fail = (message, code = 409) => Object.assign(new Error(message), { code });
 
-export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, attemptsFolder = 'attempts', ownerOf = repoRoot, autosaveMs = 2000 }) {
+export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, attemptsFolder = 'attempts', ownerOf = repoRoot, autosaveMs = 2000, onDone = () => {} }) {
   const all = new Map();
   const editors = new Map();
   const testing = new Map();
@@ -38,6 +39,8 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   }
   const find = (id) => all.get(id) ?? (() => { throw fail(`Session ${id} does not exist`, 404); })();
   const active = (id) => { const s = find(id); if (s.status !== 'running') throw fail('The session is not running'); return s; };
+  /** Help and changes of a learning session: an interview has none of them, and is saved and finished as a whole. */
+  const learning = (s) => { if (s.interview) throw fail('This is not available in an interview', 403); return s; };
   const surrendered = (s) => { if (!s.gaveUp) throw fail('Steps are only shown after giving up'); return s; };
   const byToken = (token) => [...all.values()].find((s) => token && s.token === token) ?? (() => { throw fail('Invalid token', 403); })();
 
@@ -51,17 +54,25 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   async function get(id) {
     const s = find(id);
     const { exercise, variant } = await load(s);
+    const guide = s.gaveUp ? {
+      intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
+      steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
+    } : null;
+    // Before the guide is open, nothing that helps: neither the level nor the identifier, which has the level in it.
+    if (s.interview) {
+      return {
+        id: s.id, interview: s.interview, title: exercise.title, variant: variant.label, open: variant.open, status: s.status, error: s.error ?? null,
+        log: s.log.slice(-8), progress: s.progress ?? null, testing: testing.has(id), lastTest: s.lastTest ?? null, statement: html(exercise.statement),
+        hints: [], hintsTotal: 0, hasApp: Boolean(variant.app), attempts: attemptsFolder, resumes: s.resumes ?? 0, guide, ...(guide && { level: exercise.level }),
+      };
+    }
     return {
       id: s.id, exercise: s.exercise, title: exercise.title, lab: exercise.lab, level: exercise.level, minutes: exercise.minutes,
       variant: variant.label, variantId: s.variant, open: variant.open, status: s.status, error: s.error ?? null, log: s.log.slice(-8), progress: s.progress ?? null,
       createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
       statement: html(exercise.statement), hintsTotal: variant.hints.length,
       hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
-      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app), attempts: attemptsFolder,
-      guide: s.gaveUp ? {
-        intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
-        steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
-      } : null,
+      stepsTotal: variant.steps.length, hasApp: Boolean(variant.app), attempts: attemptsFolder, guide,
     };
   }
 
@@ -93,6 +104,14 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     }
   }
 
+  /** Runs a test command on the code of the session and reads its report. */
+  async function runTests(id, variant, command, limit) {
+    for (const x of variant.services) if (x.reset) await docker.execService(id, x.name, x.reset);
+    const run = await docker.exec(id, `rm -f ${variant.report}; ${command}`, limit);
+    const report = parseJUnit((await docker.exec(id, `cat ${variant.report} 2>/dev/null`, 20_000)).output);
+    return { ok: run.code === 0 && report.total > 0 && report.failed === 0, timedOut: run.timedOut, ...report, output: run.output.slice(-20_000) };
+  }
+
   const openWorkbench = (s, variant, image) =>
     docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g', hosts: variant.hosts });
 
@@ -119,6 +138,11 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       }
       note('Opening the editor');
       await openWorkbench(s, variant, image);
+      if (s.interview) {
+        note('Running all the tests once, to compare at the end');
+        const { total, cases } = await runTests(s.id, variant, variant.suite, SUITE_LIMIT_MS).catch(() => ({ total: 0, cases: [] }));
+        s.baseline = { total, cases: cases.map(({ name, status }) => ({ name, status })) };
+      }
       Object.assign(s, { image, appPort: variant.app?.port ?? null, status: 'running' });
     } catch (error) {
       Object.assign(s, { status: 'failed', error: error.message });
@@ -147,6 +171,24 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     try { await docker.readWorkspace(s.id, dir); return await work(dir); } finally { await rm(dir, { recursive: true, force: true }); }
   }
 
+  const changesOf = async (s, dir, variant) => changedFiles(path.join(dirOf(s.id), 'base'), dir, variant.keep);
+
+  /** Copies the changed files of `dir` to `target`, with a summary, and returns them. */
+  async function copyChanges(s, variant, dir, target, summary) {
+    const files = await changesOf(s, dir, variant);
+    await mkdir(target, { recursive: true });
+    const deleted = [];
+    for (const f of files) {
+      if (await stat(path.join(dir, f)).catch(() => null)) await cp(path.join(dir, f), path.join(target, f));
+      else deleted.push(f);
+    }
+    await writeFile(path.join(target, 'summary.json'), `${JSON.stringify({ ...summary, deleted }, null, 2)}\n`);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
+  const needFolder = () => {
+    if (!attemptsFolder) throw fail('StackQuest was started without a folder to save in. Close it and copy the whole command from the README: it includes the folder.');
+  };
+
   /** On Linux, keeps saved attempts from being owned by root. */
   async function giveToOwner(target) {
     const { uid, gid } = await stat(ownerOf);
@@ -161,7 +203,84 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     await own(target);
   }
 
+  const drop = (id) => serial(async () => {
+    find(id);
+    await docker.remove(id);
+    all.delete(id);
+    editors.delete(id);
+    await writes.get(id);
+    writes.delete(id);
+    await rm(dirOf(id), { recursive: true, force: true });
+    return { finished: true };
+  });
+
+  /** What only an interview does with its sessions. */
+  const forInterviews = {
+    drop,
+    brief: (id) => { const { status, error = null, progress = null, log } = find(id); return { status, error, progress, log: log.slice(-8) }; },
+    /** The extension of the editor has answered a moment ago. */
+    editorOpen: (id) => Date.now() - (editors.get(id)?.seen ?? 0) < Math.max(editorTtlMs, 1000),
+
+    /** Keeps the code as it is now. From here on, the interview only looks at this copy. */
+    async freeze(id) {
+      const s = active(id);
+      const confirmed = await flush(id).then(() => true, () => false);
+      const { variant } = await load(s);
+      const dir = path.join(dirOf(id), 'submitted');
+      const tmp = `${dir}.tmp`;
+      await rm(tmp, { recursive: true, force: true });
+      await withCopy(s, (copy) => cp(copy, tmp, { recursive: true }));
+      await rm(dir, { recursive: true, force: true });
+      await rename(tmp, dir);
+      return { confirmed, changes: await lineChanges(path.join(dirOf(id), 'base'), dir, await changesOf(s, dir, variant)) };
+    },
+
+    /** Tests of the exercise and the whole suite, after any run in progress. */
+    async finalRun(id) {
+      const s = active(id);
+      while (testing.has(id)) await testing.get(id);
+      let end;
+      testing.set(id, new Promise((r) => { end = r; }));
+      try {
+        const { variant } = await load(s);
+        const tests = await runTests(id, variant, variant.test, TEST_LIMIT_MS);
+        const suite = variant.suite === variant.test ? tests : await runTests(id, variant, variant.suite, SUITE_LIMIT_MS);
+        if (!await docker.running(id)) throw fail('The exercise stopped in the middle of the tests. Your code is kept.');
+        s.lastTest = { at: Date.now(), ...tests };
+        s.submittedOk = tests.ok;
+        await persist(s);
+        return { tests, suite, baseline: s.baseline ?? null };
+      } finally { testing.delete(id); end(); }
+    },
+
+    /** The guide, with the submitted code as "my version". */
+    async openGuide(id) {
+      const s = find(id);
+      await cp(path.join(dirOf(id), 'submitted'), path.join(dirOf(id), 'mine'), { recursive: true });
+      s.gaveUp = true;
+      await persist(s);
+    },
+
+    /** One folder with the submitted code of each session and the files of the interview. */
+    async saveTogether(ids, name, files) {
+      needFolder();
+      const saved = `${stamp()}-${name}`;
+      const target = path.join(attemptsDir, saved);
+      await mkdir(target, { recursive: true });
+      for (const id of ids) {
+        const s = find(id);
+        const { variant } = await load(s);
+        await copyChanges(s, variant, path.join(dirOf(id), 'submitted'), path.join(target, `${s.exercise.replace('/', '-')}-${s.variant}`),
+          { exercise: s.exercise, variant: s.variant, passed: s.submittedOk ?? null });
+      }
+      for (const [file, text] of Object.entries(files)) await writeFile(path.join(target, file), text);
+      await giveToOwner(target);
+      return { saved };
+    },
+  };
+
   return {
+    ...forInterviews,
     get,
     idle: () => queue,
 
@@ -177,19 +296,20 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
           Object.assign(s, { status: 'failed', error: 'Preparation was interrupted. Start the exercise again.' });
           await docker.remove(s.id).catch(() => {});
         } else if (s.status === 'running' && !(await docker.running(s.id))) s.status = 'stopped';
+        if (!s.interview && (s.gaveUp || s.lastTest?.ok)) onDone(s.exercise);
         await persist(s);
       }
     },
 
     async list() {
-      const views = await Promise.all([...all.keys()].map((id) => get(id).catch(() => null)));
+      const views = await Promise.all([...all.values()].filter((s) => !s.interview).map(({ id }) => get(id).catch(() => null)));
       return views.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt)
         .map(({ id, exercise, title, lab, level, variant, status, error, elapsedMs, createdAt }) => ({ id, exercise, title, lab, level, variant, status, error, elapsedMs, createdAt }));
     },
 
-    async start({ exercise, variant }) {
+    async start({ exercise, variant, interview = null }) {
       const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), appToken: randomBytes(16).toString('hex'), appPort: null, exercise: String(exercise), variant: String(variant),
-        status: 'preparing', createdAt: Date.now(), elapsedMs: 0, seen: 0, hintsShown: 0, gaveUp: false, log: [] };
+        status: 'preparing', createdAt: Date.now(), elapsedMs: 0, seen: 0, hintsShown: 0, gaveUp: false, log: [], ...(interview && { interview }) };
       await load(s);
       all.set(s.id, s);
       await persist(s);
@@ -216,7 +336,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         s.image = await docker.workImage(variant.image);
         await openWorkbench(s, variant, s.image);
       }
-      Object.assign(s, { status: 'running', seen: 0 });
+      Object.assign(s, { status: 'running', seen: 0, resumes: (s.resumes ?? 0) + 1 });
       await persist(s);
       return get(id);
     }),
@@ -233,16 +353,15 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     async test(id) {
       const s = active(id);
       if (testing.has(id)) throw fail('A test run is already in progress');
-      testing.set(id, true);
+      let end;
+      testing.set(id, new Promise((r) => { end = r; }));
       try {
         await flush(id);
         const { variant } = await load(s);
-        for (const x of variant.services) if (x.reset) await docker.execService(id, x.name, x.reset);
-        const run = await docker.exec(id, `rm -f ${variant.report}; ${variant.test}`, TEST_LIMIT_MS);
-        const report = parseJUnit((await docker.exec(id, `cat ${variant.report} 2>/dev/null`, 20_000)).output);
-        s.lastTest = { at: Date.now(), ok: run.code === 0 && report.total > 0 && report.failed === 0, timedOut: run.timedOut, ...report, output: run.output.slice(-20_000) };
+        s.lastTest = { at: Date.now(), ...await runTests(id, variant, variant.test, TEST_LIMIT_MS) };
+        if (s.lastTest.ok && !s.interview) onDone(s.exercise);
         await persist(s);
-      } finally { testing.delete(id); }
+      } finally { testing.delete(id); end(); }
       return get(id);
     },
 
@@ -264,7 +383,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     },
 
     async hint(id) {
-      const s = active(id);
+      const s = learning(active(id));
       const { variant } = await load(s);
       s.hintsShown = Math.min(s.hintsShown + 1, variant.hints.length);
       await persist(s);
@@ -272,13 +391,14 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     },
 
     async giveUp(id) {
-      const s = active(id);
+      const s = learning(active(id));
       if (!s.gaveUp) {
         await flush(id);
         const mine = path.join(dirOf(id), 'mine');
         await rm(mine, { recursive: true, force: true });
         await withCopy(s, (dir) => cp(dir, mine, { recursive: true }));
         s.gaveUp = true;
+        onDone(s.exercise);
         await persist(s);
       }
       return get(id);
@@ -317,32 +437,23 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     },
 
     async save(id) {
-      const s = active(id);
-      if (!attemptsFolder) throw fail('StackQuest was started without a folder to save in. Close it and copy the whole command from the README: it includes the folder.');
+      const s = learning(active(id));
+      needFolder();
       await flush(id);
       const { variant } = await load(s);
       return withCopy(s, async (dir) => {
-        const files = await changedFiles(path.join(dirOf(id), 'base'), dir, variant.keep);
-        if (!files.length) return { saved: null };
-        const stamp = new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
-        const saved = `${stamp}-${s.exercise.replace('/', '-')}-${s.variant}`;
+        if (!(await changesOf(s, dir, variant)).length) return { saved: null };
+        const saved = `${stamp()}-${s.exercise.replace('/', '-')}-${s.variant}`;
         const target = path.join(attemptsDir, saved);
-        await mkdir(target, { recursive: true });
-        const deleted = [];
-        for (const f of files) {
-          if (await stat(path.join(dir, f)).catch(() => null)) await cp(path.join(dir, f), path.join(target, f));
-          else deleted.push(f);
-        }
-        const summary = { exercise: s.exercise, variant: s.variant, minutes: Math.round(s.elapsedMs / 60_000), hints: s.hintsShown,
-          gaveUp: s.gaveUp, passed: s.lastTest?.ok ?? null, deleted };
-        await writeFile(path.join(target, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`);
+        await copyChanges(s, variant, dir, target, { exercise: s.exercise, variant: s.variant, minutes: Math.round(s.elapsedMs / 60_000), hints: s.hintsShown,
+          gaveUp: s.gaveUp, passed: s.lastTest?.ok ?? null });
         await giveToOwner(target);
         return { saved };
       });
     },
 
     reset: (id) => serial(async () => {
-      const s = active(id);
+      const s = learning(active(id));
       await flush(id);
       const { variant } = await load(s);
       resetting.add(id);
@@ -356,16 +467,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       return get(id);
     }),
 
-    finish: (id) => serial(async () => {
-      find(id);
-      await docker.remove(id);
-      all.delete(id);
-      editors.delete(id);
-      await writes.get(id);
-      writes.delete(id);
-      await rm(dirOf(id), { recursive: true, force: true });
-      return { finished: true };
-    }),
+    finish: async (id) => { learning(find(id)); return drop(id); },
 
     /** Closing the launcher stops the containers; the code stays in its volume. */
     shutdown: () => serial(() => stopOthers(null)),
@@ -376,7 +478,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       e.seen = Date.now();
       editors.set(s.id, e);
       const { exercise, variant } = await load(s);
-      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
+      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: s.interview ? 0 : variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
     },
 
     /** The editor confirms that it has saved everything requested up to `seq`. */

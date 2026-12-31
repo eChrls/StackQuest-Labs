@@ -5,15 +5,20 @@ import { hostname } from 'node:os';
 import path from 'node:path';
 import { loadCatalog } from './catalog.js';
 import { createDocker } from './docker.js';
+import { createHistory, createInterviews } from './interview.js';
 import { proxyRequest, proxyUpgrade } from './proxy.js';
 import { createSessions } from './sessions.js';
 
 const PUBLIC = path.resolve(import.meta.dirname, '../public');
-const ASSETS = { 'app.css': 'text/css', 'menu.js': 'text/javascript', 'play.js': 'text/javascript' };
+const ASSETS = { 'app.css': 'text/css', 'menu.js': 'text/javascript', 'play.js': 'text/javascript', 'interview.js': 'text/javascript', 'interview-menu.js': 'text/javascript' };
 const ACTIONS = {
   resume: (s, id) => s.resume(id), test: (s, id) => s.test(id), hint: (s, id) => s.hint(id), 'give-up': (s, id) => s.giveUp(id),
   'show-step': (s, id, b) => s.showStep(id, b.step), 'apply-step': (s, id, b) => s.applyStep(id, b.step), 'restore-mine': (s, id) => s.restoreMine(id),
   save: (s, id) => s.save(id), reset: (s, id) => s.reset(id), finish: (s, id) => s.finish(id), app: (s, id) => s.app(id),
+};
+const INTERVIEW = {
+  begin: (i, id) => i.begin(id), submit: (i, id) => i.submit(id), retry: (i, id) => i.retry(id), end: (i, id) => i.end(id),
+  answer: (i, id, b) => i.answer(id, b.question), report: (i, id) => i.report(id), save: (i, id) => i.save(id), finish: (i, id) => i.finish(id),
 };
 /** Inside Docker the extension of the editor calls the launcher by this name. */
 const INTERNAL_HOST = 'launcher:17300';
@@ -33,7 +38,7 @@ async function readJson(req) {
  * - <token>.localhost is the application of one session, which is code of the learner. It only reaches that application.
  * - launcher:17300 is the internal channel of the editor extension.
  */
-export function createServer({ sessions, repoRoot, port, insideAddress = () => null, targetFor = (id, inner = 8080) => ({ host: `stackquest-${id}-work`, port: inner }) }) {
+export function createServer({ sessions, interviews, repoRoot, port, insideAddress = () => null, targetFor = (id, inner = 8080) => ({ host: `stackquest-${id}-work`, port: inner }) }) {
   const secret = randomBytes(24).toString('hex');
   // Browsers share cookies between the ports of localhost: with the port in the name, two launchers do not log each other out.
   const cookie = new RegExp(`(?:^|;\\s*)stackquest-${port}=([a-f0-9]+)`, 'g');
@@ -63,7 +68,7 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
   /** The editor could also forward ports, and would show the application on the address of the launcher. */
   function editTarget(url) {
     const m = /^\/edit\/([a-f0-9]+)(\/.*)$/.exec(url);
-    return m && !/^\/+(abs)?proxy(\/|$)/i.test(m[2]) && { ...targetFor(m[1]), path: m[2] };
+    return m && !/^\/+(abs)?proxy(\/|$)/i.test(m[2]) && { id: m[1], ...targetFor(m[1]), path: m[2] };
   }
 
   async function handle(req, res) {
@@ -100,16 +105,34 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
     if (!hasCookie(req)) return send(res, 403, { error: 'Open StackQuest from its home page' });
 
     const target = editTarget(req.url);
+    if (target && !interviews.mayEdit(target.id)) return send(res, 403, { error: 'This exercise is already submitted' });
     if (target) return proxyRequest(req, res, target);
 
     if (url.pathname === '/api/catalog') return send(res, 200, await loadCatalog(repoRoot));
     if (url.pathname === '/api/sessions') {
-      if (req.method === 'POST') { const b = await readJson(req); return send(res, 201, await sessions.start(b)); }
+      if (req.method === 'POST') { 
+        const { exercise, variant } = await readJson(req);
+        interviews.checkFree();
+        return send(res, 201, await sessions.start({ exercise, variant }));
+      }
       return send(res, 200, await sessions.list());
     }
+    if (url.pathname === '/api/interviews') {
+      if (req.method === 'POST') return send(res, 201, await interviews.create(await readJson(req)));
+      return send(res, 200, { profiles: await interviews.options(), open: await interviews.list() });
+    }
+    const [, interview, step] = /^\/api\/interviews\/([a-f0-9]+)\/([a-z]+)$/.exec(url.pathname) ?? [];
+    if (interview && Object.hasOwn(INTERVIEW, step) && req.method === 'POST') return send(res, 200, await INTERVIEW[step](interviews, interview, await readJson(req)));
+
     const m = /^\/api\/sessions\/([a-f0-9]+)(?:\/([a-z-]+))?$/.exec(url.pathname);
+    const known = m && Object.hasOwn(ACTIONS, m[2] ?? '') && req.method === 'POST';
+    if (m && interviews.owns(m[1])) {
+      if (!m[2] && req.method === 'GET') return send(res, 200, await interviews.sessionView(m[1]));
+      if (known) return send(res, 200, await interviews.act(m[2], m[1], await readJson(req)));
+    }
+    if (known && m[2] === 'resume') interviews.checkFree();
     if (m && !m[2] && req.method === 'GET') { await sessions.touch(m[1]); return send(res, 200, await sessions.get(m[1])); }
-    if (m && Object.hasOwn(ACTIONS, m[2] ?? '') && req.method === 'POST') return send(res, 200, await ACTIONS[m[2]](sessions, m[1], await readJson(req)));
+    if (known) return send(res, 200, await ACTIONS[m[2]](sessions, m[1], await readJson(req)));
     return send(res, 404, { error: 'Not found' });
   }
 
@@ -128,7 +151,8 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
       return app && ownOrigin(req) === req.headers.host ? proxyUpgrade(req, socket, head, app) : refuse();
     }
     const target = editTarget(req.url);
-    if (!target || !req.headers.origin || !sameOrigin(req) || !hasCookie(req)) return refuse();
+    if (!target || !req.headers.origin || !sameOrigin(req) || !hasCookie(req) || !interviews.mayEdit(target.id)) return refuse();
+    interviews.track(target.id, socket);
     return proxyUpgrade(req, socket, head, target);
   });
   return server;
@@ -141,14 +165,21 @@ if (process.argv[1] === import.meta.filename) {
   const attemptsDir = process.env.STACKQUEST_ATTEMPTS ?? '/attempts';
   // The published image brings its exercises, so the owner of the attempts is known by their folder and not by the clone.
   const published = process.env.STACKQUEST_PUBLISHED === '1';
-  const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir,
+  const stateDir = process.env.STACKQUEST_STATE ?? '/state';
+  const history = createHistory(stateDir);
+  await history.load();
+  const sessions = createSessions({ docker, repoRoot, stateDir, attemptsDir, onDone: history.mark,
     attemptsFolder: published ? await docker.attemptsFolder(attemptsDir) : 'attempts', ownerOf: published ? attemptsDir : repoRoot });
   await sessions.init();
   // Editors that were already open need the launcher on their network.
   await docker.ensureNetwork().catch((e) => console.error(e.message));
-  const server = createServer({ sessions, repoRoot, port, insideAddress: docker.insideAddress });
+  const interviews = createInterviews({ sessions, history, repoRoot, stateDir });
+  await interviews.init();
+  // The clock of an interview does not need the page.
+  setInterval(interviews.tick, 1000).unref();
+  const server = createServer({ sessions, interviews, repoRoot, port, insideAddress: docker.insideAddress });
   server.listen(17300, () => console.log(`\n  StackQuest is ready. Open http://localhost:${port} in your browser.\n`));
   for (const signal of ['SIGTERM', 'SIGINT']) {
-    process.once(signal, async () => { server.close(); await sessions.shutdown().catch(() => {}); process.exit(0); });
+    process.once(signal, async () => { server.close(); await interviews.shutdown().catch(() => {}); await sessions.shutdown().catch(() => {}); process.exit(0); });
   }
 }
