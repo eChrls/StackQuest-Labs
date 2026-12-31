@@ -101,7 +101,7 @@ export function createServer({ sessions, repoRoot, port, targetFor = (id) => ({ 
 if (process.argv[1] === import.meta.filename) {
   const repoRoot = process.env.STACKQUEST_REPO ?? '/repo';
   const port = Number(process.env.STACKQUEST_PORT ?? 17300);
-  const docker = createDocker({ repoRoot, selfId: hostname() });
+  const docker = createDocker({ repoRoot, selfId: hostname(), network: process.env.STACKQUEST_NETWORK });
   const sessions = createSessions({ docker, repoRoot, stateDir: process.env.STACKQUEST_STATE ?? '/state', attemptsDir: process.env.STACKQUEST_ATTEMPTS ?? '/attempts' });
   await sessions.init();
   const server = createServer({ sessions, repoRoot, port });

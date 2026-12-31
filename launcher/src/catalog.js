@@ -58,7 +58,7 @@ export async function loadExercise(repoRoot, key) {
   const config = await yaml(path.join(dir, 'exercise.yaml'));
   const variants = await Promise.all(Object.entries(config.variants).map(async ([id, v]) => {
     inside(repoRoot, v.source);
-    const guide = parseWalkthrough(await text(path.join(dir, id, 'es/walkthrough.md')));
+    const guide = parseWalkthrough(await text(path.join(dir, id, 'en/walkthrough.md')));
     return {
       id,
       label: v.label,
@@ -73,7 +73,7 @@ export async function loadExercise(repoRoot, key) {
       services: v.services ?? [],
       setup: v.after ? await solved(repoRoot, lab, v.after, id) : [],
       start: await optionalDir(path.join(dir, id, 'start')),
-      hints: await yaml(path.join(dir, id, 'es/hints.yaml')),
+      hints: await yaml(path.join(dir, id, 'en/hints.yaml')),
       ...guide,
       steps: await Promise.all(guide.steps.map(async (s, i) => ({
         ...s, patch: await text(path.join(dir, id, 'steps', `${String(i + 1).padStart(2, '0')}.patch`)),
@@ -82,18 +82,18 @@ export async function loadExercise(repoRoot, key) {
   }));
   return {
     key, id: entry.id, lab: lab.title, title: entry.title, level: entry.level, minutes: config.minutes, dir,
-    statement: await text(path.join(dir, 'es/statement.md')), variants,
+    statement: await text(path.join(dir, 'en/statement.md')), variants,
   };
 }
 
-/** Separa la guía en introducción, pasos («## Paso N: título») y cierre. */
+/** Separa la guía en introducción, pasos («## Step N: title») y cierre. */
 export function parseWalkthrough(source) {
   const [intro, ...sections] = source.split(/^(?=## )/m);
   const steps = [];
   let before = intro;
   let after = '';
   for (const section of sections) {
-    const match = section.match(/^## Paso \d+: (.+)\n/);
+    const match = section.match(/^## (?:Step|Paso) \d+: (.+)\n/);
     if (match) steps.push({ title: match[1].trim(), text: section.slice(match[0].length).trim() });
     else if (steps.length === 0) before += section;
     else after += section;

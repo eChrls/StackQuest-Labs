@@ -21,9 +21,9 @@ An exercise becomes playable when it has the files below and a `path` in `launch
 | File | Content |
 |---|---|
 | `exercise.yaml` | Level, minutes and, per variant, image, source, file to open, test commands and services |
-| `es/statement.md` | Symptom, expected behaviour, rules and acceptance criteria. Never the cause |
-| `<variant>/es/hints.yaml` | At least three hints, from vague to concrete, each anchored to a snippet of the starting code |
-| `<variant>/es/walkthrough.md` | The explained solution, with one `## Paso N: title` section per patch |
+| `en/statement.md` | Symptom, expected behaviour, rules and acceptance criteria. Never the cause |
+| `<variant>/en/hints.yaml` | At least three hints, from vague to concrete, each anchored to a snippet of the starting code |
+| `<variant>/en/walkthrough.md` | The explained solution, with one `## Step N: title` section per patch |
 | `<variant>/steps/NN.patch` | One small, commented change per step |
 
 If an exercise continues another one, add `after: I2` to its variant: the session starts with the steps of that guide already applied. See A1 in `lab-01-java-spring-debugging`.

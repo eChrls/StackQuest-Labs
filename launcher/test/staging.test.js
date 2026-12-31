@@ -41,7 +41,7 @@ test('los ficheros de start sustituyen y amplían el código del lab', async () 
 
 test('no copia referencias, README, ejercicios ni artefactos', async () => {
   const repo = await temp(); const dest = await temp();
-  const hidden = ['reference/s.py', 'README.md', 'README.es.md', 'INTERVIEWER_GUIDE.md', 'exercises/E1/es/hints.yaml',
+  const hidden = ['reference/s.py', 'README.md', 'README.es.md', 'INTERVIEWER_GUIDE.md', 'exercises/E1/en/hints.yaml',
     'target/a.class', 'node_modules/a/i.js', 'app/__pycache__/x.pyc', 'Dockerfile', 'compose.yml', '.env', 'extra/secret.py'];
   await tree(repo, Object.fromEntries([...hidden, 'app/x.py'].map((f) => [`lab/${f}`, 'x'])));
   await stage(repo, { source: 'lab', exclude: ['extra'] }, dest);

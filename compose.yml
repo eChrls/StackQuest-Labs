@@ -3,12 +3,13 @@ name: stackquest
 services:
   launcher:
     build: ./launcher
-    image: stackquest/launcher
+    image: stackquest/launcher:${STACKQUEST_TAG:-latest}
     # Usa la red por defecto de Docker para arrancar aunque no queden rangos libres.
     network_mode: bridge
     ports: ["127.0.0.1:${STACKQUEST_PORT:-17300}:17300"]
     environment:
       STACKQUEST_PORT: ${STACKQUEST_PORT:-17300}
+      STACKQUEST_NETWORK: ${STACKQUEST_NETWORK:-stackquest}
     volumes:
       - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
       - .:/repo:ro
