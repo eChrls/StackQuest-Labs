@@ -1,0 +1,16 @@
+- file: queries/customer_balances.sql
+  anchor: "-- E1:"
+  text: >-
+    Pick one customer of the sample data who is missing, and one whose count looks high. Count their rows in each table by hand.
+- file: queries/customer_balances.sql
+  anchor: "JOIN orders AS o"
+  text: >-
+    An inner join keeps a row only when both sides match. Which customers have no match, and where can a condition undo an outer join?
+- file: queries/customer_balances.sql
+  anchor: "JOIN payments AS p"
+  text: >-
+    Run the query without GROUP BY. How many rows does an order with two payments produce?
+- file: queries/customer_balances.sql
+  anchor: "count(o.id) AS order_count"
+  text: >-
+    Bring the payments down to one row per order before you join them, then use LEFT JOIN with the filters in ON.

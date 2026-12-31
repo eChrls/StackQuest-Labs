@@ -1,0 +1,12 @@
+id: E1
+level: easy
+minutes: 30
+variants:
+  java:
+    label: Java
+    image: java
+    source: lab-12-write-the-tests/java
+    open: src/test/java/com/example/parking/ParkingFeeTest.java
+    test: stackquest-mvn -Dtest=GradingTest
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

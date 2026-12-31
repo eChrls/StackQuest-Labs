@@ -1,0 +1,27 @@
+--- a/tests/checkout.test.ts
++++ b/tests/checkout.test.ts
+@@ -27,4 +27,24 @@
+   it('charges nothing for an empty cart', () => {
+     expect(priceCart([], TODAY)).toEqual({ subtotal: 0, discount: 0, shipping: 0, total: 0 });
+   });
++
++  const coupon = (minimum = 0, expires = TODAY) => ({ percent: 20, minimum, expires });
++
++  it('applies the coupon to what is left after the line discounts', () => {
++    expect(priceCart([line(100, 10)], TODAY, coupon()).discount).toBe(100 + 180);
++  });
++
++  it('asks for the minimum after the line discounts, and accepts exactly the minimum', () => {
++    expect(priceCart([line(100, 10)], TODAY, coupon(900)).discount).toBe(280);
++    expect(priceCart([line(100, 10)], TODAY, coupon(901)).discount).toBe(100);
++  });
++
++  it('accepts a coupon until the end of its last day', () => {
++    expect(priceCart([line(1000)], TODAY, coupon(0, TODAY)).discount).toBe(200);
++    expect(priceCart([line(1000)], TODAY, coupon(0, '2026-03-09')).discount).toBe(0);
++  });
++
++  it.each([0, -1, 1.5])('rejects a quantity of %s', (quantity) => {
++    expect(() => priceCart([line(100, quantity)], TODAY)).toThrow();
++  });
+ });

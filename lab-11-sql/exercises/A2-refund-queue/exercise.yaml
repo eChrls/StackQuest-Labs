@@ -1,0 +1,20 @@
+id: A2
+level: advanced
+minutes: 35
+variants:
+  sql:
+    label: SQL (PostgreSQL)
+    image: python
+    source: lab-11-sql
+    open: queries/claim_refund.sql
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_a2_refund_queue.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+    env:
+      DATABASE_URL: postgresql://shop:shop_test@postgres:5432/shop
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: shop, POSTGRES_USER: shop, POSTGRES_PASSWORD: shop_test}
+        ready: pg_isready -h 127.0.0.1 -U shop -d shop

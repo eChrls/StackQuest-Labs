@@ -1,0 +1,2 @@
+-- A1: indexes for queries/order_history.sql. They are created after the data is loaded.
+-- Write CREATE INDEX statements below.

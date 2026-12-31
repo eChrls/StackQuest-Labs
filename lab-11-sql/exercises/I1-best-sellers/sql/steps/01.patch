@@ -1,0 +1,12 @@
+--- a/queries/best_sellers.sql
++++ b/queries/best_sellers.sql
+@@ -9,7 +9,8 @@
+ ),
+ ranked AS (
+     SELECT sold.*,
+-           row_number() OVER (PARTITION BY category ORDER BY units DESC) AS position
++           -- Equal units, equal position; the next position skips.
++           rank() OVER (PARTITION BY category ORDER BY units DESC) AS position
+     FROM sold
+ )
+ SELECT category,

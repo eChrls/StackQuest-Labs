@@ -1,0 +1,11 @@
+--- a/queries/order_history_indexes.sql
++++ b/queries/order_history_indexes.sql
+@@ -1,2 +1,8 @@
+ -- A1: indexes for queries/order_history.sql. They are created after the data is loaded.
+ -- Write CREATE INDEX statements below.
++
++-- Finds the customer by the same expression that the query compares.
++CREATE UNIQUE INDEX customers_email_key ON customers (lower(email));
++
++-- One customer's orders, already in the order of the screen: reading stops after twenty.
++CREATE INDEX orders_by_customer_and_date ON orders (customer_id, ordered_at DESC, id DESC);

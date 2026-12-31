@@ -1,0 +1,25 @@
+--- a/src/test/java/com/example/parking/ParkingFeeTest.java
++++ b/src/test/java/com/example/parking/ParkingFeeTest.java
+@@ -22,5 +22,21 @@
+         assertEquals(new BigDecimal("2.50"), feeAfter(Duration.ofMinutes(30)));
+     }
+ 
+-    // TODO: add the tests that are missing.
++    @Test
++    void fifteenMinutesAreFreeAndOneSecondMoreIsNot() {
++        assertEquals(new BigDecimal("0.00"), feeAfter(Duration.ofMinutes(15)));
++        assertEquals(new BigDecimal("2.50"), feeAfter(Duration.ofMinutes(15).plusSeconds(1)));
++    }
++
++    @Test
++    void everyStartedHourIsPaidFromTheEntry() {
++        assertEquals(new BigDecimal("2.50"), feeAfter(Duration.ofHours(1)));
++        assertEquals(new BigDecimal("5.00"), feeAfter(Duration.ofHours(1).plusSeconds(1)));
++    }
++
++    @Test
++    void oneDayCostsAtMostTheDailyMaximum() {
++        assertEquals(new BigDecimal("18.00"), feeAfter(Duration.ofHours(10)));
++        assertEquals(new BigDecimal("18.00"), feeAfter(Duration.ofHours(24)));
++    }
+ }

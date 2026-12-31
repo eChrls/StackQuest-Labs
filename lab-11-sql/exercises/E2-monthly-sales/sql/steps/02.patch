@@ -1,0 +1,30 @@
+--- a/queries/monthly_sales.sql
++++ b/queries/monthly_sales.sql
+@@ -7,13 +7,18 @@
+     JOIN order_items AS i ON i.order_id = o.id
+     WHERE o.status = 'paid'
+     GROUP BY o.id
++),
++-- The months come from the calendar, not from the data.
++months AS (
++    SELECT generate_series(timestamp '2026-01-01', timestamp '2026-06-01', interval '1 month') AS starts_at
+ )
+-SELECT to_char(ordered_at, 'YYYY-MM') AS month,
+-       count(*) AS orders,
+-       sum(total) AS revenue,
+-       round(avg(total), 2) AS average_order_value
+-FROM totals
+--- Half open: everything before the first instant of July, whatever the time of day.
+-WHERE ordered_at >= '2026-01-01' AND ordered_at < '2026-07-01'
+-GROUP BY 1
+-ORDER BY 1;
++SELECT to_char(m.starts_at, 'YYYY-MM') AS month,
++       count(t.id) AS orders,
++       coalesce(sum(t.total), 0) AS revenue,
++       round(avg(t.total), 2) AS average_order_value
++FROM months AS m
++-- Half open: from the first instant of the month up to, not including, the next one.
++LEFT JOIN totals AS t
++       ON t.ordered_at >= m.starts_at AND t.ordered_at < m.starts_at + interval '1 month'
++GROUP BY m.starts_at
++ORDER BY m.starts_at;

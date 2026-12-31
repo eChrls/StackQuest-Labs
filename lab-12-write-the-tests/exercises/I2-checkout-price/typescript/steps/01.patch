@@ -1,0 +1,25 @@
+--- a/tests/checkout.test.ts
++++ b/tests/checkout.test.ts
+@@ -10,5 +10,21 @@
+     expect(priceCart([line(1000, 2)], TODAY)).toEqual({ subtotal: 2000, discount: 0, shipping: 499, total: 2499 });
+   });
+ 
+-  // TODO: add the tests that are missing.
++  it('discounts only the lines with ten units or more', () => {
++    expect(priceCart([line(100, 10), line(100, 9, 'B')], TODAY))
++      .toEqual({ subtotal: 1900, discount: 100, shipping: 499, total: 2299 });
++  });
++
++  it('rounds each discount half up', () => {
++    expect(priceCart([line(5, 11), line(5, 11, 'B')], TODAY).discount).toBe(12);
++  });
++
++  it('gives free shipping from 50.00 after discounts', () => {
++    expect(priceCart([line(5000)], TODAY).shipping).toBe(0);
++    expect(priceCart([line(500, 10)], TODAY).shipping).toBe(499);
++  });
++
++  it('charges nothing for an empty cart', () => {
++    expect(priceCart([], TODAY)).toEqual({ subtotal: 0, discount: 0, shipping: 0, total: 0 });
++  });
+ });

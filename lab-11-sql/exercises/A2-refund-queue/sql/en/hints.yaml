@@ -1,0 +1,16 @@
+- file: queries/claim_refund.sql
+  anchor: "-- A2:"
+  text: >-
+    Imagine two workers running the statement at the same moment, before either has committed. What does each inner SELECT return?
+- file: queries/claim_refund.sql
+  anchor: "SELECT id"
+  text: >-
+    A plain SELECT takes no lock and sees the last committed data. Which clause makes it lock the row it picks?
+- file: queries/claim_refund.sql
+  anchor: "WHERE id = ("
+  text: >-
+    The second worker waits, then updates the same row anyway: the outer condition only looks at the id.
+- file: queries/claim_refund.sql
+  anchor: "LIMIT 1"
+  text: >-
+    Lock the chosen row in the subquery, and tell PostgreSQL what to do with rows that are already locked.
