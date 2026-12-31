@@ -1,46 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, readFile, readdir, writeFile, cp } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { createSessions } from '../src/sessions.js';
-
-const repoRoot = path.resolve(import.meta.dirname, '../..');
-const temp = () => mkdtemp(path.join(tmpdir(), 'sq-'));
-const FILE = 'app/pair_transactions.py';
-
-/** Fake Docker: the `ws` folder of each session acts as its volume. */
-async function setup(over = {}, options = { editorTtlMs: 0, autosaveMs: 0 }) {
-  const calls = []; const ws = {}; const alive = new Set(); const pruned = new Set();
-  const docker = {
-    ensureNetwork: async () => {}, preflight: async () => ({ ok: true, problems: [] }),
-    workImage: async (n) => `img-${n}`,
-    serviceImage: async () => {},
-    createWorkspace: async (id) => { ws[id] = await temp(); },
-    startService: async (id, s) => calls.push(['service', id, s.name]),
-    startWorkbench: async (id, o) => { alive.add(id); calls.push(['work', id, o]); },
-    writeWorkspace: async (id, dir) => { ws[id] = await temp(); await cp(dir, ws[id], { recursive: true }); },
-    writeFiles: async (id, dir, files) => { for (const f of files) await cp(path.join(dir, f), path.join(ws[id], f)); },
-    readWorkspace: async (id, dest) => cp(ws[id], dest, { recursive: true }),
-    exec: async (id, cmd, ms) => { calls.push(['exec', id, cmd, ms]); return { code: 0, output: '', timedOut: false }; },
-    execService: async (id, s, cmd) => calls.push(['reset', id, s, cmd]),
-    running: async (id) => alive.has(id),
-    appStatus: async () => null, startApp: async (id, app) => calls.push(['app', id, app.port]), stopApp: async (id) => calls.push(['stopApp', id]),
-    recreateService: async (id, s) => calls.push(['recreate', id, s.name]),
-    exists: async (id, part) => !pruned.has(part),
-    stop: async (id) => { alive.delete(id); calls.push(['stop', id]); },
-    resume: async (id) => { alive.add(id); calls.push(['resume', id]); },
-    remove: async (id) => { alive.delete(id); delete ws[id]; calls.push(['remove', id]); },
-    ...over,
-  };
-  const dirs = { stateDir: await temp(), attemptsDir: await temp() };
-  const make = () => createSessions({ docker, repoRoot, ...dirs, ...options });
-  const sessions = make(); await sessions.init();
-  const begin = async (exercise = 'lab-10/E1', variant = 'python') => {
-    const { id } = await sessions.start({ exercise, variant }); await sessions.idle(); return id;
-  };
-  return { sessions, docker, pruned, calls, ws, alive, dirs, make, begin };
-}
+import { FILE, setup } from './fakes/docker.js';
 
 test('starts a session ready to use', async () => {
   const s = await setup(); const id = await s.begin();
@@ -277,4 +239,115 @@ test('without a folder for attempts it says how to get one', async () => {
   const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python' });
   await s.sessions.idle();
   await assert.rejects(s.sessions.save(id), /README/);
+});
+
+/** Report of a run: name and status of each test. */
+const xml = (cases) => `<testsuite>${Object.entries(cases).map(([n, st]) => `<testcase name="${n}">${st === 'fail' ? '<failure message="bad"/>' : ''}</testcase>`).join('')}</testsuite>`;
+const examined = () => setup({}, { editorTtlMs: 0, autosaveMs: 0, onDone: (key) => done.push(key) });
+const done = [];
+const refused = { code: 403 };
+
+test('a session of an interview has a first run to compare with, and shows nothing that helps', async () => {
+  const s = await setup({ exec: async (id, cmd) => { s.calls.push(['exec', id, cmd]); return { code: 1, output: cmd.startsWith('cat') ? xml({ a: 'pass', b: 'fail' }) : '' }; } });
+  const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  const v = await s.sessions.get(id);
+  assert.deepEqual([v.status, v.interview, v.hints, v.hintsTotal, v.guide, v.lastTest], ['running', 'abcd', [], 0, null, null]);
+  for (const key of ['exercise', 'lab', 'level', 'minutes', 'stepsTotal', 'elapsedMs']) assert.ok(!(key in v), key);
+  assert.ok(s.calls.some((c) => c[0] === 'exec' && c[2].endsWith('report.xml tests')), 'the whole suite ran');
+  assert.deepEqual(await s.sessions.list(), [], 'the menu shows the interview, not its exercises');
+  assert.equal((await s.sessions.internalState(tokenOf(s))).hintsTotal, 0);
+});
+
+test('a first run that fails does not stop the interview', async () => {
+  const s = await setup({ exec: async () => { throw new Error('no exec'); } });
+  const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  assert.equal((await s.sessions.get(id)).status, 'running');
+});
+
+test('the session itself refuses help in an interview, whoever asks', async () => {
+  const s = await setup(); const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  for (const action of ['hint', 'giveUp', 'reset', 'save', 'finish']) await assert.rejects(async () => s.sessions[action](id), refused, action);
+  for (const action of ['showStep', 'applyStep', 'restoreMine']) await assert.rejects(s.sessions[action](id, 1), /giving up/, action);
+  await assert.rejects(s.sessions.internalFile(tokenOf(s), 1, FILE), /giving up/);
+  assert.deepEqual((await s.sessions.internalState(tokenOf(s))).hints, []);
+});
+
+test('freezing keeps the code as it was, with its changes, and the guide returns to it', async () => {
+  const s = await setup(); const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  await writeFile(path.join(s.ws[id], FILE), 'one\ntwo\n');
+  await writeFile(path.join(s.ws[id], 'app/new.py'), 'x\n');
+  const { confirmed, changes } = await s.sessions.freeze(id);
+  assert.equal(confirmed, true);
+  assert.deepEqual(changes.files.map((f) => [f.file, f.added]), [['app/new.py', 1], [FILE, 2]]);
+  await writeFile(path.join(s.ws[id], FILE), 'typed later');
+  await s.sessions.openGuide(id);
+  const v = await s.sessions.get(id);
+  assert.equal(v.guide.steps.length, 2);
+  assert.equal(v.level, 'easy');
+  await s.sessions.applyStep(id, 2);
+  await s.sessions.restoreMine(id);
+  assert.equal(await readFile(path.join(s.ws[id], FILE), 'utf8'), 'one\ntwo\n');
+});
+
+test('if the editor does not confirm, freezing keeps what is on the disk and says so', async () => {
+  const s = await setup({}, { saveLimitMs: 30 }); const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  await s.sessions.internalState(tokenOf(s));
+  assert.equal(s.sessions.editorOpen(id), true);
+  assert.equal((await s.sessions.freeze(id)).confirmed, false);
+});
+
+test('the final run has the tests of the exercise and the suite, and waits for a run in progress', async () => {
+  let release; const gate = new Promise((r) => { release = r; }); const order = []; let started = false;
+  const s = await setup({ exec: async (id, cmd) => {
+    if (cmd.startsWith('cat')) return { code: 0, output: xml(order.at(-1) === 'suite' ? { a: 'pass', b: 'pass', c: 'fail' } : { a: 'pass' }) };
+    order.push(cmd.includes('test_easy_e1') ? 'test' : 'suite');
+    if (started && order.length === 2) await gate;
+    return { code: 0, output: '' };
+  } });
+  const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  started = true;
+  const pressed = s.sessions.test(id);
+  while (order.length < 2) await soon();
+  const final = s.sessions.finalRun(id);
+  await soon();
+  assert.deepEqual(order, ['suite', 'test']);
+  release();
+  await pressed;
+  const { tests, suite } = await final;
+  assert.deepEqual(order, ['suite', 'test', 'test', 'suite']);
+  assert.deepEqual([tests.total, tests.ok, suite.total, suite.failed], [1, true, 3, 1]);
+  assert.equal((await s.sessions.get(id)).lastTest.total, 1, 'the page shows the tests of the exercise');
+});
+
+test('an interview is saved in one folder, with the frozen code', async () => {
+  const s = await setup(); const { id } = await s.sessions.start({ exercise: 'lab-10/E1', variant: 'python', interview: 'abcd' });
+  await s.sessions.idle();
+  await writeFile(path.join(s.ws[id], FILE), 'mine\n');
+  await s.sessions.freeze(id);
+  await writeFile(path.join(s.ws[id], FILE), 'the guide');
+  const { saved } = await s.sessions.saveTogether([id], 'interview-python', { 'report.md': '# Facts\n' });
+  assert.match(saved, /interview-python$/);
+  const dir = path.join(s.dirs.attemptsDir, saved);
+  assert.deepEqual((await readdir(dir)).sort(), ['lab-10-E1-python', 'report.md']);
+  assert.equal(await readFile(path.join(dir, 'lab-10-E1-python', FILE), 'utf8'), 'mine\n');
+  assert.equal(await readFile(path.join(dir, 'report.md'), 'utf8'), '# Facts\n');
+});
+
+test('learn mode tells which exercises are done: solved or with the guide open', async () => {
+  const s = await examined();
+  const one = await s.begin(); assert.deepEqual(done, []);
+  await s.sessions.giveUp(one);
+  assert.deepEqual(done, ['lab-10/E1']);
+  const good = await setup({ exec: async (_, cmd) => ({ code: 0, output: cmd.startsWith('cat') ? xml({ a: 'pass' }) : '' }) }, { editorTtlMs: 0, autosaveMs: 0, onDone: (key) => done.push(key) });
+  await good.sessions.test(await good.begin('lab-10/E2'));
+  assert.deepEqual(done, ['lab-10/E1', 'lab-10/E2']);
+  done.length = 0;
+  const again = good.make(); await again.init();
+  assert.deepEqual(done, ['lab-10/E2'], 'also from sessions of an earlier version');
 });

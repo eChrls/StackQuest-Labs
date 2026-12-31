@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { checkKeep, inside } from './catalog.js';
 
@@ -67,4 +67,25 @@ export async function changedFiles(baseDir, otherDir, keep = []) {
     }
   }
   return changed.sort();
+}
+
+/** Lines added and removed in each of those files, as git counts them. */
+export async function lineChanges(baseDir, otherDir, files) {
+  const out = [];
+  for (const file of files) {
+    const side = async (dir) => (await access(path.join(dir, file)).then(() => true, () => false) ? path.join(dir, file) : '/dev/null');
+    const args = ['diff', '--no-index', '--numstat', '--', await side(baseDir), await side(otherDir)];
+    const text = await new Promise((resolve, reject) => {
+      let output = '';
+      const git = spawn('git', args, { stdio: ['ignore', 'pipe', 'ignore'] });
+      git.stdout.on('data', (d) => { output += d; });
+      git.on('error', reject);
+      git.on('close', () => resolve(output));
+    });
+    // A binary file has "-" instead of a number.
+    const [, added, removed] = /^(\d+)\t(\d+)\t/.exec(text) ?? [null, 0, 0];
+    out.push({ file, added: Number(added), removed: Number(removed) });
+  }
+  const sum = (key) => out.reduce((n, f) => n + f[key], 0);
+  return { files: out, added: sum('added'), removed: sum('removed') };
 }
