@@ -1,0 +1,25 @@
+diff --git a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+index 91f7f89..8d4b3a6 100644
+--- a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
++++ b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+@@ -4,8 +4,10 @@ import com.example.lab4.domain.SupportRequest;
+ import com.example.lab4.dto.SupportRequestView;
+ import com.example.lab4.repo.SupportRequestRepository;
+ import java.util.UUID;
++import org.springframework.http.HttpStatus;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
++import org.springframework.web.server.ResponseStatusException;
+ 
+ @Service
+ public class SupportRequestService {
+@@ -18,7 +20,8 @@ public class SupportRequestService {
+ 
+     @Transactional
+     public SupportRequestView close(UUID id) {
+-        SupportRequest request = requests.findById(id).orElseThrow();
++        SupportRequest request = requests.findById(id)
++                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown support request"));
+         if (!request.getPriority().equals("HIGH")) {
+             request.setStatus("CLOSED");
+         }

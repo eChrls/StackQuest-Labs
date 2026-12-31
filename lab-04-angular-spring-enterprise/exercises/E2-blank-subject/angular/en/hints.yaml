@@ -1,0 +1,15 @@
+- file: frontend/src/app/app.component.ts
+  anchor: form = this.fb.nonNullable.group(
+  text: >-
+    The subject is already declared as required. So is the form invalid when the field is empty? Check
+    it, then look for who reads that state.
+- file: frontend/src/app/app.component.ts
+  anchor: submit() {
+  text: >-
+    A validator only marks the control as invalid. It does not stop anything. What should this method
+    do with an invalid form?
+- file: frontend/src/app/app.component.ts
+  anchor: <input formControlName="subject"
+  text: >-
+    Stopping the request is half of it: the user also has to know why. `touched` tells whether they
+    have already tried, and `markAllAsTouched()` sets it on submit.

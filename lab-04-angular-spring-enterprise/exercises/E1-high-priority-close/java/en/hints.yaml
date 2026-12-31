@@ -1,0 +1,14 @@
+- file: backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
+  anchor: public SupportRequestView close(
+  text: >-
+    Follow the request from the endpoint. What does the answer say about the status, and who decides
+    it?
+- file: backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+  anchor: public SupportRequestView close(UUID id)
+  text: >-
+    Put a breakpoint here and close a high priority request. Which lines run, and which are skipped?
+- file: backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+  anchor: if (!request.getPriority().equals("HIGH"))
+  text: >-
+    This condition changes the status only when the priority is not `HIGH`. Is there anything in the
+    requirements that asks for it?

@@ -1,0 +1,45 @@
+diff --git a/backend/src/main/java/com/example/lab4/controller/SupportRequestController.java b/backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
+index a9e9a27..f4f6773 100644
+--- a/backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
++++ b/backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
+@@ -1,10 +1,13 @@
+ package com.example.lab4.controller;
+ 
++import com.example.lab4.dto.CloseRequest;
+ import com.example.lab4.dto.SupportRequestView;
+ import com.example.lab4.service.SupportRequestService;
++import jakarta.validation.Valid;
+ import java.util.UUID;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestBody;
+ import org.springframework.web.bind.annotation.RequestMapping;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+@@ -19,7 +22,7 @@ public class SupportRequestController {
+     }
+ 
+     @PostMapping("/{id}/close")
+-    public SupportRequestView close(@PathVariable UUID id) {
++    public SupportRequestView close(@PathVariable UUID id, @Valid @RequestBody CloseRequest body) {
+         return service.close(id);
+     }
+ }
+diff --git a/backend/src/main/java/com/example/lab4/dto/CloseRequest.java b/backend/src/main/java/com/example/lab4/dto/CloseRequest.java
+new file mode 100644
+index 0000000..d101a47
+--- /dev/null
++++ b/backend/src/main/java/com/example/lab4/dto/CloseRequest.java
+@@ -0,0 +1,12 @@
++package com.example.lab4.dto;
++
++import jakarta.validation.constraints.NotBlank;
++import jakarta.validation.constraints.NotNull;
++import jakarta.validation.constraints.Pattern;
++import jakarta.validation.constraints.Size;
++
++/** What the client sends. The limits match the database columns. */
++public record CloseRequest(
++        @NotBlank @Size(max = 200) String subject,
++        @NotNull @Pattern(regexp = "LOW|HIGH") String priority) {
++}

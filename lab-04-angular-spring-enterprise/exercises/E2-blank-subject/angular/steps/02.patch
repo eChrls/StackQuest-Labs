@@ -1,0 +1,35 @@
+diff --git a/frontend/src/app/app.component.ts b/frontend/src/app/app.component.ts
+index 7e332d2..d68a4de 100644
+--- a/frontend/src/app/app.component.ts
++++ b/frontend/src/app/app.component.ts
+@@ -11,13 +11,16 @@ const CLOSE_URL = '/api/support-requests/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/cl
+   imports: [ReactiveFormsModule],
+   template: `
+     <form [formGroup]="form" (ngSubmit)="submit()">
+-      <input formControlName="subject" aria-label="Subject">
++      <input formControlName="subject" aria-label="Subject" [attr.aria-invalid]="subjectInvalid()">
+       <select formControlName="priority" aria-label="Priority">
+         <option>LOW</option>
+         <option>HIGH</option>
+       </select>
+       <button>Close</button>
+     </form>
++    @if (subjectInvalid()) {
++      <p role="alert">Write a subject before closing.</p>
++    }
+     <p>{{ message() }}</p>
+   `,
+ })
+@@ -28,6 +31,12 @@ export class AppComponent {
+   form = this.fb.nonNullable.group({ subject: ['', [Validators.required]], priority: ['LOW'] });
+   message = signal('');
+ 
++  // Only after the user has tried: an untouched form should not show errors.
++  subjectInvalid() {
++    const subject = this.form.controls.subject;
++    return subject.invalid && subject.touched;
++  }
++
+   submit() {
+     if (this.form.invalid) {
+       this.form.markAllAsTouched();

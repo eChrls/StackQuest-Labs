@@ -1,0 +1,15 @@
+- file: frontend/src/app/app.component.ts
+  anchor: .post(CLOSE_URL, this.form.value)
+  text: >-
+    Read the pipe from top to bottom, once with a successful answer and once with an error. Which text
+    reaches `subscribe` each time?
+- file: frontend/src/app/app.component.ts
+  anchor: catchError(
+  text: >-
+    `catchError` replaces the error with a normal value, and the stream goes on. What does the next
+    operator do with that value?
+- file: frontend/src/app/app.component.ts
+  anchor: message = signal('')
+  text: >-
+    The message is only one of the states. What does the component need to know to clear the old
+    result, and to refuse a second click while a request is pending?
