@@ -14,6 +14,6 @@ HEALTHCHECK --interval=30s --start-period=30s --start-interval=1s CMD ["nc", "-z
 CMD ["node", "src/server.js"]
 
 FROM launcher AS published
-LABEL org.opencontainers.image.source=https://github.com/eChrls/StackQuest-Labs org.opencontainers.image.licenses=MIT
+LABEL stackquest=1 org.opencontainers.image.source=https://github.com/eChrls/StackQuest-Labs org.opencontainers.image.licenses=MIT
 ENV STACKQUEST_PUBLISHED=1 STACKQUEST_REGISTRY=ghcr.io/echrls
 COPY . /repo

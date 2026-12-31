@@ -1,0 +1,84 @@
+# How StackQuest works
+
+For anyone who wants to know what the command does, change something or solve a problem. To practise you do not need any of this.
+
+## What the command does
+
+```text
+docker run --rm --name stackquest \
+  -p 127.0.0.1:17300:17300                       only this computer can open it
+  -v /var/run/docker.sock:/var/run/docker.sock   lets StackQuest start the exercises
+  -v stackquest-state:/state                     remembers your open exercises
+  -v "$HOME/StackQuest:/attempts"                your saved copies go to this folder
+  ghcr.io/echrls/stackquest-labs
+```
+
+The image has the menu and every exercise. When you start one, StackQuest downloads the tools of that language only (editor, compiler, libraries) and opens a container with them. After that it works without internet.
+
+## Docker access
+
+Mounting the Docker socket gives StackQuest full control over Docker on your computer. In practice that is almost the same as administrator access: whoever controls Docker can read and change your files. It needs it to create and delete the containers of the exercises, and that is all it does with it.
+
+What limits the risk:
+
+- The port is open only on `127.0.0.1`, so nobody on your network can reach it.
+- Other web pages cannot give it orders: it checks where each request comes from and needs a cookie of its own.
+- The page can only ask for exercises of the catalogue, never for commands.
+- Your code runs in separate containers, with no internet, no Docker access and a memory limit.
+- StackQuest never deletes containers, images or networks that it did not create.
+
+If you prefer not to give that access, each lab can also be run by hand: its README explains how.
+
+## Where things are
+
+| What | Where |
+|---|---|
+| Saved copies | `StackQuest` in your home folder, or `attempts/` in a clone |
+| Open exercises | Docker volumes `stackquest-<id>-workspace` |
+| Tools | Docker images `ghcr.io/echrls/stackquest-workbench`, or `stackquest/workbench-*` if they were built here |
+
+## Update, stop and remove
+
+Stop it with `Ctrl+C`. Your open exercises are kept.
+
+Update:
+
+```sh
+docker pull ghcr.io/echrls/stackquest-labs
+```
+
+Remove it completely: finish your exercises in the menu, stop it, and delete its images and its volume:
+
+```sh
+docker images --filter label=stackquest=1
+docker rmi <the images of that list>
+docker volume rm stackquest-state
+```
+
+## If something fails
+
+| Message or symptom | What to do |
+|---|---|
+| `Cannot connect to the Docker daemon` or `error during connect` | Docker is not running. Open Docker Desktop and wait until it is ready |
+| `port is already allocated` | StackQuest is already open at <http://localhost:17300>, or another program uses the port. To use another one, write `-p 127.0.0.1:17301:17300 -e STACKQUEST_PORT=17301` and open that port |
+| `The container name "/stackquest" is already in use` | It is still running from before: open <http://localhost:17300>, or run `docker stop stackquest` |
+| Git Bash on Windows changes the paths | Use PowerShell, or write `MSYS_NO_PATHCONV=1` before the command |
+| Linux with rootless Docker | Replace the first `/var/run/docker.sock` with `$XDG_RUNTIME_DIR/docker.sock` |
+| Fedora, RHEL: `permission denied` on the socket | Add `--security-opt label=disable` |
+| The application view does not open | Use Chrome, Edge or Firefox, and allow `*.localhost` in your VPN or DNS filter |
+
+Java exercises need about 4 GB of memory for Docker, and React or Angular with Spring about 5 GB.
+
+## Run it from a clone
+
+Contributors use the repository. On Windows open `start.cmd`; on macOS and Linux run `./start.sh`. Both run `docker compose up --build` and open the browser. The exercises come from your folder, so an edit shows up as soon as you start the exercise again.
+
+| Variable | Use |
+|---|---|
+| `STACKQUEST_PORT` | Another port, for example `17301` |
+| `STACKQUEST_REGISTRY` | Where the tools are downloaded from. Empty: always build them here |
+| `DOCKER_SOCKET` | Path of the socket with rootless Docker |
+
+The tools are downloaded if they were published with exactly your files. If you change something they contain, such as a `pom.xml`, they are built on your computer.
+
+Design: [StackQuest Web](superpowers/specs/2026-12-26-stackquest-web-design.md), [application view](superpowers/specs/2026-12-31-app-view-design.md) and [delivery](superpowers/specs/2026-12-31-delivery-design.md). To publish: [PUBLISHING.md](PUBLISHING.md).

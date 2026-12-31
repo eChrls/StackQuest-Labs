@@ -8,7 +8,7 @@ const { parse } = createRequire(new URL('launcher/package.json', root))('yaml');
 const { labs } = parse(await readFile(new URL('launcher/catalog.yaml', root), 'utf8'));
 
 const LEVELS = [['easy', 'Easy', '#6fdc9f'], ['intermediate', 'Intermediate', '#8cc8ff'], ['advanced', 'Advanced', '#ffc64d'], ['sql', 'SQL', '#d3b5ff']];
-const WIDTH = 960; const LEFT = 40; const TILES = 440; const ROW = 44; const TILE = 32; const GAP = 5; const TOP = 118;
+const WIDTH = 960; const LEFT = 40; const TILES = 400; const ROW = 44; const TILE = 32; const GAP = 5; const TOP = 118;
 const perRow = Math.floor((WIDTH - LEFT - TILES + GAP) / (TILE + GAP));
 const safe = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** T1 or E1 as they are; the long names of lab 09 by their first letter. */
