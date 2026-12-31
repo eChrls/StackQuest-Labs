@@ -27,3 +27,7 @@
 !lab-07-applied-ai-engineering/pyproject.toml
 !lab-13-node-typescript-backend/package.json
 !lab-13-node-typescript-backend/package-lock.json
+!lab-15-dotnet-backend/src/Library.Api/Library.Api.csproj
+!lab-15-dotnet-backend/src/Library.Api/packages.lock.json
+!lab-15-dotnet-backend/tests/Library.Tests/Library.Tests.csproj
+!lab-15-dotnet-backend/tests/Library.Tests/packages.lock.json

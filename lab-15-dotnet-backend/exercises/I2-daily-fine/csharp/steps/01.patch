@@ -1,0 +1,29 @@
+diff --git a/src/Library.Api/Program.cs b/src/Library.Api/Program.cs
+index 16f348e..ab8f413 100644
+--- a/src/Library.Api/Program.cs
++++ b/src/Library.Api/Program.cs
+@@ -16,7 +16,7 @@ builder.Services.AddSingleton(TimeProvider.System);
+ builder.Services.AddSingleton<IEmailSender, LogEmailSender>();
+ builder.Services.AddSingleton<ReceiptQueue>();
+ builder.Services.AddHostedService<ReceiptWorker>();
+-builder.Services.AddSingleton<FineService>();
++builder.Services.AddScoped<FineService>();
+ builder.Services.AddScoped<BookRepository>();
+ builder.Services.AddScoped<CatalogueService>();
+ builder.Services.AddScoped<LoanService>();
+diff --git a/src/Library.Api/Services/FineService.cs b/src/Library.Api/Services/FineService.cs
+index 9dc325b..999c6b2 100644
+--- a/src/Library.Api/Services/FineService.cs
++++ b/src/Library.Api/Services/FineService.cs
+@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore;
+ 
+ namespace Library.Api.Services;
+ 
+-public class FineService(IServiceProvider services, TimeProvider clock)
++public class FineService(LibraryDbContext db, TimeProvider clock)
+ {
+-    private readonly LibraryDbContext db = services.GetRequiredService<LibraryDbContext>();
+-
+     /// <summary>What a member owes today for the books that are late.</summary>
+     public async Task<FinesResponse?> ForMemberAsync(int memberId, CancellationToken cancellationToken)
+     {

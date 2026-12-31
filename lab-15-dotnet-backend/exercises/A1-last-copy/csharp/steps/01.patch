@@ -1,0 +1,34 @@
+diff --git a/src/Library.Api/Services/LoanService.cs b/src/Library.Api/Services/LoanService.cs
+index 1a6f625..0080840 100644
+--- a/src/Library.Api/Services/LoanService.cs
++++ b/src/Library.Api/Services/LoanService.cs
+@@ -13,20 +13,26 @@ public class LoanService(LibraryDbContext db, ReceiptQueue receipts, TimeProvide
+ {
+     public async Task<LoanOutcome> BorrowAsync(LoanRequest request, CancellationToken cancellationToken)
+     {
++        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
++
+         var member = await db.Members.FindAsync([request.MemberId], cancellationToken);
+-        var book = await db.Books.FindAsync([request.BookId], cancellationToken);
++        var book = await db.Books.AsNoTracking().SingleOrDefaultAsync(b => b.Id == request.BookId, cancellationToken);
+         if (member is null || book is null) return new(LoanError.NotFound);
+ 
+         var rules = await db.Rules.SingleAsync(cancellationToken);
+         var active = await db.Loans.CountAsync(l => l.MemberId == member.Id && l.ReturnedOn == null, cancellationToken);
+         if (active >= rules.MaxActiveLoans) return new(LoanError.LimitReached);
+-        if (book.AvailableCopies == 0) return new(LoanError.NoCopies);
++        // Check and change in one statement: the database lets only one request take the last copy.
++        var taken = await db.Books
++            .Where(b => b.Id == book.Id && b.AvailableCopies > 0)
++            .ExecuteUpdateAsync(set => set.SetProperty(b => b.AvailableCopies, b => b.AvailableCopies - 1), cancellationToken);
++        if (taken == 0) return new(LoanError.NoCopies);
+ 
+         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+         var loan = new Loan { MemberId = member.Id, BookId = book.Id, BorrowedOn = today, DueOn = today.AddDays(rules.LoanDays) };
+-        book.AvailableCopies--;
+         db.Loans.Add(loan);
+         await db.SaveChangesAsync(cancellationToken);
++        await transaction.CommitAsync(cancellationToken);
+ 
+         receipts.Add(new Email(member.Email, $"You borrowed \"{book.Title}\" until {loan.DueOn:yyyy-MM-dd}"));
+         return new(LoanError.None, ToResponse(loan));

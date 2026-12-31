@@ -1,0 +1,59 @@
+diff --git a/src/Library.Api/Contracts/Requests.cs b/src/Library.Api/Contracts/Requests.cs
+index 3a91b29..37129bc 100644
+--- a/src/Library.Api/Contracts/Requests.cs
++++ b/src/Library.Api/Contracts/Requests.cs
+@@ -1,11 +1,30 @@
++using System.ComponentModel.DataAnnotations;
++
+ namespace Library.Api.Contracts;
+ 
+-public class MemberRequest
++public class MemberRequest : IValidatableObject
+ {
++    [Required, StringLength(120)]
+     public string? FullName { get; set; }
++
++    [Required, EmailAddress, StringLength(200)]
+     public string? Email { get; set; }
++
++    [StringLength(30)]
+     public string? Phone { get; set; }
+-    public DateOnly BirthDate { get; set; }
++
++    /// <summary>Nullable, so that "not sent" can be told apart from a date.</summary>
++    [Required]
++    public DateOnly? BirthDate { get; set; }
++
++    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
++    {
++        var clock = (TimeProvider)validationContext.GetService(typeof(TimeProvider))!;
++        if (BirthDate > DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime))
++        {
++            yield return new ValidationResult("The birth date is in the future.", [nameof(BirthDate)]);
++        }
++    }
+ }
+ 
+ public record LoanRequest(int MemberId, int BookId);
+diff --git a/src/Library.Api/Controllers/MembersController.cs b/src/Library.Api/Controllers/MembersController.cs
+index bc36a2c..13ad2cb 100644
+--- a/src/Library.Api/Controllers/MembersController.cs
++++ b/src/Library.Api/Controllers/MembersController.cs
+@@ -18,7 +18,7 @@ public class MembersController(LibraryDbContext db, FineService fines) : Control
+             FullName = request.FullName!.Trim(),
+             Email = request.Email!.Trim(),
+             Phone = request.Phone,
+-            BirthDate = request.BirthDate
++            BirthDate = request.BirthDate!.Value
+         };
+         db.Members.Add(member);
+         await db.SaveChangesAsync(cancellationToken);
+@@ -39,7 +39,7 @@ public class MembersController(LibraryDbContext db, FineService fines) : Control
+         member!.FullName = request.FullName!.Trim();
+         member.Email = request.Email!.Trim();
+         member.Phone = request.Phone;
+-        member.BirthDate = request.BirthDate;
++        member.BirthDate = request.BirthDate!.Value;
+         await db.SaveChangesAsync(cancellationToken);
+         return ToResponse(member);
+     }

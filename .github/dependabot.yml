@@ -7,7 +7,7 @@ updates:
     directory: /lab-05-vue-php/backend
     schedule: { interval: weekly }
   - package-ecosystem: npm
-    directory: /
+    directory: /launcher
     schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /

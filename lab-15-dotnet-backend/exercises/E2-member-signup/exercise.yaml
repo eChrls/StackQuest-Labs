@@ -1,0 +1,26 @@
+id: E2
+level: easy
+family: api/validation
+minutes: 30
+variants:
+  csharp:
+    label: "C#"
+    image: dotnet
+    source: lab-15-dotnet-backend
+    open: src/Library.Api/Controllers/MembersController.cs
+    test: dotnet test tests/Library.Tests --filter "FullyQualifiedName~MemberValidationTests|FullyQualifiedName~SmokeTests" --logger "junit;LogFilePath=/tmp/stackquest/report.xml"
+    suite: dotnet test tests/Library.Tests --logger "junit;LogFilePath=/tmp/stackquest/report.xml"
+    report: /tmp/stackquest/report.xml
+    env:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Library: Host=postgres;Database=lab15;Username=lab15;Password=lab15_dev
+      PGHOST: postgres
+      PGUSER: lab15
+      PGPASSWORD: lab15_dev
+      PGDATABASE: lab15
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lab15, POSTGRES_USER: lab15, POSTGRES_PASSWORD: lab15_dev}
+        ready: pg_isready -h 127.0.0.1 -U lab15 -d lab15

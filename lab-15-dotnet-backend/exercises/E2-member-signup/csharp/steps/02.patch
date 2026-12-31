@@ -1,0 +1,23 @@
+diff --git a/src/Library.Api/Controllers/MembersController.cs b/src/Library.Api/Controllers/MembersController.cs
+index 13ad2cb..216cf22 100644
+--- a/src/Library.Api/Controllers/MembersController.cs
++++ b/src/Library.Api/Controllers/MembersController.cs
+@@ -29,14 +29,16 @@ public class MembersController(LibraryDbContext db, FineService fines) : Control
+     public async Task<ActionResult<MemberResponse>> Get(int id, CancellationToken cancellationToken)
+     {
+         var member = await db.Members.FindAsync([id], cancellationToken);
+-        return ToResponse(member!);
++        return member is null ? NotFound() : ToResponse(member);
+     }
+ 
+     [HttpPut("{id:int}")]
+     public async Task<ActionResult<MemberResponse>> Update(int id, MemberRequest request, CancellationToken cancellationToken)
+     {
+         var member = await db.Members.FindAsync([id], cancellationToken);
+-        member!.FullName = request.FullName!.Trim();
++        if (member is null) return NotFound();
++
++        member.FullName = request.FullName!.Trim();
+         member.Email = request.Email!.Trim();
+         member.Phone = request.Phone;
+         member.BirthDate = request.BirthDate!.Value;

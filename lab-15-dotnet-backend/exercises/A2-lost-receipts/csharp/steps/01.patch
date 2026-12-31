@@ -1,0 +1,44 @@
+diff --git a/src/Library.Api/Services/ReceiptQueue.cs b/src/Library.Api/Services/ReceiptQueue.cs
+index bb1b1ab..1c2d19d 100644
+--- a/src/Library.Api/Services/ReceiptQueue.cs
++++ b/src/Library.Api/Services/ReceiptQueue.cs
+@@ -9,6 +9,9 @@ public class ReceiptQueue
+ 
+     public void Add(Email receipt) => channel.Writer.TryWrite(receipt);
+ 
++    /// <summary>No more receipts are accepted. Reading ends once the waiting ones have been read.</summary>
++    public void Close() => channel.Writer.TryComplete();
++
+     public IAsyncEnumerable<Email> ReadAllAsync(CancellationToken cancellationToken) =>
+         channel.Reader.ReadAllAsync(cancellationToken);
+ }
+diff --git a/src/Library.Api/Services/ReceiptWorker.cs b/src/Library.Api/Services/ReceiptWorker.cs
+index 6fa524d..faac5a1 100644
+--- a/src/Library.Api/Services/ReceiptWorker.cs
++++ b/src/Library.Api/Services/ReceiptWorker.cs
+@@ -2,13 +2,23 @@ namespace Library.Api.Services;
+ 
+ public class ReceiptWorker(ReceiptQueue queue, IEmailSender sender, ILogger<ReceiptWorker> logger) : BackgroundService
+ {
++    public override async Task StopAsync(CancellationToken cancellationToken)
++    {
++        queue.Close();
++        // Let the loop finish, but not beyond the time that the host gives to stop.
++        if (ExecuteTask is not null)
++        {
++            await ExecuteTask.WaitAsync(cancellationToken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
++        }
++    }
++
+     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+     {
+-        await foreach (var receipt in queue.ReadAllAsync(stoppingToken))
++        await foreach (var receipt in queue.ReadAllAsync(CancellationToken.None))
+         {
+             try
+             {
+-                await sender.SendAsync(receipt, stoppingToken);
++                await sender.SendAsync(receipt, CancellationToken.None);
+             }
+             catch (Exception e) when (e is not OperationCanceledException)
+             {

@@ -1,0 +1,25 @@
+- file: src/Library.Api/Services/LoanService.cs
+  anchor: if (book.AvailableCopies == 0) return new(LoanError.NoCopies);
+  text: >-
+    Between this check and `SaveChangesAsync`, another request can pass the same check. What does the
+    second `UPDATE` write into `AvailableCopies`? The log of SQL shows the value.
+- file: src/Library.Api/Services/LoanService.cs
+  anchor: book.AvailableCopies--;
+  text: >-
+    Let the database check and subtract in one statement: an update `WHERE ... AvailableCopies > 0`.
+    `ExecuteUpdateAsync` returns how many rows it changed. Keep it and the new loan in one transaction.
+- file: src/Library.Api/Services/LoanService.cs
+  anchor: var active = await db.Loans.CountAsync(
+  text: >-
+    The limit is harder: there is no single row to update, and two requests of the same member can both
+    count two loans. What could the second one wait for before it counts?
+- file: src/Library.Api/Services/LoanService.cs
+  anchor: var member = await db.Members.FindAsync
+  text: >-
+    PostgreSQL can lock a row until the transaction ends: `SELECT ... FOR UPDATE`, through
+    `FromSql`. Take the lock on the member before counting.
+- file: src/Library.Api/Services/LoanService.cs
+  anchor: loan.Book.AvailableCopies++;
+  text: >-
+    The return writes the same counter. If it reads the number and writes it back, it can erase a loan
+    made in between.

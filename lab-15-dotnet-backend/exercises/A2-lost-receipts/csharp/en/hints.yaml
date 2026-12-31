@@ -1,0 +1,20 @@
+- file: src/Library.Api/Services/ReceiptWorker.cs
+  anchor: queue.ReadAllAsync(stoppingToken)
+  text: >-
+    When is `stoppingToken` cancelled: when the application is asked to stop, or when it has run out of
+    time? What happens to the items that are still in the channel?
+- file: src/Library.Api/Services/ReceiptQueue.cs
+  anchor: public void Add(Email receipt)
+  text: >-
+    A channel can be closed: `Writer.TryComplete()`. A reader then receives what is left and its loop
+    ends on its own.
+- file: src/Library.Api/Services/ReceiptWorker.cs
+  anchor: protected override async Task ExecuteAsync
+  text: >-
+    Override `StopAsync`. Its token is the one that is cancelled when the time is up. Close the queue,
+    then wait for `ExecuteTask`, but no longer than that token allows.
+- file: src/Library.Api/Services/ReceiptWorker.cs
+  anchor: await sender.SendAsync(receipt, stoppingToken);
+  text: >-
+    `base.StopAsync` is what cancels `stoppingToken`. Call it after draining: then the token means "give
+    up", and the send should receive it.

@@ -1,0 +1,55 @@
+diff --git a/src/Library.Api/Controllers/LoansController.cs b/src/Library.Api/Controllers/LoansController.cs
+index 1555975..c6d7b94 100644
+--- a/src/Library.Api/Controllers/LoansController.cs
++++ b/src/Library.Api/Controllers/LoansController.cs
+@@ -29,5 +29,6 @@ public class LoansController(LoanService loans, ReminderService reminders) : Con
+     }
+ 
+     [HttpPost("reminders/overdue")]
+-    public Task<ReminderResult> Remind() => reminders.RemindOverdueAsync();
++    public Task<ReminderResult> Remind(CancellationToken cancellationToken) =>
++        reminders.RemindOverdueAsync(cancellationToken);
+ }
+diff --git a/src/Library.Api/Services/ReminderService.cs b/src/Library.Api/Services/ReminderService.cs
+index 7da9f7c..369e321 100644
+--- a/src/Library.Api/Services/ReminderService.cs
++++ b/src/Library.Api/Services/ReminderService.cs
+@@ -6,7 +6,7 @@ namespace Library.Api.Services;
+ 
+ public class ReminderService(LibraryDbContext db, IEmailSender sender, TimeProvider clock, ILogger<ReminderService> logger)
+ {
+-    public async Task<ReminderResult> RemindOverdueAsync()
++    public async Task<ReminderResult> RemindOverdueAsync(CancellationToken cancellationToken)
+     {
+         var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+         var overdue = await db.Loans
+@@ -14,15 +14,17 @@ public class ReminderService(LibraryDbContext db, IEmailSender sender, TimeProvi
+             .Include(l => l.Book)
+             .Where(l => l.ReturnedOn == null && l.DueOn < today)
+             .OrderBy(l => l.Id)
+-            .ToListAsync();
++            .ToListAsync(cancellationToken);
+ 
+         var sent = 0;
+         var failed = 0;
+         foreach (var loan in overdue)
+         {
++            if (cancellationToken.IsCancellationRequested) break;
++
+             try
+             {
+-                await sender.SendAsync(new Email(loan.Member.Email, $"Please return \"{loan.Book.Title}\""));
++                await sender.SendAsync(new Email(loan.Member.Email, $"Please return \"{loan.Book.Title}\""), cancellationToken);
+                 loan.ReminderSentAt = clock.GetUtcNow();
+                 sent++;
+             }
+@@ -32,7 +34,8 @@ public class ReminderService(LibraryDbContext db, IEmailSender sender, TimeProvi
+                 failed++;
+             }
+         }
+-        await db.SaveChangesAsync();
++        // Without the token: what has been sent must be recorded, even if the caller has gone.
++        await db.SaveChangesAsync(CancellationToken.None);
+ 
+         return new ReminderResult(sent, failed);
+     }

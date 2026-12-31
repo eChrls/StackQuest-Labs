@@ -1,0 +1,25 @@
+- file: src/Library.Api/Controllers/MembersController.cs
+  anchor: FullName = request.FullName!.Trim(),
+  text: >-
+    Each `!` tells the compiler "trust me, this is not null". Who checked it? Look at the request class
+    and at what `[ApiController]` does with a model that is not valid.
+- file: src/Library.Api/Contracts/Requests.cs
+  anchor: public class MemberRequest
+  text: >-
+    Attributes such as `[Required]` and `[EmailAddress]` are checked before the action runs, and the
+    framework answers `400` with the names of the fields. You do not need `if`s in the controller.
+- file: src/Library.Api/Contracts/Requests.cs
+  anchor: public DateOnly BirthDate
+  text: >-
+    A `DateOnly` cannot be null: if the JSON has no date, it holds `0001-01-01`, and `[Required]` sees a
+    value. Which type can say "not sent"?
+- file: src/Library.Api/Contracts/Requests.cs
+  anchor: public class MemberRequest
+  text: >-
+    "Not in the future" has no ready-made attribute. Implement `IValidatableObject`, or write your own
+    `ValidationAttribute`.
+- file: src/Library.Api/Controllers/MembersController.cs
+  anchor: return ToResponse(member!);
+  text: >-
+    `FindAsync` returns null when there is no row. The return type `ActionResult<T>` lets you answer
+    `NotFound()`.

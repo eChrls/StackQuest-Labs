@@ -1,0 +1,19 @@
+- file: src/Library.Api/Services/CatalogueService.cs
+  anchor: foreach (var book in books.All().ToList())
+  text: >-
+    Turn on the SQL log and run one search. Read the first statement: has it any `WHERE`, any `LIMIT`?
+- file: src/Library.Api/Services/BookRepository.cs
+  anchor: public IEnumerable<Book> All()
+  text: >-
+    Look at the return type. Whatever you write after an `IEnumerable<T>` runs in memory, over every row.
+    `IQueryable<T>` is still a query: it can receive `Where`, `Skip` and `Take` before it runs.
+- file: src/Library.Api/Services/CatalogueService.cs
+  anchor: book.Title.Contains(text, StringComparison.OrdinalIgnoreCase)
+  text: >-
+    Entity Framework cannot translate a `StringComparison`. PostgreSQL has `ILIKE`
+    (`EF.Functions.ILike`), where `%` and `_` in the pattern are wildcards.
+- file: src/Library.Api/Services/CatalogueService.cs
+  anchor: await books.HoldsOfAsync(book, cancellationToken);
+  text: >-
+    One query per book of the page, twice. A `Select` that builds the response can read
+    `x.Author.Name` and `x.Holds.Count`: the database brings them in the same rows.

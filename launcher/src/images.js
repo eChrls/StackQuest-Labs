@@ -3,7 +3,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { createMeter, layerSizes, pullImage } from './registry.js';
 
-const LANGUAGE = { java: 'Java', python: 'Python', node: 'Node.js', web: 'web applications', 'web-java': 'web applications with Java', devops: 'DevOps', jvm: 'Java', base: 'every language' };
+const LANGUAGE = { java: 'Java', python: 'Python', node: 'Node.js', web: 'web applications', 'web-java': 'web applications with Java', devops: 'DevOps', dotnet: 'C# and .NET', jvm: 'Java', base: 'every language' };
 const BASE = /^FROM workbench-([a-z-]+)/gm;
 export const SILENT = { note() {}, progress() {} };
 
