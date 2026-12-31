@@ -43,7 +43,7 @@ Exercises whose application can be seen in a browser declare it in `exercise.yam
 | `hosts` | Names that point to the session itself, when the code calls `backend` or `cms-api` |
 | `app.port` | The port that the view shows |
 | `app.processes` | What to start: `name`, `in` (folder), `run` (a single command), `env` and `ready` (an address that must answer) |
-| `watch`, `restart` | Only for processes that do not reload by themselves: a change there refreshes the view and, with `restart`, restarts the process |
+| `watch`, `restart` | Only for processes that do not reload by themselves: a change there refreshes the view and, with `restart`, restarts the process. Watch `src` in React too: its hot reload keeps the data already on the screen, so a correct fix looks as if it did nothing |
 
 - Port 8080 belongs to the editor and 7999 to StackQuest: use others. For Spring, `run: stackquest-spring com.example.Application` compiles and starts the project.
 - Sessions have no internet access. A new dependency goes in the package file of the Lab and in the image, `workbench/web/Dockerfile` or `workbench/web-java/Dockerfile`, with its line in `.dockerignore`.

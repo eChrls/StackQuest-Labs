@@ -34,4 +34,6 @@ variants:
           in: frontend
           run: npm run dev
           env: {VITE_API_BASE_URL: '', API_URL: 'http://127.0.0.1:8081'}
+          # React keeps the data on the screen after an update: this loads the page again.
+          watch: [src]
           ready: http://127.0.0.1:5173/

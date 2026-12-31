@@ -20,7 +20,7 @@ app:
 ```
 
 - `ready` is an address that must answer without a server error.
-- `watch` lists what the process does not reload by itself. A change there restarts the process if `restart` is set, and always refreshes the view. Vite and Angular bring their own hot reload and need no `watch`.
+- `watch` lists what the process does not reload by itself. A change there restarts the process if `restart` is set, and always refreshes the view. Vite and Angular bring their own hot reload and need no `watch`, except React: its hot reload keeps the state, so data loaded before a fix stays on the screen. React exercises watch `src`, which loads the page again.
 
 ## Running it
 
@@ -42,6 +42,7 @@ The application is code that nobody has reviewed: it must not call the API of th
 - **Token.** 128 random bits, used only for this. It is neither the launcher cookie nor the token of the extension, and it stops working when the session stops or ends.
 - **Origin.** Every change in the API and every WebSocket must come from the launcher's own origin, and the WebSocket of the application from its own. `SameSite` is not enough, because a browser may treat `*.localhost` as the same site. The API and the editor also refuse requests that the browser marks as coming from another site.
 - **Cookies.** The launcher cookie has no `Domain` and is removed before calling the application. `Domain` is removed from the cookies that the application sets.
+- **Editor.** code-server can forward ports at `/edit/<id>/proxy/<port>/`, which would show the application on the origin of the launcher. The images turn it off and the launcher answers 404.
 - **Frames.** The view is a `sandbox` frame without `allow-top-navigation`. The launcher cannot be framed, and the application only by the launcher.
 - **From inside Docker.** The session network is internal, so sessions reach neither the internet nor the ports of the computer. What arrives at the launcher through that network only gets the internal channel. This also covers a request that the learner's backend or dev server makes. A `stackquest` network created by an earlier version is not internal: finish the sessions, delete it with `docker network rm stackquest`, and the next session creates it again.
 

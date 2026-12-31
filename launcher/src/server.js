@@ -58,9 +58,10 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
     const app = /^[a-f0-9]{32}$/.test(appToken(req)) && req.url.startsWith('/') ? sessions.appTarget(appToken(req)) : null;
     return app && { ...targetFor(app.id, app.port), path: req.url, frameAncestors };
   }
+  /** The editor could also forward ports, and would show the application on the address of the launcher. */
   function editTarget(url) {
     const m = /^\/edit\/([a-f0-9]+)(\/.*)$/.exec(url);
-    return m && { ...targetFor(m[1]), path: m[2] };
+    return m && !/^\/+(abs)?proxy(\/|$)/i.test(m[2]) && { ...targetFor(m[1]), path: m[2] };
   }
 
   async function handle(req, res) {

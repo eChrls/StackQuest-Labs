@@ -84,6 +84,13 @@ test('forwards the editor without its prefix or the launcher cookie', async () =
   assert.equal(r.text, 'other=1');
 });
 
+test('the editor does not forward ports: the application would answer on the address of the launcher', async () => {
+  for (const p of ['/edit/abcd/proxy/5173/', '/edit/abcd/absproxy/5173/', '/edit/abcd//Proxy/5173/x']) {
+    assert.equal((await request(p, { headers: auth() })).status, 404, p);
+    assert.equal(await upgrade({ cookie, origin: `http://127.0.0.1:${port}` }, p), 403, p);
+  }
+});
+
 const upgrade = (headers, path = '/edit/abcd/ws', onHead = () => {}) => new Promise((resolve) => {
   const req = http.request({ port, path, headers: { host: `127.0.0.1:${port}`, connection: 'Upgrade', upgrade: 'websocket', ...headers } });
   req.on('upgrade', (res, socket) => { onHead(res); socket.on('data', (d) => { socket.destroy(); resolve(String(d)); }); socket.write('echo'); });

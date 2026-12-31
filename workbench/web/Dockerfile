@@ -46,5 +46,5 @@ RUN sh /tmp/setup.sh && chmod 755 /usr/local/bin/stackquest-app
 USER coder
 ENV NG_CLI_ANALYTICS=false NPM_CONFIG_OFFLINE=true NPM_CONFIG_UPDATE_NOTIFIER=false
 WORKDIR /workspace
-ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
+ENTRYPOINT ["code-server", "--bind-addr", "0.0.0.0:8080", "--auth", "none", "--disable-workspace-trust", "--disable-telemetry", "--disable-update-check", "--disable-proxy", "--user-data-dir", "/opt/stackquest/data", "--extensions-dir", "/opt/stackquest/extensions"]
 CMD ["/workspace"]

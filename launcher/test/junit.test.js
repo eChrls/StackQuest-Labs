@@ -25,3 +25,8 @@ test('reads several Surefire reports in a row', () => {
 test('no report means no cases', () => {
   assert.deepEqual(parseJUnit(''), { total: 0, failed: 0, cases: [] });
 });
+
+test('leaves out the page that Testing Library adds to the message', () => {
+  const r = parseJUnit('<testcase name="a"><failure message="expected 1 to be 2&#10;&#10;Ignored nodes: comments, script, style&#10;&lt;html&gt;&#10;&lt;/html&gt;">trace</failure></testcase>');
+  assert.equal(r.cases[0].message, 'expected 1 to be 2');
+});
