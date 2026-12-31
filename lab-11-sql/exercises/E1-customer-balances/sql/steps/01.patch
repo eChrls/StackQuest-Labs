@@ -1,0 +1,18 @@
+--- a/queries/customer_balances.sql
++++ b/queries/customer_balances.sql
+@@ -3,11 +3,10 @@
+ SELECT c.id AS customer_id,
+        c.name,
+        count(o.id) AS order_count,
+-       sum(p.amount) AS paid_total
++       coalesce(sum(p.amount), 0) AS paid_total
+ FROM customers AS c
+-JOIN orders AS o ON o.customer_id = c.id
+-JOIN payments AS p ON p.order_id = o.id
+-WHERE o.status <> 'cancelled'
+-  AND p.status = 'captured'
++-- The conditions go in ON: in WHERE they would drop the customers without a match again.
++LEFT JOIN orders AS o ON o.customer_id = c.id AND o.status <> 'cancelled'
++LEFT JOIN payments AS p ON p.order_id = o.id AND p.status = 'captured'
+ GROUP BY c.id, c.name
+ ORDER BY c.id;

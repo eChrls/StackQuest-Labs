@@ -20,6 +20,8 @@ The current ten Labs are the initial content set. They deliberately include obse
 | [Lab 08 — AWS Cloud & DevOps](./lab-08-aws-cloud-devops/)                             | Docker, AWS concepts, Terraform, GitHub Actions, PostgreSQL            | Containers, CI/CD, IaC, least privilege, RDS/ECR, observability, incident diagnosis and teardown.                                                                                                                                          |
 | [Lab 09 — Frontend Experience Engineering](./lab-09-frontend-experience-engineering/) | Vue 3, Angular, TypeScript, Playwright, axe                            | Turning a mediocre CMS-driven frontend into a professional one: visual implementation, responsive UI, third-party library evaluation, WCAG 2.2, SEO, Schema.org and frontend QA.                                                           |
 | [Lab 10 — LeetCode Interview Simulation](./lab-10-leetcode-interview/)                | Python + pytest, Java 21 + JUnit 5 + Spring Boot, FastAPI/SQLite or H2 | A multi-stage hiring simulation in two parallel language tracks: an algorithmic online assessment, a DP/BFS technical screen, and an onsite-style round combining live coding, debugging, system design and product/behavioral discussion. |
+| [Lab 11 — SQL](./lab-11-sql/) | PostgreSQL 17, pytest | Joins, aggregation, window functions, duplicates, indexes and row locks. Web only. |
+| [Lab 12 — Write the tests](./lab-12-write-the-tests/) | Java/JUnit 5, Python/pytest, TypeScript/Vitest | Testing working code: limits, rules that combine, and tests that survive another implementation. Web only. |
 
 ## Play in the browser
 

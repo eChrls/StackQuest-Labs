@@ -1,0 +1,21 @@
+--- a/queries/best_sellers.sql
++++ b/queries/best_sellers.sql
+@@ -10,14 +10,16 @@
+ ranked AS (
+     SELECT sold.*,
+            -- Equal units, equal position; the next position skips.
+-           rank() OVER (PARTITION BY category ORDER BY units DESC) AS position
++           rank() OVER (PARTITION BY category ORDER BY units DESC) AS position,
++           -- Calculated here, while every product of the category is still there.
++           round(100.0 * units / sum(units) OVER (PARTITION BY category), 1) AS share_pct
+     FROM sold
+ )
+ SELECT category,
+        product,
+        units,
+        position,
+-       round(100.0 * units / sum(units) OVER (PARTITION BY category), 1) AS share_pct
++       share_pct
+ FROM ranked
+ WHERE position <= 3
+ ORDER BY category, position, product;

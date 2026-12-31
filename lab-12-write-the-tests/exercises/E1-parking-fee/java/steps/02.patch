@@ -1,0 +1,36 @@
+--- a/src/test/java/com/example/parking/ParkingFeeTest.java
++++ b/src/test/java/com/example/parking/ParkingFeeTest.java
+@@ -7,6 +7,7 @@
+ import java.time.Instant;
+ 
+ import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
+ 
+ /** Your tests. Add as many as you need, in this file or in new files of this package. */
+ class ParkingFeeTest {
+@@ -39,4 +40,25 @@
+         assertEquals(new BigDecimal("18.00"), feeAfter(Duration.ofHours(10)));
+         assertEquals(new BigDecimal("18.00"), feeAfter(Duration.ofHours(24)));
+     }
++
++    @Test
++    void afterTwentyFourHoursANewPeriodStartsWithoutFreeMinutes() {
++        assertEquals(new BigDecimal("20.50"), feeAfter(Duration.ofHours(24).plusMinutes(10)));
++        assertEquals(new BigDecimal("36.00"), feeAfter(Duration.ofHours(48)));
++    }
++
++    @Test
++    void anElectricCarPaysEightyPercentOfTheCappedAmount() {
++        assertEquals(new BigDecimal("14.40"), parking.fee(ENTRY, ENTRY.plus(Duration.ofHours(10)), true, false));
++    }
++
++    @Test
++    void aLostTicketIsAFlatPriceWhateverTheStayAndTheCar() {
++        assertEquals(new BigDecimal("30.00"), parking.fee(ENTRY, ENTRY.plus(Duration.ofMinutes(5)), true, true));
++    }
++
++    @Test
++    void aCarCannotLeaveBeforeItArrives() {
++        assertThrows(IllegalArgumentException.class, () -> feeAfter(Duration.ofMinutes(-1)));
++    }
+ }

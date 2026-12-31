@@ -1,0 +1,16 @@
+- file: test_rate_limiter.py
+  anchor: "class FakeClock"
+  text: >-
+    You control time. Set the clock to exact moments and never sleep.
+- file: test_rate_limiter.py
+  anchor: "def test_the_first_request_is_allowed"
+  text: >-
+    Go rule by rule. For rule 2, what happens one second before the window ends, and exactly at its end?
+- file: test_rate_limiter.py
+  anchor: "self.now = 1000"
+  text: >-
+    A counter that restarts every minute also allows `limit` requests per minute. Where do you place the requests to tell the two apart?
+- file: test_rate_limiter.py
+  anchor: "# TODO: add"
+  text: >-
+    retry_after has several ways to be wrong: with requests made at different moments, with room left, and by using up a request.

@@ -1,0 +1,20 @@
+id: E1
+level: easy
+minutes: 20
+variants:
+  sql:
+    label: SQL (PostgreSQL)
+    image: python
+    source: lab-11-sql
+    open: queries/customer_balances.sql
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_e1_customer_balances.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+    env:
+      DATABASE_URL: postgresql://shop:shop_test@postgres:5432/shop
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: shop, POSTGRES_USER: shop, POSTGRES_PASSWORD: shop_test}
+        ready: pg_isready -h 127.0.0.1 -U shop -d shop

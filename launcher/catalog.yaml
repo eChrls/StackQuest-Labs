@@ -109,3 +109,20 @@ labs:
       - { id: A2, level: advanced, title: Invalid state transition, path: exercises/advanced/A2-invalid-state-transition }
       - { id: S1, level: sql, title: Wishlist products summary, path: exercises/sql/S1-wishlist-products-summary }
       - { id: S2, level: sql, title: High-impact delivery delays, path: exercises/sql/S2-high-impact-delivery-delays }
+  - id: lab-11
+    dir: lab-11-sql
+    title: SQL
+    exercises:
+      - { id: E1, level: easy, title: Customer balances, path: exercises/E1-customer-balances }
+      - { id: E2, level: easy, title: Monthly sales, path: exercises/E2-monthly-sales }
+      - { id: I1, level: intermediate, title: Best sellers by category, path: exercises/I1-best-sellers }
+      - { id: I2, level: intermediate, title: Duplicate payments, path: exercises/I2-duplicate-payments }
+      - { id: A1, level: advanced, title: Slow order history, path: exercises/A1-order-history }
+      - { id: A2, level: advanced, title: Refund queue, path: exercises/A2-refund-queue }
+  - id: lab-12
+    dir: lab-12-write-the-tests
+    title: Write the tests
+    exercises:
+      - { id: E1, level: easy, title: Car park fee, path: exercises/E1-parking-fee }
+      - { id: I1, level: intermediate, title: Rate limiter, path: exercises/I1-rate-limiter }
+      - { id: I2, level: intermediate, title: Checkout price, path: exercises/I2-checkout-price }

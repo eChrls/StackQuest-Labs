@@ -1,0 +1,16 @@
+- file: tests/checkout.test.ts
+  anchor: "// TODO: add"
+  text: >-
+    Make a list with the seven rules and write at least one test for each.
+- file: tests/checkout.test.ts
+  anchor: "const line ="
+  text: >-
+    Use limits: 9 and 10 units, the minimum of a coupon exactly met, its last day, an amount of exactly 5000.
+- file: tests/checkout.test.ts
+  anchor: "const TODAY"
+  text: >-
+    Choose amounts where the order of the discounts, or the moment of rounding, changes the result. Half cents need odd numbers.
+- file: tests/checkout.test.ts
+  anchor: "describe('priceCart'"
+  text: >-
+    Do the rules that talk about 'after discounts' have a test where before and after give different answers?

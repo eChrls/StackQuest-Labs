@@ -1,0 +1,16 @@
+- file: queries/remove_duplicates.sql
+  anchor: "-- I2:"
+  text: >-
+    Turn the script into a SELECT first: which rows would it delete, and why is each of them a copy or not?
+- file: queries/remove_duplicates.sql
+  anchor: "GROUP BY provider_ref"
+  text: >-
+    What identifies one payment according to the rules? And what group do all the NULL values form?
+- file: queries/remove_duplicates.sql
+  anchor: "SELECT min(id)"
+  text: >-
+    The lowest id is not necessarily the first to arrive. A window function can number the copies in the order you choose.
+- file: queries/remove_duplicates.sql
+  anchor: "DELETE FROM payments"
+  text: >-
+    Delete the rows numbered above 1, leave NULL references out, and then add a unique index.

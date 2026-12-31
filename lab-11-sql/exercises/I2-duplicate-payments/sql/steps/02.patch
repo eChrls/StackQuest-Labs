@@ -1,0 +1,9 @@
+--- a/queries/remove_duplicates.sql
++++ b/queries/remove_duplicates.sql
+@@ -13,3 +13,6 @@
+     ) AS numbered
+     WHERE copy > 1
+ );
++
++-- The database now refuses a repeated callback. NULL values are distinct, so cash payments are not limited.
++CREATE UNIQUE INDEX payments_one_per_reference ON payments (order_id, provider_ref);
