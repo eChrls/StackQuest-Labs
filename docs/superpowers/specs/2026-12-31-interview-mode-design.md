@@ -49,7 +49,7 @@ preparing -> ready -> running -> submitting -> questions -> done
 2. **One at a time and in order**, without going back. It is how a live interview goes, and only one exercise is in memory at a time.
 3. **Fits** means that the minutes of `exercise.yaml` are not more than the time chosen.
 4. **Profiles live in code, not in the catalogue.** They are lists such as `lab-03/T4` that a test checks against the catalogue. `catalog.yaml` does not change.
-5. **Node.js, C# and SQL are profiles too:** each has at least five exercises for 45 minutes.
+5. **Node.js, C# and SQL are profiles too:** each has four or more exercises that fit in 45 minutes.
 6. **Technology is a second, optional choice** when a profile mixes several (React, Angular and Vue; Python and Java). Nobody is hired for "any framework".
 7. **Done** means: solved or its guide opened in learn mode, or its task shown in an interview. An exercise still open in learn mode is not offered either. The list is `interviews/history.json` in the state volume. Learn mode kept no history, so older exercises count only if their session is still open.
 8. **Few or none left.** With one or two left, or if they do not fill half of the time, the dialog says so and the interview can start. With none, it cannot: it offers another profile or time, or "Include the ones I have done". The server applies the same rule.

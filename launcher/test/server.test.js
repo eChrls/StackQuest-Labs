@@ -14,6 +14,14 @@ const sessions = {
   hint: async (id) => { calls.push(['hint', id]); return { id }; }, showStep: async (id, n) => { calls.push(['show', id, n]); return { id }; },
   internalState: async (t) => { if (t !== 'good') throw Object.assign(new Error('Invalid token'), { code: 403 }); return { hints: [] }; },
 };
+const interviews = {
+  owns: (id) => id === 'beef', mayEdit: (id) => id !== 'dead', tracked: [], track(id, socket) { this.tracked.push([id, typeof socket.destroy]); }, busy: false,
+  checkFree() { if (this.busy) throw Object.assign(new Error('An interview is open'), { code: 409 }); },
+  act: async (action, id, body) => { calls.push(['act', action, id, body]); return { id }; },
+  sessionView: async (id) => ({ id, interview: true }), view: async (id) => ({ id }), list: async () => [], options: async () => [{ id: 'sql' }],
+  create: async (b) => { calls.push(['create', b]); return { id: 'cafe', session: 'beef' }; },
+  begin: async (id) => { calls.push(['begin', id]); return { id }; }, answer: async (id, n) => { calls.push(['answer', id, n]); return { id }; },
+};
 let server; let editor; let learner; let port; let cookie;
 const request = (p, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
   const req = http.request({ host: '127.0.0.1', port, path: p, method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
@@ -37,7 +45,7 @@ before(async () => {
   editor.on('upgrade', (q, s) => { s.write('HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n'); s.pipe(s); });
   await new Promise((r) => editor.listen(0, r));
   const probe = http.createServer(); await new Promise((r) => probe.listen(0, r)); port = probe.address().port; await new Promise((r) => probe.close(r));
-  server = createServer({ sessions, repoRoot: path.resolve(import.meta.dirname, '../..'), port, insideAddress: () => inside,
+  server = createServer({ sessions, interviews, repoRoot: path.resolve(import.meta.dirname, '../..'), port, insideAddress: () => inside,
     targetFor: (id, inner) => ({ host: '127.0.0.1', port: (inner ? learner : editor).address().port }) });
   await new Promise((r) => server.listen(port, r));
   cookie = (await request('/')).headers['set-cookie'][0].split(';')[0];
@@ -165,4 +173,49 @@ test('what comes through the network of the sessions only gets the internal chan
     assert.equal(await upgrade({ cookie, ...same() }), 403);
     assert.equal((await request('/internal/state', { headers: { host: 'launcher:17300', 'x-stackquest-token': 'good' } })).status, 200);
   } finally { inside = null; }
+});
+
+test('everything about a session of an interview goes through the interview', async () => {
+  calls.length = 0;
+  assert.equal(JSON.parse((await request('/api/sessions/beef', { headers: auth() })).text).interview, true);
+  for (const action of ['hint', 'give-up', 'test', 'resume', 'finish', 'show-step']) {
+    assert.equal((await request(`/api/sessions/beef/${action}`, { method: 'POST', headers: auth(same()), body: '{"step":2}' })).status, 200);
+  }
+  assert.deepEqual(calls.map((c) => c.slice(0, 3)), ['hint', 'give-up', 'test', 'resume', 'finish', 'show-step'].map((a) => ['act', a, 'beef']));
+  assert.equal(JSON.parse((await request('/api/sessions/abcd', { headers: auth() })).text).interview, undefined);
+});
+
+test('learn mode does not open anything while there is an interview', async () => {
+  interviews.busy = true;
+  try {
+    for (const p of ['/api/sessions', '/api/sessions/abcd/resume']) {
+      const r = await request(p, { method: 'POST', headers: auth(same()), body: '{}' });
+      assert.equal(r.status, 409, p); assert.match(r.text, /interview is open/);
+    }
+  } finally { interviews.busy = false; }
+});
+
+test('the page cannot mark a learning session as an interview', async () => {
+  const r = await request('/api/sessions', { method: 'POST', headers: auth(same()), body: '{"exercise":"a","variant":"b","interview":"cafe"}' });
+  assert.deepEqual(JSON.parse(r.text), { id: 'abcd', exercise: 'a', variant: 'b' });
+});
+
+test('the API of the interviews needs the cookie and the origin, and knows only its actions', async () => {
+  calls.length = 0;
+  assert.equal((await request('/api/interviews')).status, 403);
+  assert.deepEqual(JSON.parse((await request('/api/interviews', { headers: auth() })).text), { profiles: [{ id: 'sql' }], open: [] });
+  assert.equal((await request('/api/interviews', { method: 'POST', headers: auth(same()), body: '{"profile":"sql","minutes":45}' })).status, 201);
+  await request('/api/interviews/cafe/begin', { method: 'POST', headers: auth(same()) });
+  await request('/api/interviews/cafe/answer', { method: 'POST', headers: auth(same()), body: '{"question":2}' });
+  assert.deepEqual(calls, [['create', { profile: 'sql', minutes: 45 }], ['begin', 'cafe'], ['answer', 'cafe', 2]]);
+  for (const action of ['tick', 'shutdown', 'constructor', 'act']) assert.equal((await request(`/api/interviews/cafe/${action}`, { method: 'POST', headers: auth(same()) })).status, 404, action);
+  assert.equal((await request('/api/interviews/cafe/begin', { method: 'POST', headers: auth({ origin: 'http://evil.example' }) })).status, 403);
+});
+
+test('the editor of a submitted exercise is closed', async () => {
+  assert.equal((await request('/edit/dead/x', { headers: auth() })).status, 403);
+  assert.equal(await upgrade({ cookie, ...same() }, '/edit/dead/ws'), 403);
+  interviews.tracked.length = 0;
+  assert.equal(await upgrade({ cookie, ...same() }, '/edit/beef/ws'), 'echo');
+  assert.deepEqual(interviews.tracked, [['beef', 'function']]);
 });

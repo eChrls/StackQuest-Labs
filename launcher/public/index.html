@@ -12,6 +12,10 @@
   <h1>Pick an exercise and walk into the interview</h1>
   <p>A VS Code without AI opens with the code ready. You get hints if you are stuck and the explained solution if you give up.</p>
 </header>
+<section id="interview-offer">
+  <div><h2>Interview mode</h2><p>Random exercises for your profile, a countdown and no help. At the end, a report and the full guide.</p></div>
+  <button id="interview-open" type="button" class="quiet">Start an interview</button>
+</section>
 <section id="saved" hidden>
   <h2>Pick up where you left off</h2>
   <ul id="sessions"></ul>
@@ -42,6 +46,22 @@
     <div class="actions">
       <button value="cancel" class="quiet">Cancel</button>
       <button id="go" type="button" class="primary">Start</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="interview" aria-labelledby="interview-title">
+  <form method="dialog">
+    <h2 id="interview-title">Start an interview</h2>
+    <p>No hints, no guide and no level: only the task, the editor and its tests.</p>
+    <fieldset class="pills" id="interview-profile"><legend>Profile</legend></fieldset>
+    <fieldset class="pills" id="interview-stack"><legend>Technology</legend></fieldset>
+    <fieldset class="pills" id="interview-minutes"><legend>Time</legend></fieldset>
+    <p id="interview-left" role="status"></p>
+    <label class="check" id="interview-repeat" hidden><input type="checkbox" name="repeat"> Include the ones I have done</label>
+    <p id="interview-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button value="cancel" class="quiet">Cancel</button>
+      <button id="interview-go" type="button" class="primary">Prepare</button>
     </div>
   </form>
 </dialog>

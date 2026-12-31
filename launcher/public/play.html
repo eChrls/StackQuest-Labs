@@ -15,8 +15,10 @@
   <div class="tools" id="tools" hidden>
     <button id="test" class="primary">Test</button>
     <button id="view-app" class="quiet" aria-expanded="false" aria-controls="app" hidden>View app</button>
+    <button id="submit" class="quiet" hidden>Submit</button>
     <button id="hint" class="hint"><span id="bulbs" aria-hidden="true"></span><span id="hint-label">Hint</span></button>
     <button id="give-up" class="quiet">Give up</button>
+    <button id="report" class="quiet" hidden>Report</button>
     <button id="save" class="quiet">Save copy</button>
     <button id="reset" class="quiet">Start over</button>
     <button id="finish" class="quiet">Finish</button>
@@ -50,9 +52,10 @@
     <p id="cover-text"></p>
     <div id="progress" hidden><progress id="progress-bar" aria-labelledby="progress-label"></progress><p><span id="progress-label"></span> <span id="progress-amount"></span></p></div>
     <ol id="log" aria-live="polite"></ol>
-    <div class="actions"><button id="enter" class="primary" hidden></button><a href="/" class="quiet button">Back to the exercises</a></div>
+    <div class="actions"><button id="enter" class="primary" hidden></button><button id="leave" class="quiet" hidden></button><a href="/" class="quiet button">Back to the exercises</a></div>
   </div>
 </section>
+<main id="debrief" tabindex="-1" hidden></main>
 <p id="toast" role="status" hidden></p>
 <dialog id="ask" aria-labelledby="ask-title">
   <form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="actions" id="ask-actions"></div></form>

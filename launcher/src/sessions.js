@@ -217,6 +217,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
   /** What only an interview does with its sessions. */
   const forInterviews = {
     drop,
+    brief: (id) => { const { status, error = null, progress = null, log } = find(id); return { status, error, progress, log: log.slice(-8) }; },
     /** The extension of the editor has answered a moment ago. */
     editorOpen: (id) => Date.now() - (editors.get(id)?.seen ?? 0) < Math.max(editorTtlMs, 1000),
 
@@ -244,6 +245,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
         const { variant } = await load(s);
         const tests = await runTests(id, variant, variant.test, TEST_LIMIT_MS);
         const suite = variant.suite === variant.test ? tests : await runTests(id, variant, variant.suite, SUITE_LIMIT_MS);
+        if (!await docker.running(id)) throw fail('The exercise stopped in the middle of the tests. Your code is kept.');
         s.lastTest = { at: Date.now(), ...tests };
         await persist(s);
         return { tests, suite, baseline: s.baseline ?? null };
