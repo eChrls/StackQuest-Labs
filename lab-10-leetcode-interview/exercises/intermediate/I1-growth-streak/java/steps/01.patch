@@ -1,0 +1,27 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -10,7 +10,23 @@
+     public static int[] pairTransactions(double[] values, double target) { throw pending("E1"); }
+     public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }
+     public static boolean balancedEvents(String events) { throw pending("E3"); }
+-    public static int growthStreak(int[] values) { throw pending("I1"); }
++    public static int growthStreak(int[] values) {
++        // best[i]: longitud de la mejor racha que termina justo en el día i.
++        int[] best = new int[values.length];
++        int longest = 0;
++        for (int i = 0; i < values.length; i++) {
++            best[i] = 1;
++            for (int j = 0; j < i; j++) {
++                // El día i puede alargar cualquier racha que acabe en un valor menor.
++                if (values[j] < values[i]) {
++                    best[i] = Math.max(best[i], best[j] + 1);
++                }
++            }
++            // La racha más larga puede terminar en cualquier día.
++            longest = Math.max(longest, best[i]);
++        }
++        return longest;
++    }
+     public static int peakThenDecline(int[] values) { throw pending("I2"); }
+     public static int minRewards(int[] values, int target) { throw pending("I3"); }
+     public static int fraudClusters(char[][] grid) { throw pending("I4"); }

@@ -1,0 +1,47 @@
+--- a/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
++++ b/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
+@@ -6,8 +6,12 @@
+ import java.io.IOException;
+ import java.io.InputStreamReader;
+ import java.io.OutputStreamWriter;
++import java.util.ArrayDeque;
+ import java.util.ArrayList;
++import java.util.LinkedHashMap;
+ import java.util.List;
++import java.util.Map;
++import java.util.Queue;
+ import java.util.StringTokenizer;
+ 
+ /*
+@@ -44,8 +48,29 @@
+      * The function accepts 2D_STRING_ARRAY playlist as parameter.
+      */
+     public static List<List<String>> getShuffledPlaylist(List<List<String>> playlist) {
+-        // Write your code here
+-        throw new UnsupportedOperationException("Implement I7");
++        Map<String, ArtistSongs> byArtist = new LinkedHashMap<>();
++        for (int i = 0; i < playlist.size(); i++) {
++            List<String> song = playlist.get(i);
++            int position = i;
++            byArtist.computeIfAbsent(song.get(1), artist -> new ArtistSongs(artist, position)).pending.add(song);
++        }
++        List<List<String>> shuffled = new ArrayList<>(playlist.size());
++        for (ArtistSongs songs : byArtist.values()) {
++            shuffled.addAll(songs.pending);
++        }
++        return shuffled;
++    }
++
++    /** Canciones pendientes de un artista, en su orden original. */
++    private static final class ArtistSongs {
++        private final String artist;
++        private final int firstPosition;
++        private final Queue<List<String>> pending = new ArrayDeque<>();
++
++        private ArtistSongs(String artist, int firstPosition) {
++            this.artist = artist;
++            this.firstPosition = firstPosition;
++        }
+     }
+ }
+ 

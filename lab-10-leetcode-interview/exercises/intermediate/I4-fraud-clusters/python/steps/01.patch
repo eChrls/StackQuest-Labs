@@ -1,0 +1,16 @@
+--- a/app/fraud_clusters.py
++++ b/app/fraud_clusters.py
+@@ -11,4 +11,12 @@
+ 
+ def count_fraud_clusters(grid: list[list[str]]) -> int:
+     """Return the number of 4-directionally connected clusters of '1' cells."""
+-    raise NotImplementedError("Implement count_fraud_clusters for ticket I4")
++    seen: set[tuple[int, int]] = set()
++    clusters = 0
++    for row in range(len(grid)):
++        for col in range(len(grid[row])):
++            if grid[row][col] == "1" and (row, col) not in seen:
++                # Una celda sospechosa sin ver inicia un grupo.
++                clusters += 1
++                seen.add((row, col))
++    return clusters

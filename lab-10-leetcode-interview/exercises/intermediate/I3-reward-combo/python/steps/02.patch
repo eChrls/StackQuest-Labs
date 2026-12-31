@@ -1,0 +1,10 @@
+--- a/app/reward_combo.py
++++ b/app/reward_combo.py
+@@ -23,4 +23,6 @@
+             # Si la última recompensa es esta, el resto ya está resuelto.
+             if reward <= points:
+                 fewest[points] = min(fewest[points], fewest[points - reward] + 1)
+-    return fewest[required_points]
++    best = fewest[required_points]
++    # Si nadie ha mejorado el valor inicial, no hay combinación exacta.
++    return -1 if best == unreachable else best

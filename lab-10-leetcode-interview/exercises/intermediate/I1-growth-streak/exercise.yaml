@@ -6,3 +6,21 @@ expected_complexity: {time: O(n^2), space: O(n)}
 stretch_complexity: {time: O(n log n), space: O(n)}
 rotation: {enabled: true}
 evaluation: {hints: true, verbalization: true, evaluator_tests: true, reference_solution: true}
+minutes: 35
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-10-leetcode-interview/track-python
+    open: app/growth_streak.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_intermediate_i1_growth_streak.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/algorithms-java
+    open: src/main/java/com/stackquest/lab10/Solutions.java
+    test: stackquest-mvn -Dgroups=I1
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

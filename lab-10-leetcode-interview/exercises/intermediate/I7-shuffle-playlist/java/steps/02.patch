@@ -1,0 +1,36 @@
+--- a/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
++++ b/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
+@@ -8,9 +8,11 @@
+ import java.io.OutputStreamWriter;
+ import java.util.ArrayDeque;
+ import java.util.ArrayList;
++import java.util.Comparator;
+ import java.util.LinkedHashMap;
+ import java.util.List;
+ import java.util.Map;
++import java.util.PriorityQueue;
+ import java.util.Queue;
+ import java.util.StringTokenizer;
+ 
+@@ -54,9 +56,19 @@
+             int position = i;
+             byArtist.computeIfAbsent(song.get(1), artist -> new ArtistSongs(artist, position)).pending.add(song);
+         }
++        // Primero quien tiene más canciones pendientes; si empatan, quien apareció antes.
++        PriorityQueue<ArtistSongs> artists = new PriorityQueue<>(
++                Comparator.comparingInt((ArtistSongs songs) -> songs.pending.size()).reversed()
++                        .thenComparingInt(songs -> songs.firstPosition));
++        artists.addAll(byArtist.values());
+         List<List<String>> shuffled = new ArrayList<>(playlist.size());
+-        for (ArtistSongs songs : byArtist.values()) {
+-            shuffled.addAll(songs.pending);
++        while (!artists.isEmpty()) {
++            // Sale de la cola antes de cambiar cuántas canciones le quedan.
++            ArtistSongs selected = artists.remove();
++            shuffled.add(selected.pending.remove());
++            if (!selected.pending.isEmpty()) {
++                artists.add(selected);
++            }
+         }
+         return shuffled;
+     }

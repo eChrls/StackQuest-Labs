@@ -1,0 +1,19 @@
+- file: app/balanced_events.py
+  anchor: raise NotImplementedError
+  text: >-
+    Contar aperturas y cierres parece suficiente. Pruébalo a mano con `([)]`: ¿qué información te falta?
+- file: app/balanced_events.py
+  anchor: raise NotImplementedError
+  text: >-
+    Al llegar a un cierre, el único bloque que puede cerrarse es el último que se abrió. ¿Qué estructura
+    devuelve primero lo último que guardaste?
+- file: app/balanced_events.py
+  anchor: raise NotImplementedError
+  text: >-
+    Usa una pila: una lista con `append` y `pop`. Guarda cada apertura y, con cada cierre, saca la
+    última y comprueba que forman pareja.
+- file: app/balanced_events.py
+  anchor: raise NotImplementedError
+  text: >-
+    Quedan dos casos límite: un cierre cuando la pila está vacía y aperturas que siguen en la pila al
+    terminar. Los dos significan que la línea no está equilibrada.

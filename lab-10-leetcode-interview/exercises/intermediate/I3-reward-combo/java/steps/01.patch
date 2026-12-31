@@ -1,0 +1,26 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -12,7 +12,22 @@
+     public static boolean balancedEvents(String events) { throw pending("E3"); }
+     public static int growthStreak(int[] values) { throw pending("I1"); }
+     public static int peakThenDecline(int[] values) { throw pending("I2"); }
+-    public static int minRewards(int[] values, int target) { throw pending("I3"); }
++    public static int minRewards(int[] values, int target) {
++        // Un valor imposible de alcanzar: ni con recompensas de un punto harían falta tantas.
++        int unreachable = target + 1;
++        // fewest[p]: el mínimo de recompensas que suman exactamente p puntos.
++        int[] fewest = new int[target + 1];
++        for (int points = 1; points <= target; points++) {
++            fewest[points] = unreachable;
++            for (int reward : values) {
++                // Si la última recompensa es esta, el resto ya está resuelto.
++                if (reward <= points) {
++                    fewest[points] = Math.min(fewest[points], fewest[points - reward] + 1);
++                }
++            }
++        }
++        return fewest[target];
++    }
+     public static int fraudClusters(char[][] grid) { throw pending("I4"); }
+     public static int maxNonOverlapping(int[][] windows) { throw pending("I5"); }
+     public static List<String> getRecommendations(

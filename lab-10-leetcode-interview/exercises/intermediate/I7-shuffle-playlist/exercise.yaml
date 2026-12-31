@@ -6,3 +6,13 @@ languages: [java]
 expected_complexity: {time: O(n log a), space: O(n + a)}
 rotation: {enabled: true}
 evaluation: {hints: true, verbalization: true, evaluator_tests: true, reference_solution: true}
+minutes: 45
+variants:
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/algorithms-java
+    open: src/main/java/com/stackquest/lab10/ShufflePlaylist.java
+    test: stackquest-mvn -Dgroups=I7
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

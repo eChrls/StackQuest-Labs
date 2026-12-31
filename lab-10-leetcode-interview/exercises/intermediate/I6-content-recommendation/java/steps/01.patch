@@ -1,0 +1,40 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -1,6 +1,9 @@
+ package com.stackquest.lab10;
+ 
+ import java.math.BigDecimal;
++import java.util.ArrayList;
++import java.util.Comparator;
++import java.util.HashMap;
+ import java.util.List;
+ import java.util.Map;
+ 
+@@ -20,7 +23,26 @@
+             List<Integer> watchedCategoryRelevance,
+             List<String> availableVideoTitles,
+             List<String> availableVideoCategories) {
+-        throw pending("I6");
++        // Dos listas paralelas pasan a ser una consulta inmediata por categoría.
++        Map<String, Integer> relevance = new HashMap<>();
++        for (int i = 0; i < watchedCategories.size(); i++) {
++            relevance.put(watchedCategories.get(i), watchedCategoryRelevance.get(i));
++        }
++        Map<String, List<String>> titlesByCategory = new HashMap<>();
++        for (int i = 0; i < availableVideoTitles.size(); i++) {
++            titlesByCategory
++                    .computeIfAbsent(availableVideoCategories.get(i), category -> new ArrayList<>())
++                    .add(availableVideoTitles.get(i));
++        }
++        List<String> categories = new ArrayList<>(titlesByCategory.keySet());
++        categories.sort(Comparator.naturalOrder());
++        List<String> recommendations = new ArrayList<>(availableVideoTitles.size());
++        for (String category : categories) {
++            List<String> titles = titlesByCategory.get(category);
++            titles.sort(Comparator.naturalOrder());
++            recommendations.addAll(titles);
++        }
++        return recommendations;
+     }
+     private static UnsupportedOperationException pending(String id) { return new UnsupportedOperationException("Implement " + id); }
+ }

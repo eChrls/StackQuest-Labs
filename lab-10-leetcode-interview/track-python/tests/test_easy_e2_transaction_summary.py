@@ -44,3 +44,13 @@ def test_e2_user_with_no_approved_transaction_is_excluded():
 def test_e2_status_match_is_case_sensitive():
     lines = ["2026-08-20T10:00|user-1|25.50|approved"]
     assert summarize_transactions(lines) == {}
+
+
+@pytest.mark.hidden
+def test_e2_special_decimal_values_are_not_amounts():
+    lines = [
+        "2026-08-20T10:00|user-1|NaN|APPROVED",
+        "2026-08-20T10:01|user-1|Infinity|APPROVED",
+        "2026-08-20T10:02|user-1|5.00|APPROVED",
+    ]
+    assert summarize_transactions(lines) == {"user-1": Decimal("5.00")}

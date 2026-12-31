@@ -1,0 +1,12 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -26,7 +26,8 @@
+                 }
+             }
+         }
+-        return fewest[target];
++        // Si nadie ha mejorado el valor inicial, no hay combinación exacta.
++        return fewest[target] == unreachable ? -1 : fewest[target];
+     }
+     public static int fraudClusters(char[][] grid) { throw pending("I4"); }
+     public static int maxNonOverlapping(int[][] windows) { throw pending("I5"); }

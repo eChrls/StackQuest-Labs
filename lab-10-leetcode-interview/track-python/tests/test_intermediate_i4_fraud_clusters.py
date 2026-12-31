@@ -35,3 +35,13 @@ def test_i4_all_clean_grid_has_no_clusters():
         ["0", "0"],
     ]
     assert count_fraud_clusters(grid) == 0
+
+
+@pytest.mark.hidden
+def test_i4_opposite_edges_are_not_connected():
+    grid = [
+        ["1", "0", "1"],
+        ["0", "0", "0"],
+        ["1", "0", "0"],
+    ]
+    assert count_fraud_clusters(grid) == 3

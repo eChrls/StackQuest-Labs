@@ -95,15 +95,15 @@ labs:
     title: Simulación de entrevista
     exercises:
       - { id: E1, level: easy, title: Pareja de transacciones, path: exercises/easy/E1-pair-transactions }
-      - { id: E2, level: easy, title: Resumen de transacciones }
-      - { id: E3, level: easy, title: Eventos equilibrados }
-      - { id: I1, level: intermediate, title: Racha de crecimiento }
-      - { id: I2, level: intermediate, title: Subida y bajada }
-      - { id: I3, level: intermediate, title: Combinación de recompensas }
-      - { id: I4, level: intermediate, title: Grupos de fraude }
-      - { id: I5, level: intermediate, title: Planificación de ventanas }
-      - { id: I6, level: intermediate, title: Recomendación de contenido }
-      - { id: I7, level: intermediate, title: Mezclar una lista de canciones }
+      - { id: E2, level: easy, title: Resumen de transacciones, path: exercises/easy/E2-transaction-summary }
+      - { id: E3, level: easy, title: Eventos equilibrados, path: exercises/easy/E3-balanced-events }
+      - { id: I1, level: intermediate, title: Racha de crecimiento, path: exercises/intermediate/I1-growth-streak }
+      - { id: I2, level: intermediate, title: Subida y bajada, path: exercises/intermediate/I2-peak-then-decline }
+      - { id: I3, level: intermediate, title: Combinación de recompensas, path: exercises/intermediate/I3-reward-combo }
+      - { id: I4, level: intermediate, title: Grupos de fraude, path: exercises/intermediate/I4-fraud-clusters }
+      - { id: I5, level: intermediate, title: Planificación de ventanas, path: exercises/intermediate/I5-scheduling }
+      - { id: I6, level: intermediate, title: Recomendación de contenido, path: exercises/intermediate/I6-content-recommendation }
+      - { id: I7, level: intermediate, title: Mezclar una lista de canciones, path: exercises/intermediate/I7-shuffle-playlist }
       - { id: A1, level: advanced, title: Transferencia duplicada }
       - { id: A2, level: advanced, title: Transición de estado inválida }
       - { id: S1, level: sql, title: Resumen de listas de deseos }

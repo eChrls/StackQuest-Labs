@@ -21,3 +21,8 @@ def test_i3_zero_target_needs_no_rewards():
 @pytest.mark.hidden
 def test_i3_small_exact_combination():
     assert min_rewards([1, 5, 10, 25], 6) == 2
+
+
+@pytest.mark.hidden
+def test_i3_largest_reward_first_is_not_always_best():
+    assert min_rewards([1, 3, 4], 6) == 2

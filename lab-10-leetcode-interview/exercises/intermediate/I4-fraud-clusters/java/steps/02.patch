@@ -1,0 +1,45 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -1,8 +1,10 @@
+ package com.stackquest.lab10;
+ 
+ import java.math.BigDecimal;
++import java.util.ArrayDeque;
+ import java.util.List;
+ import java.util.Map;
++import java.util.Queue;
+ 
+ /** Candidate entry points. Implement only the selected ticket. */
+ public final class Solutions {
+@@ -25,10 +27,31 @@
+                     // Una celda sospechosa sin ver inicia un grupo.
+                     clusters++;
+                     seen[row][col] = true;
++                    markCluster(grid, row, col, seen);
+                 }
+             }
+         }
+         return clusters;
++    }
++    /** Marca como vistas todas las celdas unidas a la primera. */
++    private static void markCluster(char[][] grid, int row, int col, boolean[][] seen) {
++        int[][] directions = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
++        Queue<int[]> pending = new ArrayDeque<>();
++        pending.add(new int[] {row, col});
++        while (!pending.isEmpty()) {
++            int[] cell = pending.remove();
++            for (int[] direction : directions) {
++                int r = cell[0] + direction[0];
++                int c = cell[1] + direction[1];
++                // Los límites van primero: fuera de la cuadrícula no hay nada que leer.
++                boolean inside = r >= 0 && r < grid.length && c >= 0 && c < grid[r].length;
++                if (inside && grid[r][c] == '1' && !seen[r][c]) {
++                    // Se marca al añadirla: así no entra dos veces en la cola.
++                    seen[r][c] = true;
++                    pending.add(new int[] {r, c});
++                }
++            }
++        }
+     }
+     public static int maxNonOverlapping(int[][] windows) { throw pending("I5"); }
+     public static List<String> getRecommendations(

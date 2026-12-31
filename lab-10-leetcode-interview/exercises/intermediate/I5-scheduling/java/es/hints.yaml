@@ -1,0 +1,20 @@
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: maxNonOverlapping(
+  text: >-
+    Recorre las ventanas y acepta cada una que no choque con la última aceptada. ¿Qué dato de la última
+    necesitas recordar?
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: maxNonOverlapping(
+  text: >-
+    Ese recorrido depende del orden. Con `1-10, 2-3, 4-5, 6-7`, aceptar la primera impide las otras
+    tres. ¿Qué ventana conviene atender antes?
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: maxNonOverlapping(
+  text: >-
+    La que **termina** antes deja más tiempo libre para el resto. Ni la que empieza antes ni la más
+    corta garantizan el máximo.
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: maxNonOverlapping(
+  text: >-
+    Ordena por la hora de fin y acepta cada ventana cuyo inicio sea mayor **o igual** que el fin de la
+    última aceptada.

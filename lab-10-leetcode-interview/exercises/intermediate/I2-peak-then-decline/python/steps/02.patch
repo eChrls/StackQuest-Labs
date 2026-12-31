@@ -1,0 +1,16 @@
+--- a/app/peak_then_decline.py
++++ b/app/peak_then_decline.py
+@@ -19,4 +19,12 @@
+         for j in range(i):
+             if activity[j] < activity[i]:
+                 rising[i] = max(rising[i], rising[j] + 1)
+-    return max(rising, default=0)
++    # falling[i]: la mejor bajada que empieza en el día i.
++    # Se calcula de atrás hacia delante porque depende de los días siguientes.
++    falling = [1] * size
++    for i in reversed(range(size)):
++        for j in range(i + 1, size):
++            if activity[j] < activity[i]:
++                falling[i] = max(falling[i], falling[j] + 1)
++    # Cada día es candidato a pico. Está en los dos lados: se resta una vez.
++    return max((up + down - 1 for up, down in zip(rising, falling)), default=0)

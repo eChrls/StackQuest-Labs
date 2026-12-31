@@ -5,3 +5,21 @@ languages: [java, python]
 expected_complexity: {time: O(rows*cols), space: O(rows*cols)}
 rotation: {enabled: true}
 evaluation: {hints: true, verbalization: true, evaluator_tests: true, reference_solution: true}
+minutes: 35
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-10-leetcode-interview/track-python
+    open: app/fraud_clusters.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_intermediate_i4_fraud_clusters.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/algorithms-java
+    open: src/main/java/com/stackquest/lab10/Solutions.java
+    test: stackquest-mvn -Dgroups=I4
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

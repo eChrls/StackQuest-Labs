@@ -32,3 +32,8 @@ def test_i1_strictly_increasing_uses_the_whole_series():
 @pytest.mark.hidden
 def test_i1_repeated_values_do_not_extend_the_streak():
     assert longest_growth_streak([1, 2, 2, 3]) == 3
+
+
+@pytest.mark.hidden
+def test_i1_an_early_high_value_does_not_block_a_longer_streak():
+    assert longest_growth_streak([1, 10, 2, 3, 4]) == 4

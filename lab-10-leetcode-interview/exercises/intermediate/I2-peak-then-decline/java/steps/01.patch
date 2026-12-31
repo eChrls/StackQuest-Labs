@@ -1,0 +1,28 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -11,7 +11,24 @@
+     public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }
+     public static boolean balancedEvents(String events) { throw pending("E3"); }
+     public static int growthStreak(int[] values) { throw pending("I1"); }
+-    public static int peakThenDecline(int[] values) { throw pending("I2"); }
++    public static int peakThenDecline(int[] values) {
++        int size = values.length;
++        // rising[i]: la mejor subida que termina en el día i.
++        int[] rising = new int[size];
++        for (int i = 0; i < size; i++) {
++            rising[i] = 1;
++            for (int j = 0; j < i; j++) {
++                if (values[j] < values[i]) {
++                    rising[i] = Math.max(rising[i], rising[j] + 1);
++                }
++            }
++        }
++        int longest = 0;
++        for (int i = 0; i < size; i++) {
++            longest = Math.max(longest, rising[i]);
++        }
++        return longest;
++    }
+     public static int minRewards(int[] values, int target) { throw pending("I3"); }
+     public static int fraudClusters(char[][] grid) { throw pending("I4"); }
+     public static int maxNonOverlapping(int[][] windows) { throw pending("I5"); }

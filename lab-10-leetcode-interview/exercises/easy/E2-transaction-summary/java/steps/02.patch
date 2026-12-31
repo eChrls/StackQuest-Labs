@@ -1,0 +1,17 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -17,8 +17,12 @@
+             if (fields.length != 4 || !"APPROVED".equals(fields[3])) {
+                 continue;
+             }
+-            // merge guarda el primer importe del usuario o lo suma al que ya había.
+-            totals.merge(fields[1], new BigDecimal(fields[2]), BigDecimal::add);
++            try {
++                // merge guarda el primer importe del usuario o lo suma al que ya había.
++                totals.merge(fields[1], new BigDecimal(fields[2]), BigDecimal::add);
++            } catch (NumberFormatException invalidAmount) {
++                // Una línea sucia se salta; el resto del lote continúa.
++            }
+         }
+         return totals;
+     }

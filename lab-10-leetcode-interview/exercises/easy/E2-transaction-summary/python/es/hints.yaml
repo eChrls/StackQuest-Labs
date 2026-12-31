@@ -1,0 +1,20 @@
+- file: app/transaction_summary.py
+  anchor: raise NotImplementedError
+  text: >-
+    Resuelve primero el caso limpio: líneas correctas y aprobadas. ¿Qué dos datos de cada línea
+    necesitas para el total por usuario?
+- file: app/transaction_summary.py
+  anchor: raise NotImplementedError
+  text: >-
+    Separa la línea por `|` y comprueba cuántos campos salen antes de usarlos. En Python, `split("|")`
+    siempre devuelve una lista, aunque la línea no tenga ningún separador.
+- file: app/transaction_summary.py
+  anchor: raise NotImplementedError
+  text: >-
+    Acumula en un diccionario de usuario a `Decimal`. `get` con un valor por defecto cubre a la vez el
+    primer importe y los siguientes.
+- file: app/transaction_summary.py
+  anchor: raise NotImplementedError
+  text: >-
+    Un importe como `abc` lanza `InvalidOperation` al crear el `Decimal`. Captura solo ese error y solo
+    alrededor de esa conversión, para saltar la línea y seguir con la siguiente.

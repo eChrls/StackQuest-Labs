@@ -1,0 +1,15 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -34,8 +34,11 @@
+                     .computeIfAbsent(availableVideoCategories.get(i), category -> new ArrayList<>())
+                     .add(availableVideoTitles.get(i));
+         }
++        // La relevancia mínima es 1: con un 0, las categorías no vistas quedan detrás.
++        Comparator<String> byRelevance = Comparator.comparingInt(category -> relevance.getOrDefault(category, 0));
+         List<String> categories = new ArrayList<>(titlesByCategory.keySet());
+-        categories.sort(Comparator.naturalOrder());
++        // Se invierte solo la relevancia; el desempate sigue siendo alfabético.
++        categories.sort(byRelevance.reversed().thenComparing(Comparator.naturalOrder()));
+         List<String> recommendations = new ArrayList<>(availableVideoTitles.size());
+         for (String category : categories) {
+             List<String> titles = titlesByCategory.get(category);

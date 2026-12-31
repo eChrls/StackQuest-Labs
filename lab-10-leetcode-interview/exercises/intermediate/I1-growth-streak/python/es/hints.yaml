@@ -1,0 +1,20 @@
+- file: app/growth_streak.py
+  anchor: raise NotImplementedError
+  text: >-
+    Elegir siempre el siguiente valor mayor no funciona. Pruébalo con `1, 10, 2, 3, 4`: ¿qué racha
+    pierdes si coges el 10?
+- file: app/growth_streak.py
+  anchor: raise NotImplementedError
+  text: >-
+    Cambia la pregunta por una más pequeña: ¿cuánto mide la mejor racha que **termina** exactamente en
+    este día?
+- file: app/growth_streak.py
+  anchor: raise NotImplementedError
+  text: >-
+    Para el día `i`, mira todos los días anteriores con un valor menor. La mejor racha que termina en
+    `i` es la mejor de ellos más uno, o uno si no hay ninguno.
+- file: app/growth_streak.py
+  anchor: raise NotImplementedError
+  text: >-
+    Guarda esos resultados en una lista y devuelve el máximo, no el último. Con la lista vacía no hay
+    máximo: trátala antes.

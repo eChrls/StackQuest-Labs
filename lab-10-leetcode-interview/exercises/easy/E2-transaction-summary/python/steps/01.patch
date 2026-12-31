@@ -1,0 +1,17 @@
+--- a/app/transaction_summary.py
++++ b/app/transaction_summary.py
+@@ -16,4 +16,13 @@
+     A line that is malformed (wrong number of fields or a non-numeric
+     amount) must be skipped without breaking the rest of the batch.
+     """
+-    raise NotImplementedError("Implement summarize_transactions for ticket E2")
++    totals: dict[str, Decimal] = {}
++    for line in lines:
++        fields = line.split("|")
++        # Primero la forma: sin cuatro campos no se puede leer el estado.
++        if len(fields) != 4 or fields[3] != "APPROVED":
++            continue
++        user, amount = fields[1], Decimal(fields[2])
++        # La entrada se crea con el primer importe aprobado, nunca antes.
++        totals[user] = totals.get(user, Decimal(0)) + amount
++    return totals

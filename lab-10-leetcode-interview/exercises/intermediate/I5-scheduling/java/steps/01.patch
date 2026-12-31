@@ -1,0 +1,22 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -14,7 +14,18 @@
+     public static int peakThenDecline(int[] values) { throw pending("I2"); }
+     public static int minRewards(int[] values, int target) { throw pending("I3"); }
+     public static int fraudClusters(char[][] grid) { throw pending("I4"); }
+-    public static int maxNonOverlapping(int[][] windows) { throw pending("I5"); }
++    public static int maxNonOverlapping(int[][] windows) {
++        int accepted = 0;
++        int lastEnd = Integer.MIN_VALUE;
++        for (int[] window : windows) {
++            // El fin no está incluido: empezar justo entonces es compatible.
++            if (window[0] >= lastEnd) {
++                accepted++;
++                lastEnd = window[1];
++            }
++        }
++        return accepted;
++    }
+     public static List<String> getRecommendations(
+             List<String> watchedCategories,
+             List<Integer> watchedCategoryRelevance,

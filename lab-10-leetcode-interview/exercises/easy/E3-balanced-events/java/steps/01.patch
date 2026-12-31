@@ -1,0 +1,34 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -1,6 +1,8 @@
+ package com.stackquest.lab10;
+ 
+ import java.math.BigDecimal;
++import java.util.ArrayDeque;
++import java.util.Deque;
+ import java.util.List;
+ import java.util.Map;
+ 
+@@ -9,7 +11,21 @@
+     private Solutions() { }
+     public static int[] pairTransactions(double[] values, double target) { throw pending("E1"); }
+     public static Map<String, BigDecimal> transactionSummary(List<String> lines) { throw pending("E2"); }
+-    public static boolean balancedEvents(String events) { throw pending("E3"); }
++    public static boolean balancedEvents(String events) {
++        Map<Character, Character> pairs = Map.of(')', '(', ']', '[', '}', '{', '>', '<');
++        Deque<Character> opened = new ArrayDeque<>();
++        for (char symbol : events.toCharArray()) {
++            if (pairs.containsValue(symbol)) {
++                opened.push(symbol);
++            } else if (pairs.containsKey(symbol)) {
++                // Un cierre solo es válido si corresponde a la última apertura.
++                if (opened.isEmpty() || !opened.pop().equals(pairs.get(symbol))) {
++                    return false;
++                }
++            }
++        }
++        return true;
++    }
+     public static int growthStreak(int[] values) { throw pending("I1"); }
+     public static int peakThenDecline(int[] values) { throw pending("I2"); }
+     public static int minRewards(int[] values, int target) { throw pending("I3"); }

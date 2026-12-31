@@ -1,0 +1,31 @@
+--- a/app/fraud_clusters.py
++++ b/app/fraud_clusters.py
+@@ -7,6 +7,8 @@
+ """
+ 
+ from __future__ import annotations
++
++from collections import deque
+ 
+ 
+ def count_fraud_clusters(grid: list[list[str]]) -> int:
+@@ -19,4 +21,19 @@
+                 # Una celda sospechosa sin ver inicia un grupo.
+                 clusters += 1
+                 seen.add((row, col))
++                _mark_cluster(grid, row, col, seen)
+     return clusters
++
++
++def _mark_cluster(grid: list[list[str]], row: int, col: int, seen: set[tuple[int, int]]) -> None:
++    """Marca como vistas todas las celdas unidas a la primera."""
++    pending = deque([(row, col)])
++    while pending:
++        r, c = pending.popleft()
++        for nr, nc in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):
++            # Los límites van primero: un índice negativo leería la otra punta.
++            inside = 0 <= nr < len(grid) and 0 <= nc < len(grid[nr])
++            if inside and grid[nr][nc] == "1" and (nr, nc) not in seen:
++                # Se marca al añadirla: así no entra dos veces en la cola.
++                seen.add((nr, nc))
++                pending.append((nr, nc))

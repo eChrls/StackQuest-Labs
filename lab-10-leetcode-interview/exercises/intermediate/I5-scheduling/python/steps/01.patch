@@ -1,0 +1,14 @@
+--- a/app/scheduling.py
++++ b/app/scheduling.py
+@@ -1,3 +1,10 @@
+ """I5 candidate implementation: maximum compatible half-open windows."""
+ def max_non_overlapping(windows: list[tuple[int, int]]) -> int:
+-    raise NotImplementedError("Implement max_non_overlapping for I5")
++    accepted = 0
++    last_end = None
++    for start, end in windows:
++        # El fin no está incluido: empezar justo entonces es compatible.
++        if last_end is None or start >= last_end:
++            accepted += 1
++            last_end = end
++    return accepted

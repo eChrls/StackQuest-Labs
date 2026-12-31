@@ -1,0 +1,25 @@
+id: I3
+level: intermediate
+family: dynamic-programming/coin-change
+languages: [java, python]
+expected_complexity: {time: O(points * rewards), space: O(points)}
+rotation: {enabled: false}
+evaluation: {hints: true, verbalization: true, evaluator_tests: true, reference_solution: true}
+minutes: 35
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-10-leetcode-interview/track-python
+    open: app/reward_combo.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_intermediate_i3_reward_combo.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/algorithms-java
+    open: src/main/java/com/stackquest/lab10/Solutions.java
+    test: stackquest-mvn -Dgroups=I3
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

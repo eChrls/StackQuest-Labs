@@ -1,0 +1,21 @@
+--- a/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
++++ b/src/main/java/com/stackquest/lab10/ShufflePlaylist.java
+@@ -62,10 +62,18 @@
+                         .thenComparingInt(songs -> songs.firstPosition));
+         artists.addAll(byArtist.values());
+         List<List<String>> shuffled = new ArrayList<>(playlist.size());
++        String previousArtist = null;
+         while (!artists.isEmpty()) {
+             // Sale de la cola antes de cambiar cuántas canciones le quedan.
+             ArtistSongs selected = artists.remove();
++            if (selected.artist.equals(previousArtist) && !artists.isEmpty()) {
++                // Acaba de sonar y hay otro: suena el siguiente y este vuelve a la cola.
++                ArtistSongs repeated = selected;
++                selected = artists.remove();
++                artists.add(repeated);
++            }
+             shuffled.add(selected.pending.remove());
++            previousArtist = selected.artist;
+             if (!selected.pending.isEmpty()) {
+                 artists.add(selected);
+             }

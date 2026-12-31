@@ -1,0 +1,28 @@
+--- a/app/transaction_summary.py
++++ b/app/transaction_summary.py
+@@ -6,7 +6,7 @@
+ 
+ from __future__ import annotations
+ 
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ 
+ def summarize_transactions(lines: list[str]) -> dict[str, Decimal]:
+@@ -22,7 +22,14 @@
+         # Primero la forma: sin cuatro campos no se puede leer el estado.
+         if len(fields) != 4 or fields[3] != "APPROVED":
+             continue
+-        user, amount = fields[1], Decimal(fields[2])
++        try:
++            amount = Decimal(fields[2])
++        except InvalidOperation:
++            # Una línea sucia se salta; el resto del lote continúa.
++            continue
++        # "NaN" e "Infinity" se convierten sin error, pero no son importes.
++        if not amount.is_finite():
++            continue
+         # La entrada se crea con el primer importe aprobado, nunca antes.
+-        totals[user] = totals.get(user, Decimal(0)) + amount
++        totals[fields[1]] = totals.get(fields[1], Decimal(0)) + amount
+     return totals

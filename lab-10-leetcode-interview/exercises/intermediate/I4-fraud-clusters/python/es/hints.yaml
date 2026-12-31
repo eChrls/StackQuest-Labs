@@ -1,0 +1,20 @@
+- file: app/fraud_clusters.py
+  anchor: raise NotImplementedError
+  text: >-
+    Recorre la cuadrícula celda a celda. Al encontrar un `1`, ¿cómo sabes si es un grupo nuevo o parte
+    de uno que ya contaste?
+- file: app/fraud_clusters.py
+  anchor: raise NotImplementedError
+  text: >-
+    Necesitas recordar qué celdas ya pertenecen a un grupo. Al encontrar una celda nueva, suma uno y
+    marca **todo** su grupo antes de seguir.
+- file: app/fraud_clusters.py
+  anchor: raise NotImplementedError
+  text: >-
+    Para marcar el grupo entero, usa una cola con celdas pendientes (`collections.deque`). Saca una,
+    mira sus cuatro vecinas y añade las sospechosas que no hayas visto.
+- file: app/fraud_clusters.py
+  anchor: raise NotImplementedError
+  text: >-
+    Marca cada celda como vista **al meterla** en la cola, no al sacarla. Si no, la misma celda puede
+    entrar varias veces. Y comprueba los límites de la cuadrícula antes de leer una vecina.

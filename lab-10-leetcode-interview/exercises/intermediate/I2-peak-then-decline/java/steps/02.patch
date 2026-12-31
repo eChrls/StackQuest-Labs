@@ -1,0 +1,24 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -23,9 +23,19 @@
+                 }
+             }
+         }
++        // falling[i]: la mejor bajada que empieza en el día i.
++        // Se calcula de atrás hacia delante porque depende de los días siguientes.
++        int[] falling = new int[size];
+         int longest = 0;
+-        for (int i = 0; i < size; i++) {
+-            longest = Math.max(longest, rising[i]);
++        for (int i = size - 1; i >= 0; i--) {
++            falling[i] = 1;
++            for (int j = i + 1; j < size; j++) {
++                if (values[j] < values[i]) {
++                    falling[i] = Math.max(falling[i], falling[j] + 1);
++                }
++            }
++            // Cada día es candidato a pico. Está en los dos lados: se resta una vez.
++            longest = Math.max(longest, rising[i] + falling[i] - 1);
+         }
+         return longest;
+     }

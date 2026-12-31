@@ -1,0 +1,12 @@
+--- a/app/scheduling.py
++++ b/app/scheduling.py
+@@ -2,7 +2,8 @@
+ def max_non_overlapping(windows: list[tuple[int, int]]) -> int:
+     accepted = 0
+     last_end = None
+-    for start, end in windows:
++    # La que antes termina deja más tiempo libre para las demás.
++    for start, end in sorted(windows, key=lambda window: window[1]):
+         # El fin no está incluido: empezar justo entonces es compatible.
+         if last_end is None or start >= last_end:
+             accepted += 1

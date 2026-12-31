@@ -1,0 +1,15 @@
+--- a/app/peak_then_decline.py
++++ b/app/peak_then_decline.py
+@@ -12,4 +12,11 @@
+ 
+ def longest_peak_then_decline(activity: list[int]) -> int:
+     """Return the length of the longest bitonic subsequence."""
+-    raise NotImplementedError("Implement longest_peak_then_decline for ticket I2")
++    size = len(activity)
++    # rising[i]: la mejor subida que termina en el día i.
++    rising = [1] * size
++    for i in range(size):
++        for j in range(i):
++            if activity[j] < activity[i]:
++                rising[i] = max(rising[i], rising[j] + 1)
++    return max(rising, default=0)

@@ -1,0 +1,12 @@
+--- a/src/main/java/com/stackquest/lab10/Solutions.java
++++ b/src/main/java/com/stackquest/lab10/Solutions.java
+@@ -24,7 +24,8 @@
+                 }
+             }
+         }
+-        return true;
++        // Lo que quede en la pila son bloques sin cerrar.
++        return opened.isEmpty();
+     }
+     public static int growthStreak(int[] values) { throw pending("I1"); }
+     public static int peakThenDecline(int[] values) { throw pending("I2"); }

@@ -1,0 +1,20 @@
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: getRecommendations(
+  text: >-
+    Antes de ordenar, piensa qué necesitas saber de cada categoría: su relevancia, si la tiene, y sus
+    títulos.
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: getRecommendations(
+  text: >-
+    Buscar cada categoría con `indexOf` recorre la lista entera cada vez. Con 200.000 elementos es
+    demasiado: convierte las listas paralelas en dos `Map`.
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: getRecommendations(
+  text: >-
+    Agrupa los títulos por categoría con `computeIfAbsent`. Después ordena las **categorías**, no los
+    títulos de todo el catálogo.
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: getRecommendations(
+  text: >-
+    La comparación entre categorías tiene tres casos: las dos vistas, por relevancia descendente; solo
+    una vista, que va antes; ninguna vista, por orden alfabético. Al final, ordena cada grupo y únelos.
