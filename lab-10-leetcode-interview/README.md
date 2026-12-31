@@ -2,6 +2,10 @@
 
 Docker-first portable interview: Easy → Intermediate → Advanced. Every phase ends in explicit **PASS** or **FAIL**. Failed phases use another ticket; random selection records and avoids the immediately previous ticket.
 
+## Play in the browser
+
+The exercises of this Lab are playable in [StackQuest Web](../README.md#play-in-the-browser), with progressive hints and a step-by-step solution. The rest of this page is for working on the Lab in your own editor.
+
 ## Modes and honor system
 
 In **Interview Mode**, narrate continuously and do not consult `INTERVIEWER_GUIDE.md`, `interviewer/`, `reference/`, evaluator tests or evidence until unlocked. The interviewer asks adaptive questions, logs hints/evidence and scores each phase. In **Practice / Review Mode**, all open-source material is available. Nothing is technically hidden.

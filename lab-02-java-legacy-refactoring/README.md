@@ -1,5 +1,9 @@
 # Lab 02 — Java Legacy & Refactoring
 
+## Play in the browser
+
+The exercises of this Lab are playable in [StackQuest Web](../README.md#play-in-the-browser), with progressive hints and a step-by-step solution. The rest of this page is for working on the Lab in your own editor.
+
 ## Docker-first setup
 
 Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Java, Maven and PostgreSQL stay inside Docker. Open this Lab in VS Code, run **Dev Containers: Reopen in Container**, then verify `java --version`, `mvn --version` and `docker compose --profile test run --rm test` in the container terminal. The documented baseline is `16 PASS / 13 FAIL`.

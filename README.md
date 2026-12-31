@@ -35,7 +35,7 @@ Pick an exercise at <http://localhost:17300>. The first time, each language down
 
 - **Stop:** option 4 of the menu. Your open exercises are still there the next time.
 - **Your code:** the button **Save copy** writes it to the `StackQuest` folder of your user.
-- **Update, remove or solve a problem:** [How it works](docs/HOW-IT-WORKS.md).
+- **Update, remove or solve a problem:** [How it works](docs/HOW-IT-WORKS.md). What changed in each version: [releases](https://github.com/eChrls/StackQuest-Labs/releases).
 
 ## What you can practise
 
@@ -80,6 +80,6 @@ When you want to know how you do under real conditions, press **Start an intervi
 
 ## Contribute
 
-Clone the repository and open `start.cmd` on Windows, or run `./start.sh` on macOS and Linux. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add exercises, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) what we expect from each other. The [roadmap](docs/ROADMAP.md) has ideas to start with.
+Clone the repository and open `start.cmd` on Windows, or run `./start.sh` on macOS and Linux: unlike the menu, they build StackQuest from your folder, with your changes. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add exercises, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) what we expect from each other. The [roadmap](docs/ROADMAP.md) has ideas to start with.
 
 Never commit credentials, personal data or your attempts. The labs need no paid service.

@@ -1,5 +1,5 @@
 @echo off
-rem Starts StackQuest and opens the browser.
+rem For contributors: builds StackQuest from this folder and opens the browser. To play, use StackQuest.cmd.
 cd /d "%~dp0"
 if "%STACKQUEST_PORT%"=="" set STACKQUEST_PORT=17300
 docker info >nul 2>&1

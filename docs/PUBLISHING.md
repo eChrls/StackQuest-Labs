@@ -4,18 +4,8 @@
 
 | Package | Tags |
 |---|---|
-| `ghcr.io/echrls/stackquest-labs` | `latest` and one per commit |
+| `ghcr.io/echrls/stackquest-labs` | `latest`, one per release (`1.0.0`) and one per commit |
 | `ghcr.io/echrls/stackquest-workbench` | `<language>-<hash>`, one per version of its content. They are never replaced |
-
-## The first time
-
-Only the owner can do this:
-
-1. Merge to `main` and wait for **Publish images** in the Actions tab.
-2. GitHub creates packages as private. In your profile, **Packages**, open each of the two, **Package settings**, **Change visibility**, **Public**. This cannot be undone.
-3. Try the command of the README on a computer that is not signed in to GHCR.
-
-Until then the command of the README does not work, but a clone does: it builds what it cannot download.
 
 ## What it does
 
@@ -28,13 +18,17 @@ If a run fails halfway, use **Re-run failed jobs**, not **Re-run all jobs**: the
 
 Images that have not changed are not built again. To renew the system packages, change the date in `workbench/base/Dockerfile`.
 
-## The menu files
+## Releases
 
-The README links to the files of the latest release. After changing one, publish a new release with both:
+The README downloads the menu from the latest release, so each release carries both files. Wait until **Publish images** has finished on `main`, and then:
 
 ```sh
-gh release create v1.0.1 StackQuest.cmd stackquest.sh --title "StackQuest 1.0.1" --generate-notes
+gh release create v1.0.1 StackQuest.cmd stackquest.sh --target main --title "StackQuest 1.0.1" --generate-notes
 ```
+
+`.github/workflows/release.yml` gives the image of that commit the same number. A release is needed when the menu files change, or to mark a version; the exercises reach everyone through `latest` without one.
+
+In a fork, GitHub creates the packages as private: change it in **Packages**, **Package settings**, **Change visibility**.
 
 ## Try it without publishing
 

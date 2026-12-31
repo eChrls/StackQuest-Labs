@@ -1,0 +1,28 @@
+name: Release
+
+# Gives the image of a release its version number: release v1.0.0 is the image stackquest-labs:1.0.0.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+jobs:
+  tag:
+    name: tag the image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Sign in to GHCR
+        run: echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Tag the image of this commit
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::The tag has to look like v1.0.0"; exit 1; }
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/stackquest-labs"
+          docker buildx imagetools inspect "$image:$GITHUB_SHA" > /dev/null || { echo "::error::This commit has no image. Release a commit that Publish images has finished."; exit 1; }
+          docker buildx imagetools create --tag "$image:${TAG#v}" "$image:$GITHUB_SHA"

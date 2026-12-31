@@ -4,6 +4,10 @@ Lab 01 is the reference implementation for StackQuest Labs. It is an intentional
 
 The normal material is candidate-first. Root causes and complete resolution guidance are in the collapsed Mentor / AI Support section.
 
+## Play in the browser
+
+The exercises of this Lab are playable in [StackQuest Web](../README.md#play-in-the-browser), with progressive hints and a step-by-step solution. The rest of this page is for working on the Lab in your own editor.
+
 ## Why this Lab exists
 
 This Lab teaches the real backend workflow:

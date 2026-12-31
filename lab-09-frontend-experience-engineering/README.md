@@ -8,6 +8,10 @@ visual brief, decide what a component needs to do, choose whether a third-party
 library earns its place, and prove the result against real UX, accessibility and SEO
 evidence — not just "does it render."
 
+## Play in the browser
+
+The exercises of this Lab are playable in [StackQuest Web](../README.md#play-in-the-browser), with progressive hints and a step-by-step solution. The rest of this page is for working on the Lab in your own editor.
+
 ## Why this Lab exists
 
 Most frontend exercises stop at "render a list." This one follows the loop a

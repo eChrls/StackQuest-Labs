@@ -1,5 +1,5 @@
 #!/bin/sh
-# Starts StackQuest and opens the browser.
+# For contributors: builds StackQuest from this folder and opens the browser. To play, use stackquest.sh.
 set -eu
 cd "$(dirname "$0")"
 docker info >/dev/null 2>&1 || { echo "Docker is not running. Start it, wait until it is ready and try again." >&2; exit 1; }

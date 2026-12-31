@@ -73,6 +73,8 @@ Update:
 docker pull ghcr.io/echrls/stackquest-labs
 ```
 
+`latest` is the newest version. To stay on one, write its number at the end of the image, such as `ghcr.io/echrls/stackquest-labs:1.0.0`.
+
 Remove it completely: finish your exercises in the menu, stop it, and delete its images and its volume:
 
 ```sh
@@ -91,7 +93,7 @@ docker volume rm stackquest-state
 | Git Bash on Windows changes the paths | Use PowerShell, or write `MSYS_NO_PATHCONV=1` before the command |
 | Linux with rootless Docker | Replace the first `/var/run/docker.sock` with `$XDG_RUNTIME_DIR/docker.sock` |
 | Fedora, RHEL: `permission denied` on the socket | Add `--security-opt label=disable` |
-| The command answers `denied` | The images are not public yet. Clone the repository and use `start.cmd` or `start.sh`: it builds them on your computer |
+| The download answers `denied` | Docker is using an old sign-in to GitHub: run `docker logout ghcr.io` and try again. The images are public |
 | The application view does not open | Use Chrome, Edge or Firefox, and allow `*.localhost` in your VPN or DNS filter |
 
 Java exercises need about 4 GB of memory for Docker, and React or Angular with Spring about 5 GB.

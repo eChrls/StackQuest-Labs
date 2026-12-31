@@ -1,6 +1,6 @@
 # Roadmap
 
-This document records future project work. The nine Labs listed in the root README are the initial public content; their local READMEs are the source of truth for the challenges that exist today.
+This document records future project work. The Labs listed in the root README are the published content; their local READMEs are the source of truth for the challenges that exist today.
 
 ## Future directions
 
@@ -8,7 +8,7 @@ This document records future project work. The nine Labs listed in the root READ
 - Improve shared templates and lightweight checks for README structure, links, reproducibility and secret hygiene.
 - Add optional community Labs for stacks such as NestJS, Go, Rust or platform engineering when a maintainer can provide a deterministic local path.
 - Improve accessibility, translations and discoverability without turning the catalogue into a progress board.
-- Consider a documentation site or release process once maintenance needs justify it.
+- Consider a documentation site once maintenance needs justify it.
 
 ## Design constraints
 
