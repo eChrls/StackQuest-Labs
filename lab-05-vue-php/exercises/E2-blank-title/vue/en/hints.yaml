@@ -1,0 +1,14 @@
+- file: frontend/src/main.ts
+  anchor: async function add()
+  text: >-
+    Look at the request in the Network tab. Who rejects it, and what exactly did the page send?
+- file: frontend/src/main.ts
+  anchor: <input v-model="title" required
+  text: >-
+    The input is `required`, but the form has `novalidate`. And even without it: is a string of spaces
+    empty for HTML?
+- file: frontend/src/main.ts
+  anchor: <button :disabled="!title">
+  text: >-
+    This is the only check before sending. What is `!title` when the title is three spaces? The server
+    applies `trim` before deciding: the page should use the same rule.

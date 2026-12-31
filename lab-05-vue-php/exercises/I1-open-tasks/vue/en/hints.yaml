@@ -1,0 +1,13 @@
+- file: frontend/src/main.ts
+  anchor: const open = computed(
+  text: >-
+    The page and the API disagree. What does the page do with the list it receives?
+- file: backend/app/Services/TaskService.php
+  anchor: public function listOpen(
+  text: >-
+    The page hides the finished tasks by itself. Now look at which rows the server asks the database
+    for.
+- file: backend/app/Services/TaskService.php
+  anchor: status <> 'CLOSED'
+  text: >-
+    Which values can `status` have in this application? Is `CLOSED` one of them?

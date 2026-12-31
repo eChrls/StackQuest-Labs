@@ -1,0 +1,16 @@
+diff --git a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+index 91f7f89..f293091 100644
+--- a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
++++ b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+@@ -19,9 +19,8 @@ public class SupportRequestService {
+     @Transactional
+     public SupportRequestView close(UUID id) {
+         SupportRequest request = requests.findById(id).orElseThrow();
+-        if (!request.getPriority().equals("HIGH")) {
+-            request.setStatus("CLOSED");
+-        }
++        // Priority does not decide whether a request can be closed.
++        request.setStatus("CLOSED");
+         return new SupportRequestView(request.getId(), request.getPriority(), request.getStatus());
+     }
+ }

@@ -1,0 +1,15 @@
+diff --git a/frontend/src/app/app.component.ts b/frontend/src/app/app.component.ts
+index f29d2d6..7e332d2 100644
+--- a/frontend/src/app/app.component.ts
++++ b/frontend/src/app/app.component.ts
+@@ -29,6 +29,10 @@ export class AppComponent {
+   message = signal('');
+ 
+   submit() {
++    if (this.form.invalid) {
++      this.form.markAllAsTouched();
++      return;
++    }
+     this.http
+       .post(CLOSE_URL, this.form.value)
+       .pipe(

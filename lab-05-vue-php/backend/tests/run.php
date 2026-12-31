@@ -6,10 +6,16 @@ require __DIR__.'/../app/Services/TaskService.php';
 use App\Services\TaskService;
 
 $failures = 0;
+$cases = [];
+// Optional: --only=<regex> runs some checks and --junit=<file> also writes a JUnit report.
+$options = getopt('', ['only:', 'junit:']);
 
 function check(string $name, callable $run): void
 {
-    global $failures;
+    global $failures, $cases, $options;
+    if (isset($options['only']) && !preg_match('/'.$options['only'].'/', $name)) {
+        return;
+    }
     $db = new PDO('sqlite::memory:', null, null, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     $db->exec(<<<'SQL'
         CREATE TABLE customers(id INTEGER PRIMARY KEY, email TEXT, active INTEGER);
@@ -26,6 +32,8 @@ function check(string $name, callable $run): void
     } catch (Throwable $e) {
         $problem = 'unexpected '.get_class($e).': '.$e->getMessage();
     }
+    $xml = fn (string $text) => htmlspecialchars($text, ENT_XML1 | ENT_QUOTES);
+    $cases[] = '<testcase name="'.$xml($name).'">'.($problem === null ? '' : '<failure message="'.$xml($problem).'"/>').'</testcase>';
     echo ($problem === null ? 'PASS ' : 'FAIL ').$name.($problem === null ? '' : " -> $problem")."\n";
     if ($problem !== null) {
         $failures++;
@@ -84,5 +92,10 @@ check('I2: an inactive customer cannot complete a task', function (TaskService $
         ?? same('task status', 'OPEN', statusOf($db, 3))
         ?? same('transaction left open', false, $db->inTransaction());
 });
+
+if (isset($options['junit'])) {
+    @mkdir(dirname($options['junit']), 0777, true);
+    file_put_contents($options['junit'], "<testsuite>\n".implode("\n", $cases)."\n</testsuite>\n");
+}
 
 exit($failures);

@@ -1,0 +1,14 @@
+- file: backend/app/Services/TaskService.php
+  anchor: public function listOpen(
+  text: >-
+    Follow one row on its way out. Is the value already wrong when it leaves the database, or does it
+    change later?
+- file: backend/app/Services/TaskService.php
+  anchor: return array_map(
+  text: >-
+    The rows do not go straight to JSON. What does this function do to each one?
+- file: backend/app/Services/TaskService.php
+  anchor: $row['note'] = '';
+  text: >-
+    This line turns "there is no value" into "the value is an empty text". Does the contract ask for
+    that?

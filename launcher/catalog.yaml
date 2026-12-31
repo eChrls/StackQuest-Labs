@@ -39,18 +39,19 @@ labs:
     dir: lab-04-angular-spring-enterprise
     title: "Angular + Spring: enterprise"
     exercises:
-      - { id: E1, level: easy, title: A high priority request does not close }
-      - { id: E2, level: easy, title: Reactive form validation }
-      - { id: I1, level: intermediate, title: HTTP state with RxJS }
-      - { id: I2, level: intermediate, title: Validation and authorization }
+      - { id: E1, level: easy, title: A high priority request does not close, path: exercises/E1-high-priority-close }
+      - { id: E2, level: easy, title: A request can be closed without a subject, path: exercises/E2-blank-subject }
+      - { id: I1, level: intermediate, title: A failed close says it worked, path: exercises/I1-failed-close }
+      - { id: I2, level: intermediate, title: The close endpoint accepts anything, path: exercises/I2-close-rules }
   - id: lab-05
     dir: lab-05-vue-php
     title: "Vue + PHP: full-stack"
     exercises:
       - { id: E1, level: easy, title: A completed task stays on the list, path: exercises/E1-stale-task-list }
-      - { id: E2, level: easy, title: A blank title passes validation }
-      - { id: I1, level: intermediate, title: The query includes finished tasks }
-      - { id: I2, level: intermediate, title: An inactive customer completes tasks }
+      - { id: E2, level: easy, title: A blank title passes validation, path: exercises/E2-blank-title }
+      - { id: E3, level: easy, title: A task without a note arrives with an empty one, path: exercises/E3-missing-note }
+      - { id: I1, level: intermediate, title: The query includes finished tasks, path: exercises/I1-open-tasks }
+      - { id: I2, level: intermediate, title: An inactive customer completes tasks, path: exercises/I2-inactive-customer }
   - id: lab-06
     dir: lab-06-python-data-engineering
     title: "Python: data engineering"

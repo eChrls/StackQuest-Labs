@@ -1,0 +1,15 @@
+diff --git a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+index 8d4b3a6..c7427f7 100644
+--- a/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
++++ b/backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+@@ -22,6 +22,10 @@ public class SupportRequestService {
+     public SupportRequestView close(UUID id) {
+         SupportRequest request = requests.findById(id)
+                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Unknown support request"));
++        // A business rule, so it lives here and not in the controller.
++        if (!request.getCustomer().isActive()) {
++            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "The customer is inactive");
++        }
+         if (!request.getPriority().equals("HIGH")) {
+             request.setStatus("CLOSED");
+         }

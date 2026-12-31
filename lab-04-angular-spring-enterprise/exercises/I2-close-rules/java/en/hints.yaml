@@ -1,0 +1,15 @@
+- file: backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
+  anchor: public SupportRequestView close(
+  text: >-
+    Start with the input. The page sends a body: where does this method receive it, and where is it
+    checked?
+- file: backend/src/main/java/com/example/lab4/controller/SupportRequestController.java
+  anchor: return service.close(id);
+  text: >-
+    A record with Bean Validation annotations, received with `@Valid @RequestBody`, answers 400 by
+    itself. `spring-boot-starter-validation` is already in the project.
+- file: backend/src/main/java/com/example/lab4/service/SupportRequestService.java
+  anchor: requests.findById(id)
+  text: >-
+    Two cases are left: the request that does not exist and the customer that is inactive. Which status
+    does an unhandled `NoSuchElementException` produce, and how do you choose another one?

@@ -1,0 +1,43 @@
+diff --git a/frontend/src/app/app.component.ts b/frontend/src/app/app.component.ts
+index fe920fb..e652ff4 100644
+--- a/frontend/src/app/app.component.ts
++++ b/frontend/src/app/app.component.ts
+@@ -1,7 +1,7 @@
+ import { Component, inject, signal } from '@angular/core';
+ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+ import { HttpClient, provideHttpClient } from '@angular/common/http';
+-import { catchError, map, of } from 'rxjs';
++import { catchError, finalize, map, of } from 'rxjs';
+ 
+ const CLOSE_URL = '/api/support-requests/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/close';
+ 
+@@ -16,7 +16,7 @@ const CLOSE_URL = '/api/support-requests/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa/cl
+         <option>LOW</option>
+         <option>HIGH</option>
+       </select>
+-      <button>Close</button>
++      <button [disabled]="pending()">Close</button>
+     </form>
+     <p>{{ message() }}</p>
+   `,
+@@ -27,14 +27,20 @@ export class AppComponent {
+ 
+   form = this.fb.nonNullable.group({ subject: ['', [Validators.required]], priority: ['LOW'] });
+   message = signal('');
++  pending = signal(false);
+ 
+   submit() {
++    if (this.pending()) return;
++    this.pending.set(true);
++    this.message.set('');
+     this.http
+       .post(CLOSE_URL, this.form.value)
+       .pipe(
+         map(() => 'Closed'),
+         // After map: the error message must not be turned into the success one.
+         catchError(() => of('Could not close')),
++        // Runs after success, error or unsubscription.
++        finalize(() => this.pending.set(false)),
+       )
+       .subscribe((text) => this.message.set(text));
+   }

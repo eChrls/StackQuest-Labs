@@ -1,0 +1,35 @@
+id: E2
+level: easy
+family: debugging/forms
+minutes: 25
+variants:
+  vue:
+    label: Vue
+    image: web
+    source: lab-05-vue-php
+    open: frontend/src/main.ts
+    test: cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml -t 'E2|Guard'
+    suite: cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml
+    report: /tmp/stackquest/report.xml
+    links:
+      frontend/node_modules: /opt/stackquest/modules/lab-05/frontend/node_modules
+      backend/vendor: /opt/stackquest/modules/lab-05/backend/vendor
+    hosts: [backend]
+    services:
+      - name: mysql
+        image: mysql:8.4
+        env: {MYSQL_DATABASE: lab5, MYSQL_USER: lab5, MYSQL_PASSWORD: lab5_dev, MYSQL_ROOT_PASSWORD: root_dev}
+        ready: mysqladmin ping -h 127.0.0.1 -u lab5 -plab5_dev
+    app:
+      port: 5173
+      processes:
+        - name: backend
+          in: backend
+          run: php -S 0.0.0.0:8000 -t public
+          # PHP reads its files on every request: the view only has to load again.
+          watch: [app, public, database]
+          ready: http://127.0.0.1:8000/health
+        - name: frontend
+          in: frontend
+          run: npm run dev
+          ready: http://127.0.0.1:5173/
