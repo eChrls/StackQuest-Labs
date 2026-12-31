@@ -24,6 +24,8 @@ Until then the command of the README does not work, but a clone does: it builds 
 3. Signs the provenance. Anyone can check it: `gh attestation verify oci://ghcr.io/echrls/stackquest-labs:latest --owner eChrls`.
 4. Moves `latest`.
 
+If a run fails halfway, use **Re-run failed jobs**, not **Re-run all jobs**: the second one finds nothing new to sign and stops there.
+
 Images that have not changed are not built again. To renew the system packages, change the date in `workbench/base/Dockerfile`.
 
 ## Try it without publishing
@@ -34,3 +36,5 @@ With a registry on this computer. It needs bash, Node 24 and `npm ci` done in `l
 docker run -d --name stackquest-registry -p 127.0.0.1:5021:5000 registry:2
 REGISTRY=localhost:5021/test bash tools/publish/build.sh amd64
 ```
+
+With the images of both architectures there, `REGISTRY=localhost:5021/test bash tools/publish/join.sh` joins them.
