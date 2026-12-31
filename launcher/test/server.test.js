@@ -16,7 +16,7 @@ const sessions = {
 };
 let server; let editor; let learner; let port; let cookie;
 const request = (p, { method = 'GET', headers = {}, body } = {}) => new Promise((resolve, reject) => {
-  const req = http.request({ port, path: p, method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
+  const req = http.request({ host: '127.0.0.1', port, path: p, method, headers: { host: `127.0.0.1:${port}`, ...headers } }, (res) => {
     let text = ''; res.on('data', (d) => { text += d; }); res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, text }));
   });
   req.on('error', reject); req.end(body);
@@ -93,7 +93,7 @@ test('the editor does not forward ports: the application would answer on the add
 });
 
 const upgrade = (headers, path = '/edit/abcd/ws', onHead = () => {}) => new Promise((resolve) => {
-  const req = http.request({ port, path, headers: { host: `127.0.0.1:${port}`, connection: 'Upgrade', upgrade: 'websocket', ...headers } });
+  const req = http.request({ host: '127.0.0.1', port, path, headers: { host: `127.0.0.1:${port}`, connection: 'Upgrade', upgrade: 'websocket', ...headers } });
   req.on('upgrade', (res, socket) => { onHead(res); socket.on('data', (d) => { socket.destroy(); resolve(String(d)); }); socket.write('echo'); });
   req.on('response', (res) => { res.resume(); resolve(res.statusCode); });
   req.on('error', () => resolve('error')); req.end();
