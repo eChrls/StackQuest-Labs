@@ -23,6 +23,8 @@ beforeEach(() => {
     await later(delay(url));
     if (init?.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
     const q = url.searchParams;
+    // Without paging parameters the answer is every payment in one array, as the API did before.
+    if (!q.has('page') && !q.has('size')) return Response.json(ledger);
     const page = Number(q.get('page') ?? 0);
     const size = Math.min(Number(q.get('size') ?? 20), 100);
     const found = ledger.filter((p) =>
