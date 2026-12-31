@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { inside } from './catalog.js';
+import { checkKeep, inside } from './catalog.js';
 
 const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', '.devcontainer', '.vscode',
   '.env', 'compose.yml', 'Dockerfile', '.dockerignore', 'reference', 'exercises', 'interviewer', 'INTERVIEWER_GUIDE.md']);
@@ -9,18 +9,18 @@ const skipped = (name) => SKIP.has(name) || /^README(\..+)?\.md$/i.test(name);
 const isBinary = (data) => data.subarray(0, 8000).includes(0);
 const posix = (p) => p.split(path.sep).join('/');
 
-async function* walk(root, rel = '') {
+async function* walk(root, rel = '', keep = []) {
   for (const entry of await readdir(path.join(root, rel), { withFileTypes: true })) {
-    if (skipped(entry.name)) continue;
     const child = path.join(rel, entry.name);
-    if (entry.isDirectory()) yield* walk(root, child);
+    if (skipped(entry.name) && !(entry.isFile() && keep.includes(posix(child)))) continue;
+    if (entry.isDirectory()) yield* walk(root, child, keep);
     else if (entry.isFile()) yield posix(child);
   }
 }
 
 /** Copia una carpeta sin spoilers y con finales de línea LF. */
-async function copyTree(root, destDir, exclude = []) {
-  for await (const file of walk(root)) {
+async function copyTree(root, destDir, exclude = [], keep = []) {
+  for await (const file of walk(root, '', keep)) {
     if (exclude.some((x) => file === x || file.startsWith(`${x}/`))) continue;
     const data = await readFile(path.join(root, file));
     const target = path.join(destDir, file);
@@ -30,10 +30,11 @@ async function copyTree(root, destDir, exclude = []) {
 }
 
 /** Prepara el punto de partida: código del lab, pasos de otro ejercicio y ficheros propios de este. */
-export async function stage(repoRoot, { source, exclude, setup = [], start = null }, destDir) {
-  await copyTree(inside(repoRoot, source), destDir, exclude);
+export async function stage(repoRoot, { source, exclude, keep = [], setup = [], start = null }, destDir) {
+  checkKeep(keep);
+  await copyTree(inside(repoRoot, source), destDir, exclude, keep);
   for (const patch of setup) await applyStep(destDir, patch);
-  if (start) await copyTree(start, destDir);
+  if (start) await copyTree(start, destDir, [], keep);
 }
 
 /** Aplica un paso de la guía y devuelve los ficheros que cambia. */
@@ -54,8 +55,8 @@ export async function applyStep(destDir, patchText) {
 }
 
 /** Ficheros distintos entre dos carpetas: cambiados, nuevos y borrados. */
-export async function changedFiles(baseDir, otherDir) {
-  const list = async (dir) => { const out = new Set(); for await (const f of walk(dir)) out.add(f); return out; };
+export async function changedFiles(baseDir, otherDir, keep = []) {
+  const list = async (dir) => { const out = new Set(); for await (const f of walk(dir, '', keep)) out.add(f); return out; };
   const [base, other] = await Promise.all([list(baseDir), list(otherDir)]);
   const changed = [];
   for (const file of new Set([...base, ...other])) {

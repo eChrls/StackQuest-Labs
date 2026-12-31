@@ -137,7 +137,7 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
       for (const step of variant.steps.slice(0, n)) await patchStep(tmp, step.patch);
       await rename(tmp, dir);
     }
-    return { dir, files: await changedFiles(path.join(dirOf(s.id), 'base'), dir) };
+    return { dir, files: await changedFiles(path.join(dirOf(s.id), 'base'), dir, variant.keep) };
   }
 
   async function withCopy(s, work) {
@@ -297,8 +297,9 @@ export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editor
     async save(id) {
       const s = active(id);
       await flush(id);
+      const { variant } = await load(s);
       return withCopy(s, async (dir) => {
-        const files = await changedFiles(path.join(dirOf(id), 'base'), dir);
+        const files = await changedFiles(path.join(dirOf(id), 'base'), dir, variant.keep);
         if (!files.length) return { saved: null };
         const stamp = new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
         const saved = `${stamp}-${s.exercise.replace('/', '-')}-${s.variant}`;

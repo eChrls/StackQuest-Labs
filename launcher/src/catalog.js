@@ -16,6 +16,22 @@ export function inside(root, ...parts) {
   return full;
 }
 
+// The only skipped files a variant may bring back: none of them can hold a solution or a secret.
+const KEEPABLE = new Set(['compose.yml', 'Dockerfile', '.dockerignore']);
+const PRIVATE = new Set(['reference', 'exercises', 'interviewer']);
+
+/** Validates the `keep` paths of a variant, relative to its `source`. */
+export function checkKeep(keep = []) {
+  const allowed = (p) => {
+    const parts = typeof p === 'string' ? p.split('/') : [''];
+    return KEEPABLE.has(parts.pop()) && parts.every((d) => d && d !== '.' && d !== '..' && !PRIVATE.has(d));
+  };
+  if (!Array.isArray(keep) || !keep.every(allowed)) {
+    throw new Error(`keep only accepts paths to ${[...KEEPABLE].join(', ')}: ${JSON.stringify(keep)}`);
+  }
+  return keep;
+}
+
 export async function loadCatalog(repoRoot) {
   const { labs } = await yaml(path.join(repoRoot, 'launcher/catalog.yaml'));
   return {
@@ -65,6 +81,7 @@ export async function loadExercise(repoRoot, key) {
       image: v.image,
       source: v.source,
       exclude: v.exclude ?? [],
+      keep: checkKeep(v.keep),
       open: v.open,
       test: v.test,
       suite: v.suite ?? v.test,
