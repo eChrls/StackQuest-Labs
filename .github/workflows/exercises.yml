@@ -13,6 +13,8 @@ jobs:
   launcher:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      labs: ${{ steps.labs.outputs.labs }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,12 +24,24 @@ jobs:
         working-directory: launcher
       - run: npm test
         working-directory: launcher
+      - name: List the Labs with playable exercises
+        id: labs
+        run: echo "labs=$(STACKQUEST_REPO=.. node bin/labs.js)" >> "$GITHUB_OUTPUT"
+        working-directory: launcher
   exercises:
+    needs: launcher
+    strategy:
+      fail-fast: false
+      matrix:
+        lab: ${{ fromJSON(needs.launcher.outputs.labs) }}
+    name: exercises (${{ matrix.lab }})
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Red at the start, green after the guide
+        env:
+          LAB: ${{ matrix.lab }}
         run: |
           docker compose build
-          docker compose run --rm launcher node bin/verify.js
+          docker compose run --rm launcher node bin/verify.js "$LAB"

@@ -68,8 +68,10 @@ async function verify(key, variant) {
 
 const wanted = process.argv.slice(2);
 const { labs } = await loadCatalog(repoRoot);
-const keys = labs.flatMap((l) => l.exercises).filter((e) => e.playable && (!wanted.length || wanted.includes(e.key))).map((e) => e.key);
-if (!keys.length) { console.log('No exercises to check'); process.exit(1); }
+const playable = labs.flatMap((l) => l.exercises.filter((e) => e.playable).map((e) => ({ lab: l.id, key: e.key })));
+const unknown = wanted.filter((w) => !playable.some((e) => w === e.key || w === e.lab));
+if (unknown.length) { console.log(`Nothing to check for: ${unknown.join(', ')}`); process.exit(1); }
+const keys = playable.filter((e) => !wanted.length || wanted.includes(e.key) || wanted.includes(e.lab)).map((e) => e.key);
 await docker.ensureNetwork();
 let ok = true;
 for (const key of keys) for (const variant of (await loadExercise(repoRoot, key)).variants) ok = await verify(key, variant) && ok;
