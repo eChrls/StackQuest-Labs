@@ -30,7 +30,7 @@ test.describe('Easy — Landing (Vue)', () => {
     }
   });
 
-  test('passes a WCAG 2.2 AA scan, with visible focus, large enough links and a described image', async ({ page }) => {
+  test('passes a WCAG AA accessibility scan, with visible focus, large enough links and a described image', async ({ page }) => {
     await ready(page);
     const results = await scanForA11yViolations(page);
     const serious = results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
