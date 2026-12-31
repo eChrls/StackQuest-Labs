@@ -1,0 +1,31 @@
+diff --git a/apps/catalog-angular/src/app/app.ts b/apps/catalog-angular/src/app/app.ts
+index 6114a08..81db33b 100644
+--- a/apps/catalog-angular/src/app/app.ts
++++ b/apps/catalog-angular/src/app/app.ts
+@@ -6,6 +6,8 @@ import type { Category, Product } from './models';
+ type ViewMode = 'grid' | 'list';
+ type SortOrder = 'default' | 'price-asc' | 'price-desc';
+ 
++const VIEW_KEY = 'catalog-view';
++
+ @Component({
+   selector: 'app-root',
+   imports: [CommonModule],
+@@ -20,7 +22,8 @@ export class App implements OnInit {
+   loading = signal(true);
+   error = signal<string | null>(null);
+ 
+-  view = signal<ViewMode>('grid');
++  // sessionStorage survives a reload and is emptied when the tab is closed.
++  view = signal<ViewMode>(sessionStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid');
+   selectedCategory = signal<string>('all');
+   sortOrder = signal<SortOrder>('default');
+   searchQuery = signal<string>('');
+@@ -63,6 +66,7 @@ export class App implements OnInit {
+ 
+   setView(mode: ViewMode): void {
+     this.view.set(mode);
++    sessionStorage.setItem(VIEW_KEY, mode);
+   }
+ 
+   selectCategory(id: string): void {

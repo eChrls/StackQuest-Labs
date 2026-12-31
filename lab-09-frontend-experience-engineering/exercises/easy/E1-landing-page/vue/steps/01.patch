@@ -1,0 +1,84 @@
+diff --git a/apps/landing-vue/src/App.vue b/apps/landing-vue/src/App.vue
+index 3e24232..45624bf 100644
+--- a/apps/landing-vue/src/App.vue
++++ b/apps/landing-vue/src/App.vue
+@@ -11,15 +11,18 @@ onMounted(load);
+   <div v-else-if="error" class="state-message">Could not load the homepage: {{ error }}</div>
+ 
+   <div v-else-if="data" class="site">
+-    <div class="topbar">
++    <!-- header, nav, main and footer are landmarks: assistive technology jumps between them. -->
++    <header class="topbar">
+       <div class="brand">{{ data.site.name }}</div>
+-      <div class="nav">
++      <nav class="nav" aria-label="Primary">
+         <a v-for="link in data.nav" :key="link.href" :href="link.href">{{ link.label }}</a>
+-      </div>
+-    </div>
++      </nav>
++    </header>
+ 
++    <main>
+     <div class="hero">
+-      <img class="hero-image" :src="data.hero.image" />
++      <!-- The alternative text says what the picture shows. -->
++      <img class="hero-image" :src="data.hero.image" :alt="`${data.site.name} brand banner`" />
+       <div class="hero-copy">
+         <p class="eyebrow">{{ data.hero.eyebrow }}</p>
+         <h1>{{ data.hero.headline }}</h1>
+@@ -30,22 +33,23 @@ onMounted(load);
+ 
+     <div class="benefits">
+       <div v-for="benefit in data.benefits" :key="benefit.id" class="benefit-card">
+-        <h3>{{ benefit.title }}</h3>
++        <h2>{{ benefit.title }}</h2>
+         <p>{{ benefit.body }}</p>
+       </div>
+     </div>
+ 
+-    <div class="testimonial">
+-      <p>“{{ data.testimonial.quote }}”</p>
+-      <p class="testimonial-author">{{ data.testimonial.author }}</p>
+-    </div>
++    <figure class="testimonial">
++      <blockquote>“{{ data.testimonial.quote }}”</blockquote>
++      <figcaption class="testimonial-author">{{ data.testimonial.author }}</figcaption>
++    </figure>
++    </main>
+ 
+-    <div class="footer">
++    <footer class="footer">
+       <div v-for="col in data.footer.columns" :key="col.title" class="footer-col">
+-        <h4>{{ col.title }}</h4>
++        <h2>{{ col.title }}</h2>
+         <a v-for="link in col.links" :key="link.href" :href="link.href">{{ link.label }}</a>
+       </div>
+       <p class="footer-note">{{ data.footer.note }}</p>
+-    </div>
++    </footer>
+   </div>
+ </template>
+diff --git a/apps/landing-vue/src/style.css b/apps/landing-vue/src/style.css
+index d3f3114..794bc4f 100644
+--- a/apps/landing-vue/src/style.css
++++ b/apps/landing-vue/src/style.css
+@@ -91,7 +91,7 @@ a {
+   padding: 16px;
+ }
+ 
+-.benefit-card h3 {
++.benefit-card h2 {
+   margin: 0 0 8px;
+   font-size: 16px;
+ }
+@@ -122,8 +122,9 @@ a {
+   flex-wrap: wrap;
+ }
+ 
+-.footer-col h4 {
++.footer-col h2 {
+   margin: 0 0 8px;
++  font-size: 16px;
+ }
+ 
+ .footer-col a {

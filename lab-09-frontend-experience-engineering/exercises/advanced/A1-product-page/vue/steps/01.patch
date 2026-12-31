@@ -1,0 +1,67 @@
+diff --git a/apps/product-vue/src/App.vue b/apps/product-vue/src/App.vue
+index afb40d4..f253c12 100644
+--- a/apps/product-vue/src/App.vue
++++ b/apps/product-vue/src/App.vue
+@@ -19,7 +19,8 @@ const effectivePrice = computed(() => {
+   return product.value.price + (selected?.priceDelta ?? 0);
+ });
+ 
+-const mainImage = computed(() => product.value?.images[0] ?? '');
++const activeImage = ref(0);
++const mainImage = computed(() => product.value?.images[activeImage.value] ?? '');
+ </script>
+ 
+ <template>
+@@ -39,7 +40,17 @@ const mainImage = computed(() => product.value?.images[0] ?? '');
+       <div class="gallery">
+         <img class="gallery-main" :src="mainImage" :alt="product.name" />
+         <div class="gallery-thumbs">
+-          <img v-for="(img, i) in product.images" :key="img" :src="img" :alt="`${product.name} view ${i + 1}`" />
++          <!-- A button brings focus, Enter, Space and a pressed state. -->
++          <button
++            v-for="(img, i) in product.images"
++            :key="img"
++            type="button"
++            class="thumb"
++            :aria-pressed="i === activeImage"
++            @click="activeImage = i"
++          >
++            <img :src="img" :alt="`${product.name} view ${i + 1}`" />
++          </button>
+         </div>
+       </div>
+ 
+diff --git a/apps/product-vue/src/style.css b/apps/product-vue/src/style.css
+index aea5020..bce61ba 100644
+--- a/apps/product-vue/src/style.css
++++ b/apps/product-vue/src/style.css
+@@ -64,11 +64,27 @@ h2 {
+   margin-top: 8px;
+ }
+ 
+-.gallery-thumbs img {
++.thumb {
++  padding: 0;
++  border: 2px solid transparent;
++  background: none;
++  cursor: pointer;
++}
++
++.thumb[aria-pressed='true'] {
++  border-color: #1f1c19;
++}
++
++.thumb:focus-visible {
++  outline: 3px solid #8a5a2b;
++  outline-offset: 2px;
++}
++
++.thumb img {
++  display: block;
+   width: 72px;
+   height: 72px;
+   object-fit: cover;
+-  opacity: 0.85;
+ }
+ 
+ h1 {

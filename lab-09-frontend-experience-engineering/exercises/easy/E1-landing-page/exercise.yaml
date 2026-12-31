@@ -1,0 +1,26 @@
+id: E1
+level: easy
+family: frontend/accessibility-responsive-seo
+minutes: 50
+variants:
+  vue:
+    label: Vue
+    image: web
+    source: lab-09-frontend-experience-engineering
+    exclude: [apps/catalog-angular, apps/product-vue, qa/playwright/tests/intermediate.spec.ts, qa/playwright/tests/advanced.spec.ts]
+    open: apps/landing-vue/src/App.vue
+    test: sh qa/playwright/web-test.sh easy dev:landing 5173
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-09/node_modules
+    hosts: [cms-api]
+    app:
+      port: 5173
+      processes:
+        - name: cms
+          in: services/cms-api
+          run: npm start
+          ready: http://127.0.0.1:4000/healthz
+        - name: web
+          run: npm run dev:landing
+          ready: http://127.0.0.1:5173/

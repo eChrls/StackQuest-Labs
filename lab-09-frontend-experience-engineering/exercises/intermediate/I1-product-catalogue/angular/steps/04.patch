@@ -1,0 +1,96 @@
+diff --git a/apps/catalog-angular/src/app/app.ts b/apps/catalog-angular/src/app/app.ts
+index 81db33b..9700579 100644
+--- a/apps/catalog-angular/src/app/app.ts
++++ b/apps/catalog-angular/src/app/app.ts
+@@ -1,7 +1,8 @@
+-import { Component, OnInit, inject, signal, computed } from '@angular/core';
++import { Component, OnInit, inject, signal, computed, effect } from '@angular/core';
+ import { CommonModule } from '@angular/common';
+ import { CmsService } from './cms.service';
+ import type { Category, Product } from './models';
++import { SeoService } from './seo.service';
+ 
+ type ViewMode = 'grid' | 'list';
+ type SortOrder = 'default' | 'price-asc' | 'price-desc';
+@@ -16,6 +17,7 @@ const VIEW_KEY = 'catalog-view';
+ })
+ export class App implements OnInit {
+   private cms = inject(CmsService);
++  private seo = inject(SeoService);
+ 
+   products = signal<Product[]>([]);
+   categories = signal<Category[]>([]);
+@@ -48,7 +50,13 @@ export class App implements OnInit {
+     return items;
+   });
+ 
++  constructor() {
++    // Runs again every time a filter, the search or the order changes what is shown.
++    effect(() => this.seo.listProducts(this.filteredProducts()));
++  }
++
+   ngOnInit(): void {
++    this.seo.describePage();
+     this.cms.getCategories().subscribe({
+       next: (categories) => this.categories.set(categories),
+     });
+diff --git a/apps/catalog-angular/src/app/seo.service.ts b/apps/catalog-angular/src/app/seo.service.ts
+new file mode 100644
+index 0000000..b51c7a9
+--- /dev/null
++++ b/apps/catalog-angular/src/app/seo.service.ts
+@@ -0,0 +1,54 @@
++import { DOCUMENT, Injectable, inject } from '@angular/core';
++import { Meta } from '@angular/platform-browser';
++import type { Product } from './models';
++
++const TITLE = 'Catalog | Terra & Co.';
++const DESCRIPTION = 'Lighting, storage, textiles and outdoor goods from Terra & Co.';
++
++@Injectable({ providedIn: 'root' })
++export class SeoService {
++  private document = inject(DOCUMENT);
++  private meta = inject(Meta);
++
++  describePage(): void {
++    const { origin, pathname } = this.document.location;
++    let canonical = this.document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
++    if (!canonical) {
++      canonical = this.document.createElement('link');
++      canonical.rel = 'canonical';
++      this.document.head.appendChild(canonical);
++    }
++    // Without the query: every filtered view counts as the same page.
++    canonical.href = origin + pathname;
++    this.meta.updateTag({ name: 'description', content: DESCRIPTION });
++    this.meta.updateTag({ property: 'og:title', content: TITLE });
++    this.meta.updateTag({ property: 'og:description', content: DESCRIPTION });
++    this.meta.updateTag({ property: 'og:type', content: 'website' });
++    this.meta.updateTag({ property: 'og:url', content: origin + pathname });
++  }
++
++  /** One block for the whole list, rewritten when the list changes. */
++  listProducts(products: Product[]): void {
++    let script = this.document.getElementById('product-list-schema');
++    if (!script) {
++      script = this.document.createElement('script');
++      script.id = 'product-list-schema';
++      script.setAttribute('type', 'application/ld+json');
++      this.document.head.appendChild(script);
++    }
++    script.textContent = JSON.stringify({
++      '@context': 'https://schema.org',
++      '@type': 'ItemList',
++      itemListElement: products.map((product, i) => ({
++        '@type': 'ListItem',
++        position: i + 1,
++        item: {
++          '@type': 'Product',
++          name: product.name,
++          description: product.shortDescription,
++          image: new URL(product.images[0], this.document.location.origin).href,
++        },
++      })),
++    });
++  }
++}

@@ -366,7 +366,8 @@ against (or deliberately depart from, if you can justify it).
 - an image gallery where every fixture image is actually reachable, not just the
   first one;
 - finish/color variant selection that is keyboard-operable, exposes the correct ARIA
-  role/state for a single-select group, and updates the displayed price;
+  role/state for a single-select group (arrow keys move the choice, as in any radio
+  group), and updates the displayed price;
 - specifications presented as a disclosure the page doesn't force open by default;
 - related products, loading/error states;
 - full SEO: title, description, canonical, Open Graph, and JSON-LD for `Product`
@@ -391,6 +392,7 @@ ready to explain whichever way you went in Review Mode.
 - every gallery image is reachable and becomes the displayed main image;
 - the variant control group exposes `role="radio"`/`aria-checked` correctly and the
   price updates when a variant is chosen via keyboard;
+- the structured data follows the page, including the price of the chosen finish;
 - the `Product` JSON-LD includes a nested `Offer` with a numeric `price`, a
   `priceCurrency`, and a `schema.org`-namespaced `availability` value, and a sibling
   `BreadcrumbList` matches the visible breadcrumb depth.
@@ -671,9 +673,8 @@ Lab was published. None of the temporary code remains in the repository.
   since the actual gap (a native `<button>` plus two attribute bindings) didn't justify
   a new dependency — a legitimate answer to the checklist, not the only one.
 - **Advanced:** added an `activeImageIndex` ref driving `mainImage`, with each
-  thumbnail converted to a real `<button aria-pressed>`; wrapped the swatches in a
-  `role="radiogroup"` with each swatch converted to `<button role="radio"
-  aria-checked>`; wrapped specs in a `<button aria-expanded aria-controls>` toggling a
+  thumbnail converted to a real `<button aria-pressed>`; converted the swatches to
+  native radio inputs inside a `<fieldset>`; wrapped specs in a `<button aria-expanded aria-controls>` toggling a
   `v-show` panel; and injected `Product` (with a nested `Offer` mapping
   `in_stock`/`low_stock`/`out_of_stock` to the three `schema.org` availability URIs)
   and `BreadcrumbList` JSON-LD via a `watch()` on the fetched product, alongside the

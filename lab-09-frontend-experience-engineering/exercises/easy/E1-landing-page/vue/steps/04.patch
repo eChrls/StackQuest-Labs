@@ -1,0 +1,50 @@
+diff --git a/apps/landing-vue/src/App.vue b/apps/landing-vue/src/App.vue
+index 45624bf..6ae90e5 100644
+--- a/apps/landing-vue/src/App.vue
++++ b/apps/landing-vue/src/App.vue
+@@ -1,9 +1,11 @@
+ <script setup lang="ts">
+ import { onMounted } from 'vue';
+ import { useHome } from './composables/useHome';
++import { useSeo } from './composables/useSeo';
+ 
+ const { data, loading, error, load } = useHome();
+ onMounted(load);
++useSeo(() => data.value);
+ </script>
+ 
+ <template>
+diff --git a/apps/landing-vue/src/composables/useSeo.ts b/apps/landing-vue/src/composables/useSeo.ts
+new file mode 100644
+index 0000000..aa375da
+--- /dev/null
++++ b/apps/landing-vue/src/composables/useSeo.ts
+@@ -0,0 +1,28 @@
++import { watchEffect } from 'vue';
++import type { HomeContent } from '../types';
++
++/** Creates the meta tag the first time and updates it afterwards, so there is never a second one. */
++function setMeta(attribute: 'name' | 'property', key: string, content: string) {
++  let tag = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
++  if (!tag) {
++    tag = document.createElement('meta');
++    tag.setAttribute(attribute, key);
++    document.head.appendChild(tag);
++  }
++  tag.content = content;
++}
++
++export function useSeo(home: () => HomeContent | null) {
++  // The content arrives after the page: this runs again when it does.
++  watchEffect(() => {
++    const site = home()?.site;
++    if (!site) return;
++    const title = `${site.name} | ${site.tagline}`;
++    document.title = title;
++    setMeta('name', 'description', site.description);
++    setMeta('property', 'og:title', title);
++    setMeta('property', 'og:description', site.description);
++    // Social networks need an absolute address.
++    setMeta('property', 'og:image', new URL(site.ogImage, location.origin).href);
++  });
++}

@@ -1,0 +1,27 @@
+id: I1
+level: intermediate
+family: frontend/state-accessibility-structured-data
+minutes: 60
+variants:
+  angular:
+    label: Angular
+    image: web
+    source: lab-09-frontend-experience-engineering
+    exclude: [apps/landing-vue, apps/product-vue, qa/playwright/tests/easy.spec.ts, qa/playwright/tests/advanced.spec.ts]
+    open: apps/catalog-angular/src/app/app.ts
+    test: sh qa/playwright/web-test.sh intermediate dev:catalog 4200
+    report: /tmp/stackquest/report.xml
+    links:
+      node_modules: /opt/stackquest/modules/lab-09/node_modules
+      apps/catalog-angular/node_modules: /opt/stackquest/modules/lab-09/apps/catalog-angular/node_modules
+    hosts: [cms-api]
+    app:
+      port: 4200
+      processes:
+        - name: cms
+          in: services/cms-api
+          run: npm start
+          ready: http://127.0.0.1:4000/healthz
+        - name: web
+          run: npm run dev:catalog
+          ready: http://127.0.0.1:4200/

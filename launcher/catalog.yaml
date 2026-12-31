@@ -87,9 +87,9 @@ labs:
     dir: lab-09-frontend-experience-engineering
     title: Frontend experience
     exercises:
-      - { id: E1, level: easy, title: Landing page in Vue }
-      - { id: I1, level: intermediate, title: Catalogue in Angular }
-      - { id: A1, level: advanced, title: Product page in Vue }
+      - { id: E1, level: easy, title: The landing page is not ready to ship, path: exercises/easy/E1-landing-page }
+      - { id: I1, level: intermediate, title: The catalogue does not meet the brief, path: exercises/intermediate/I1-product-catalogue }
+      - { id: A1, level: advanced, title: The flagship product page is half done, path: exercises/advanced/A1-product-page }
   - id: lab-10
     dir: lab-10-leetcode-interview
     title: Interview simulation

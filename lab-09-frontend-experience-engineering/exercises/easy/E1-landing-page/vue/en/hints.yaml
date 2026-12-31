@@ -1,0 +1,20 @@
+- file: apps/landing-vue/src/App.vue
+  anchor: <div class="topbar">
+  text: >-
+    Look at the page as a screen reader does. A box that looks like a header is only a box. Which HTML
+    elements tell the browser "this is the header, the menu, the content, the footer"?
+- file: apps/landing-vue/src/style.css
+  anchor: grid-template-columns
+  text: >-
+    Something has a size that does not depend on the screen. Search the styles for widths in pixels
+    and ask what each would do on a 375 px phone. A maximum behaves differently from a fixed width.
+- file: apps/landing-vue/src/style.css
+  anchor: outline
+  text: >-
+    Read the first rule of the file, then the colours of the small grey texts and of the main button.
+    The test names each element and the ratio it measured. Text needs 4.5 to 1.
+- file: apps/landing-vue/src/App.vue
+  anchor: onMounted(load)
+  text: >-
+    `index.html` is written before the content exists. Something has to set the title and the meta
+    tags after the CMS answers, and again if the content changes.

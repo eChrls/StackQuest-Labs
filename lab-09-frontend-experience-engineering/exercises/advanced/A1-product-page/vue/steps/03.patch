@@ -1,0 +1,44 @@
+diff --git a/apps/product-vue/src/App.vue b/apps/product-vue/src/App.vue
+index de25d82..341e962 100644
+--- a/apps/product-vue/src/App.vue
++++ b/apps/product-vue/src/App.vue
+@@ -94,12 +94,16 @@ const mainImage = computed(() => product.value?.images[activeImage.value] ?? '')
+ 
+         <p class="description">{{ product.description }}</p>
+ 
+-        <dl class="specs">
+-          <template v-for="spec in product.specs" :key="spec.label">
+-            <dt>{{ spec.label }}</dt>
+-            <dd>{{ spec.value }}</dd>
+-          </template>
+-        </dl>
++        <!-- The native disclosure: closed by default, keyboard and state included. -->
++        <details class="specs-panel">
++          <summary>Specifications</summary>
++          <dl class="specs">
++            <template v-for="spec in product.specs" :key="spec.label">
++              <dt>{{ spec.label }}</dt>
++              <dd>{{ spec.value }}</dd>
++            </template>
++          </dl>
++        </details>
+       </div>
+     </div>
+ 
+diff --git a/apps/product-vue/src/style.css b/apps/product-vue/src/style.css
+index 18cbeb8..a38d343 100644
+--- a/apps/product-vue/src/style.css
++++ b/apps/product-vue/src/style.css
+@@ -196,6 +196,12 @@ h1 {
+   margin-bottom: 24px;
+ }
+ 
++.specs-panel summary {
++  cursor: pointer;
++  padding: 12px 0;
++  border-top: 1px solid #cabfb0;
++}
++
+ .specs {
+   margin: 0;
+ }
