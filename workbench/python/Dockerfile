@@ -5,7 +5,14 @@ RUN apt-get update && apt-get upgrade -y \
     && rm -rf /var/lib/apt/lists/*
 # Dependencias de los ejercicios convertidos: las sesiones no descargan nada.
 COPY lab-10-leetcode-interview/track-python/requirements.txt /tmp/lab-10.txt
-RUN python3 -m venv /opt/venv && /opt/venv/bin/pip install --no-cache-dir -r /tmp/lab-10.txt
+COPY lab-10-leetcode-interview/sql-track/requirements.txt /tmp/lab-10-sql.txt
+COPY lab-06-python-data-engineering/requirements.txt /tmp/lab-06.txt
+RUN python3 -m venv /opt/venv \
+    && /opt/venv/bin/pip install --no-cache-dir -r /tmp/lab-10.txt -r /tmp/lab-10-sql.txt -r /tmp/lab-06.txt
+# Lab 07 pins other versions of Pydantic and Uvicorn, so it has its own environment.
+COPY lab-07-applied-ai-engineering/pyproject.toml /tmp/lab-07.toml
+RUN python3 -c "import tomllib; p = tomllib.load(open('/tmp/lab-07.toml', 'rb'))['project']; print(*p['dependencies'], *p['optional-dependencies']['test'], sep=chr(10))" > /tmp/lab-07.txt \
+    && python3 -m venv /opt/venv-lab07 && /opt/venv-lab07/bin/pip install --no-cache-dir -r /tmp/lab-07.txt
 ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN code-server --extensions-dir /opt/stackquest/extensions --user-data-dir /tmp/setup \
       --install-extension ms-python.python --install-extension ms-python.debugpy \
