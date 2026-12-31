@@ -1,0 +1,102 @@
+diff --git a/backend/src/main/java/com/lab3/controller/MerchantController.java b/backend/src/main/java/com/lab3/controller/MerchantController.java
+index 4bb93e4..54ce71f 100644
+--- a/backend/src/main/java/com/lab3/controller/MerchantController.java
++++ b/backend/src/main/java/com/lab3/controller/MerchantController.java
+@@ -1,5 +1,6 @@
+ package com.lab3.controller;
+ import com.lab3.dto.MerchantDto;
++import com.lab3.dto.MerchantSummaryDto;
+ import com.lab3.dto.PaymentPageDto;
+ import com.lab3.service.MerchantService;
+ import com.lab3.service.PaymentService;
+@@ -11,5 +12,6 @@ import java.util.List;
+  private final MerchantService merchants; private final PaymentService payments;
+  public MerchantController(MerchantService merchants,PaymentService payments){this.merchants=merchants;this.payments=payments;}
+  @GetMapping public List<MerchantDto> list(){return merchants.list();}
++ @GetMapping("/{merchantId}/summary") public MerchantSummaryDto summary(@PathVariable String merchantId){return merchants.summary(merchantId);}
+  @GetMapping("/{merchantId}/payments") public PaymentPageDto payments(@PathVariable String merchantId,@RequestParam(required=false) PaymentStatus status,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="5") int size){Page<?> result=payments.list(merchantId,status,page,size);return new PaymentPageDto((List)result.getContent(),result.getNumber(),result.getSize(),result.getTotalElements(),result.getTotalPages());}
+ }
+diff --git a/backend/src/main/java/com/lab3/dto/MerchantSummaryDto.java b/backend/src/main/java/com/lab3/dto/MerchantSummaryDto.java
+new file mode 100644
+index 0000000..0ca5088
+--- /dev/null
++++ b/backend/src/main/java/com/lab3/dto/MerchantSummaryDto.java
+@@ -0,0 +1,7 @@
++package com.lab3.dto;
++
++import java.math.BigDecimal;
++
++public record MerchantSummaryDto(String merchantId, String merchantName, long totalPayments,
++        long capturedCount, BigDecimal capturedAmount, long pendingCount, BigDecimal pendingAmount,
++        long failedCount, long refundedCount) {}
+diff --git a/backend/src/main/java/com/lab3/repository/PaymentRepository.java b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+index 1f33bd6..8ebbb54 100644
+--- a/backend/src/main/java/com/lab3/repository/PaymentRepository.java
++++ b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+@@ -2,8 +2,16 @@ package com.lab3.repository;
+ import com.lab3.domain.*;
+ import org.springframework.data.domain.*;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.query.Param;
++import java.util.List;
+ import java.util.UUID;
+ public interface PaymentRepository extends JpaRepository<Payment,UUID> {
+     Page<Payment> findByMerchantId(String merchantId, Pageable pageable);
+     Page<Payment> findByMerchantIdAndStatus(String merchantId, PaymentStatus status, Pageable pageable);
++
++    // PostgreSQL counts and adds: at most one row per status comes back, however many payments there are.
++    @Query("select new com.lab3.repository.StatusTotal(p.status, count(p), sum(p.amount)) "
++            + "from Payment p where p.merchant.id = :merchantId group by p.status")
++    List<StatusTotal> totalsByStatus(@Param("merchantId") String merchantId);
+ }
+diff --git a/backend/src/main/java/com/lab3/repository/StatusTotal.java b/backend/src/main/java/com/lab3/repository/StatusTotal.java
+new file mode 100644
+index 0000000..f1f01e8
+--- /dev/null
++++ b/backend/src/main/java/com/lab3/repository/StatusTotal.java
+@@ -0,0 +1,7 @@
++package com.lab3.repository;
++
++import com.lab3.domain.PaymentStatus;
++
++import java.math.BigDecimal;
++
++public record StatusTotal(PaymentStatus status, long count, BigDecimal amount) {}
+diff --git a/backend/src/main/java/com/lab3/service/MerchantService.java b/backend/src/main/java/com/lab3/service/MerchantService.java
+index 986890b..90e9a4d 100644
+--- a/backend/src/main/java/com/lab3/service/MerchantService.java
++++ b/backend/src/main/java/com/lab3/service/MerchantService.java
+@@ -1,10 +1,31 @@
+ package com.lab3.service;
++import com.lab3.domain.Merchant;
++import com.lab3.domain.PaymentStatus;
+ import com.lab3.dto.MerchantDto;
++import com.lab3.dto.MerchantSummaryDto;
++import com.lab3.exception.NotFoundException;
++import com.lab3.repository.PaymentRepository;
++import com.lab3.repository.StatusTotal;
++import java.math.BigDecimal;
++import java.util.function.Function;
++import java.util.stream.Collectors;
+ import com.lab3.repository.MerchantRepository;
+ import org.springframework.stereotype.Service;
+ import java.util.List;
+ @Service public class MerchantService {
+  private final MerchantRepository repository;
+- public MerchantService(MerchantRepository repository){this.repository=repository;}
++ private final PaymentRepository payments;
++ public MerchantService(MerchantRepository repository,PaymentRepository payments){this.repository=repository;this.payments=payments;}
++
++ public MerchantSummaryDto summary(String merchantId){
++  Merchant merchant=repository.findById(merchantId).orElseThrow(()->new NotFoundException("Merchant not found"));
++  var totals=payments.totalsByStatus(merchantId).stream().collect(Collectors.toMap(StatusTotal::status,Function.identity()));
++  // A status without payments has no row.
++  Function<PaymentStatus,StatusTotal> of=s->totals.getOrDefault(s,new StatusTotal(s,0,BigDecimal.ZERO));
++  return new MerchantSummaryDto(merchant.getId(),merchant.getName(),totals.values().stream().mapToLong(StatusTotal::count).sum(),
++    of.apply(PaymentStatus.CAPTURED).count(),of.apply(PaymentStatus.CAPTURED).amount(),
++    of.apply(PaymentStatus.PENDING).count(),of.apply(PaymentStatus.PENDING).amount(),
++    of.apply(PaymentStatus.FAILED).count(),of.apply(PaymentStatus.REFUNDED).count());
++ }
+  public List<MerchantDto> list(){return repository.findAll().stream().map(m->new MerchantDto(m.getId(),m.getName(),m.isActive())).toList();}
+ }

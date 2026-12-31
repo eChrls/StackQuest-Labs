@@ -1,0 +1,18 @@
+- file: frontend/src/components/PaymentExplorer.tsx
+  anchor: "const found = payments.filter("
+  text: >-
+    Measure first: how many bytes and rows travel to show one screen? Both sides have to change, so decide the contract before the code.
+- file: backend/src/main/java/com/lab3/controller/PaymentSearchController.java
+  anchor: "payments.findAll(Sort.by("
+  text: >-
+    Spring Data can take the filters as a `Specification` and a `Pageable`, and ask the database for one page and a count.
+    The order needs a tie breaker, and `size` needs a limit of your own.
+- file: frontend/src/components/PaymentExplorer.tsx
+  anchor: "const [text, setText] = useState("
+  text: >-
+    Two problems hide in the search box: a request per key, and answers that come back in another order.
+    The cleanup function of an effect is the place to drop the old one.
+- file: backend/src/main/java/com/lab3/controller/PaymentSearchController.java
+  anchor: "public List<PaymentDto> search()"
+  text: >-
+    Once it works, look at the plan of the query with no filters. What does PostgreSQL read to return twenty rows?

@@ -1,0 +1,43 @@
+id: A1
+level: advanced
+family: performance/pagination
+minutes: 120
+variants:
+  fullstack:
+    label: React + Java
+    image: web-java
+    source: lab-03-react-spring-fullstack
+    open: frontend/src/components/PaymentExplorer.tsx
+    test: 'stackquest-mvn -f backend/pom.xml -Dtest=''PaymentSearchTest'' -Dspring.profiles.active=test; b=$?; cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml src/test/A1.explorer.test.tsx; f=$?; [ $b -eq 0 ] && [ $f -eq 0 ]'
+    suite: 'stackquest-mvn -f backend/pom.xml -Dspring.profiles.active=test; b=$?; cd frontend && npx --no vitest run --reporter=default --reporter=junit --outputFile.junit=/tmp/stackquest/report.xml; f=$?; [ $b -eq 0 ] && [ $f -eq 0 ]'
+    report: '/tmp/stackquest/report.xml /tmp/stackquest/build/backend/target/surefire-reports/*.xml'
+    links:
+      frontend/node_modules: /opt/stackquest/modules/lab-03/node_modules
+    env: {DB_URL: 'jdbc:postgresql://postgres:5432/lab3_test', DB_USERNAME: lab3, DB_PASSWORD: lab3_dev, PGHOST: postgres, PGUSER: lab3, PGPASSWORD: lab3_dev, PGDATABASE: lab3}
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        env: {POSTGRES_DB: lab3, POSTGRES_USER: lab3, POSTGRES_PASSWORD: lab3_dev}
+        ready: pg_isready -h 127.0.0.1 -U lab3 -d lab3
+        # The tests use their own database, empty at every run; the app keeps the other one.
+        reset: >-
+          psql -v ON_ERROR_STOP=1 -U lab3 -d postgres
+          -c 'DROP DATABASE IF EXISTS lab3_test WITH (FORCE)'
+          -c 'CREATE DATABASE lab3_test'
+    app:
+      port: 5173
+      processes:
+        - name: backend
+          in: backend
+          run: stackquest-spring com.lab3.Lab3Application
+          env: {SERVER_PORT: '8081', DB_URL: 'jdbc:postgresql://postgres:5432/lab3'}
+          watch: [src/main, pom.xml]
+          restart: true
+          ready: http://127.0.0.1:8081/api/merchants
+        - name: frontend
+          in: frontend
+          run: npm run dev
+          env: {VITE_API_BASE_URL: '', API_URL: 'http://127.0.0.1:8081'}
+          # React keeps the data on the screen after an update: this loads the page again.
+          watch: [src]
+          ready: http://127.0.0.1:5173/

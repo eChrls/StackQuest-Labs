@@ -1,0 +1,6 @@
+.explorer { max-width: 1180px; margin: auto; padding: 32px; }
+.explorer .filters { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+.explorer label { font-size: .8rem; display: flex; flex-direction: column; gap: 4px; }
+.explorer table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.explorer th, .explorer td { text-align: left; padding: 8px; border-bottom: 1px solid #d8d4ca; }
+.explorer nav { display: flex; gap: 16px; align-items: center; padding-top: 16px; }

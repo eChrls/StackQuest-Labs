@@ -1,0 +1,12 @@
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "public void updateStatus("
+  text: >-
+    Count the writes in this method. After which lines would another connection already see a change?
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "audits.save("
+  text: >-
+    Each `save` of a repository is committed on its own when nothing bigger is open. Swapping the two lines only moves the hole.
+- file: backend/src/main/java/com/lab3/service/PaymentService.java
+  anchor: "public void updateStatus("
+  text: >-
+    Spring can run the whole method as one database transaction: everything commits at the end, or nothing does.

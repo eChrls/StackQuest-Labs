@@ -1,0 +1,12 @@
+diff --git a/frontend/src/api/payments.ts b/frontend/src/api/payments.ts
+index 16b5319..057c6d3 100644
+--- a/frontend/src/api/payments.ts
++++ b/frontend/src/api/payments.ts
+@@ -7,4 +7,6 @@ export async function getPayments(merchantId: string, status: PaymentStatus | 'A
+   const response = await fetch(`${baseUrl}/api/merchants/${merchantId}/payments?${params}`); if (!response.ok) throw new Error('Unable to load payments'); return response.json();
+ }
+ export async function getPayment(id: string) { const response = await fetch(`${baseUrl}/api/payments/${id}`); if (!response.ok) throw new Error('Unable to load payment'); return response.json(); }
+-export async function updatePaymentStatus(id: string, status: PaymentStatus) { const response = await fetch(`${baseUrl}/api/payments/${id}/status`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status}) }); if (!response.ok) throw new Error('Unable to update payment'); return response.json(); }
++export async function updatePaymentStatus(id: string, status: PaymentStatus) { const response = await fetch(`${baseUrl}/api/payments/${id}/status`, { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({status}) }); if (!response.ok) throw new Error('Unable to update payment');
++  // 204 No Content: the status code is the whole answer, there is no body to read.
++}

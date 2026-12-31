@@ -1,0 +1,12 @@
+diff --git a/backend/src/main/java/com/lab3/mapper/PaymentMapper.java b/backend/src/main/java/com/lab3/mapper/PaymentMapper.java
+index 2a27f0a..483988d 100644
+--- a/backend/src/main/java/com/lab3/mapper/PaymentMapper.java
++++ b/backend/src/main/java/com/lab3/mapper/PaymentMapper.java
+@@ -5,6 +5,6 @@ import org.springframework.stereotype.Component;
+ @Component
+ public class PaymentMapper {
+     public PaymentDto toDto(Payment payment) {
+-        return new PaymentDto(payment.getId(), payment.getMerchant().getId(), payment.getMerchant().getId(), payment.getAmount(), payment.getStatus(), payment.getCreatedAt(), payment.getDescription());
++        return new PaymentDto(payment.getId(), payment.getMerchant().getId(), payment.getMerchant().getName(), payment.getAmount(), payment.getStatus(), payment.getCreatedAt(), payment.getDescription());
+     }
+ }

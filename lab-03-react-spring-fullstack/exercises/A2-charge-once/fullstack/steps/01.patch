@@ -1,0 +1,117 @@
+diff --git a/backend/src/main/java/com/lab3/controller/ChargeController.java b/backend/src/main/java/com/lab3/controller/ChargeController.java
+index b04be48..3599c44 100644
+--- a/backend/src/main/java/com/lab3/controller/ChargeController.java
++++ b/backend/src/main/java/com/lab3/controller/ChargeController.java
+@@ -3,6 +3,7 @@ package com.lab3.controller;
+ import com.lab3.service.ChargeService;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.PostMapping;
++import org.springframework.web.bind.annotation.RequestHeader;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+ import java.util.UUID;
+@@ -16,7 +17,7 @@ public class ChargeController {
+     }
+ 
+     @PostMapping("/api/payments/{id}/charge")
+-    public ChargeService.Charge charge(@PathVariable UUID id) {
+-        return service.charge(id);
++    public ChargeService.Charge charge(@PathVariable UUID id, @RequestHeader("Idempotency-Key") String key) {
++        return service.charge(id, key);
+     }
+ }
+diff --git a/backend/src/main/java/com/lab3/repository/PaymentRepository.java b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+index 1f33bd6..ff36cd9 100644
+--- a/backend/src/main/java/com/lab3/repository/PaymentRepository.java
++++ b/backend/src/main/java/com/lab3/repository/PaymentRepository.java
+@@ -2,8 +2,18 @@ package com.lab3.repository;
+ import com.lab3.domain.*;
+ import org.springframework.data.domain.*;
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Lock;
++import org.springframework.data.jpa.repository.Query;
++import org.springframework.data.repository.query.Param;
++import jakarta.persistence.LockModeType;
++import java.util.Optional;
+ import java.util.UUID;
+ public interface PaymentRepository extends JpaRepository<Payment,UUID> {
+     Page<Payment> findByMerchantId(String merchantId, Pageable pageable);
+     Page<Payment> findByMerchantIdAndStatus(String merchantId, PaymentStatus status, Pageable pageable);
++
++    // SELECT ... FOR UPDATE: whoever comes second waits here until the first one finishes.
++    @Lock(LockModeType.PESSIMISTIC_WRITE)
++    @Query("select p from Payment p where p.id = :id")
++    Optional<Payment> findForCharge(@Param("id") UUID id);
+ }
+diff --git a/backend/src/main/java/com/lab3/service/ChargeService.java b/backend/src/main/java/com/lab3/service/ChargeService.java
+index 25111be..4651343 100644
+--- a/backend/src/main/java/com/lab3/service/ChargeService.java
++++ b/backend/src/main/java/com/lab3/service/ChargeService.java
+@@ -8,7 +8,9 @@ import com.lab3.exception.NotFoundException;
+ import com.lab3.provider.PaymentProvider;
+ import com.lab3.repository.PaymentAuditRepository;
+ import com.lab3.repository.PaymentRepository;
++import org.springframework.jdbc.core.JdbcTemplate;
+ import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
+ 
+ import java.time.Instant;
+ import java.util.UUID;
+@@ -18,24 +20,42 @@ public class ChargeService {
+     private final PaymentRepository payments;
+     private final PaymentAuditRepository audits;
+     private final PaymentProvider provider;
++    private final JdbcTemplate db;
+ 
+-    public ChargeService(PaymentRepository payments, PaymentAuditRepository audits, PaymentProvider provider) {
++    public ChargeService(PaymentRepository payments, PaymentAuditRepository audits, PaymentProvider provider, JdbcTemplate db) {
+         this.payments = payments;
+         this.audits = audits;
+         this.provider = provider;
++        this.db = db;
+     }
+ 
+     public record Charge(UUID paymentId, PaymentStatus status, String providerReference) {}
+ 
+-    public Charge charge(UUID paymentId) {
+-        Payment payment = payments.findById(paymentId).orElseThrow(() -> new NotFoundException("Payment not found"));
++    @Transactional
++    public Charge charge(UUID paymentId, String key) {
++        Payment payment = payments.findForCharge(paymentId).orElseThrow(() -> new NotFoundException("Payment not found"));
++
++        // The key is claimed before any money moves. If another request holds it, this waits for it to finish.
++        int claimed = db.update("INSERT INTO charge_request (idempotency_key, payment_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
++                key, paymentId);
++        if (claimed == 0) return previous(paymentId, key);
+         if (payment.getStatus() != PaymentStatus.PENDING) throw new InvalidTransitionException();
+ 
+         String reference = provider.charge(paymentId, payment.getAmount());
++        db.update("UPDATE charge_request SET provider_reference = ? WHERE idempotency_key = ?", reference, key);
+ 
+         payment.setStatus(PaymentStatus.CAPTURED);
+         payments.save(payment);
+         audits.save(new PaymentAudit(UUID.randomUUID(), paymentId, PaymentStatus.PENDING, PaymentStatus.CAPTURED, Instant.now()));
+         return new Charge(paymentId, PaymentStatus.CAPTURED, reference);
+     }
++
++    /** A repeated request gets the answer of the first one. A key cannot move to another payment. */
++    private Charge previous(UUID paymentId, String key) {
++        return db.queryForObject("SELECT payment_id, provider_reference FROM charge_request WHERE idempotency_key = ?",
++                (row, n) -> {
++                    if (!paymentId.equals(row.getObject("payment_id", UUID.class))) throw new InvalidTransitionException();
++                    return new Charge(paymentId, PaymentStatus.CAPTURED, row.getString("provider_reference"));
++                }, key);
++    }
+ }
+diff --git a/backend/src/main/resources/db/migration/V4__charge_request.sql b/backend/src/main/resources/db/migration/V4__charge_request.sql
+new file mode 100644
+index 0000000..d38ba32
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V4__charge_request.sql
+@@ -0,0 +1,6 @@
++-- One row per key: the primary key is what stops a second use, also between several copies of the application.
++CREATE TABLE charge_request (
++    idempotency_key varchar(100) PRIMARY KEY,
++    payment_id uuid NOT NULL REFERENCES payment(id),
++    provider_reference varchar(40)
++);

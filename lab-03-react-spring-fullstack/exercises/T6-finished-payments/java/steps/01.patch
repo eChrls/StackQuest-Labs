@@ -1,0 +1,15 @@
+diff --git a/backend/src/main/java/com/lab3/service/PaymentService.java b/backend/src/main/java/com/lab3/service/PaymentService.java
+index b4fa995..d8ed0c9 100644
+--- a/backend/src/main/java/com/lab3/service/PaymentService.java
++++ b/backend/src/main/java/com/lab3/service/PaymentService.java
+@@ -24,7 +24,9 @@ public class PaymentService {
+     public PaymentDto find(UUID id){return mapper.toDto(payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found")));}
+     public void updateStatus(UUID id, PaymentStatus requested){
+         Payment payment=payments.findById(id).orElseThrow(()->new NotFoundException("Payment not found"));
+-        if(payment.getStatus()!=PaymentStatus.PENDING && requested!=PaymentStatus.CAPTURED) throw new InvalidTransitionException();
++        // Allowed changes are listed, so that anything new is rejected until somebody decides otherwise.
++        boolean finishes = requested==PaymentStatus.CAPTURED || requested==PaymentStatus.FAILED;
++        if(payment.getStatus()!=PaymentStatus.PENDING || !finishes) throw new InvalidTransitionException();
+         PaymentStatus previous=payment.getStatus(); payment.setStatus(requested); payments.save(payment);
+         audits.save(new PaymentAudit(UUID.randomUUID(),id,previous,requested,Instant.now()));
+     }

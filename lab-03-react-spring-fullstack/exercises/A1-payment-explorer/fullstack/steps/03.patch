@@ -1,0 +1,9 @@
+diff --git a/backend/src/main/resources/db/migration/V4__payment_search_index.sql b/backend/src/main/resources/db/migration/V4__payment_search_index.sql
+new file mode 100644
+index 0000000..492dc16
+--- /dev/null
++++ b/backend/src/main/resources/db/migration/V4__payment_search_index.sql
+@@ -0,0 +1,3 @@
++-- The default view is the newest payments of everybody: without this index PostgreSQL
++-- reads and sorts the whole table to return twenty rows.
++CREATE INDEX payment_created_idx ON payment (created_at DESC, id DESC);

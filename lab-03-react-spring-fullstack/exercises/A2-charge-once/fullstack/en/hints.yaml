@@ -1,0 +1,19 @@
+- file: backend/src/main/java/com/lab3/service/ChargeService.java
+  anchor: "String reference = provider.charge("
+  text: >-
+    Two requests arrive at this line a few milliseconds apart. What did each of them read, and what stops the second one?
+- file: backend/src/main/java/com/lab3/service/ChargeService.java
+  anchor: "if (payment.getStatus() != PaymentStatus.PENDING)"
+  text: >-
+    Checking and then acting is not enough: the check and the charge must be one step for this payment.
+    A database transaction can lock the row while it works (`SELECT ... FOR UPDATE`).
+- file: backend/src/main/java/com/lab3/service/ChargeService.java
+  anchor: "public Charge charge(UUID paymentId)"
+  text: >-
+    To answer a repeat you have to remember the key and its result, in a table where the key can only exist once.
+    Write it before money moves, in the same transaction.
+- file: frontend/src/components/ChargeButton.tsx
+  anchor: "async function charge()"
+  text: >-
+    In the page: what identifies "this intention to charge"? It must survive a retry and change for the next payment.
+    And the button should know that it is busy.

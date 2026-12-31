@@ -1,0 +1,112 @@
+diff --git a/frontend/src/components/PaymentExplorer.tsx b/frontend/src/components/PaymentExplorer.tsx
+index e06ea84..ba91a63 100644
+--- a/frontend/src/components/PaymentExplorer.tsx
++++ b/frontend/src/components/PaymentExplorer.tsx
+@@ -1,52 +1,63 @@
+ import { useEffect, useState } from 'react';
++import { useDebounced } from '../hooks/useDebounced';
+ import { getMerchants } from '../api/payments';
+-import type { Merchant, Payment } from '../types/domain';
++import type { Merchant, PaymentPage } from '../types/domain';
+ import './explorer.css';
+ 
+ const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:18083';
+ 
+ export default function PaymentExplorer() {
+   const [merchants, setMerchants] = useState<Merchant[]>([]);
+-  const [payments, setPayments] = useState<Payment[]>([]);
++  const [result, setResult] = useState<PaymentPage | null>(null);
++  const [page, setPage] = useState(0);
+   const [merchantId, setMerchantId] = useState('');
+   const [status, setStatus] = useState('');
+   const [text, setText] = useState('');
+ 
+   useEffect(() => { getMerchants().then(setMerchants); }, []);
++  const search = useDebounced(text);
++
+   useEffect(() => {
+-    fetch(`${baseUrl}/api/payments`).then((r) => r.json()).then(setPayments);
+-  }, []);
++    const params = new URLSearchParams({ page: String(page), size: '20' });
++    if (merchantId) params.set('merchantId', merchantId);
++    if (status) params.set('status', status);
++    if (search) params.set('q', search);
++    // A newer search cancels this one, so a slow answer cannot overwrite a newer one.
++    const request = new AbortController();
++    fetch(`${baseUrl}/api/payments?${params}`, { signal: request.signal })
++      .then((r) => r.json()).then(setResult)
++      .catch((e) => { if (!request.signal.aborted) throw e; });
++    return () => request.abort();
++  }, [merchantId, status, search, page]);
+ 
+-  const found = payments.filter((p) =>
+-    (!merchantId || p.merchantId === merchantId) &&
+-    (!status || p.status === status) &&
+-    (p.description ?? '').toLowerCase().includes(text.toLowerCase()));
++  /** A new filter starts again on the first page. */
++  const filter = (set: (value: string) => void) => (e: { target: { value: string } }) => { set(e.target.value); setPage(0); };
+ 
+   return (
+     <section className="explorer">
+       <h2>Payment explorer</h2>
+       <div className="filters">
+         <label>Merchant
+-          <select value={merchantId} onChange={(e) => setMerchantId(e.target.value)}>
++          <select value={merchantId} onChange={filter(setMerchantId)}>
+             <option value="">All</option>
+             {merchants.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+           </select>
+         </label>
+         <label>Status
+-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
++          <select value={status} onChange={filter(setStatus)}>
+             <option value="">All</option>
+             {['PENDING', 'CAPTURED', 'FAILED', 'REFUNDED'].map((s) => <option key={s}>{s}</option>)}
+           </select>
+         </label>
+         <label>Description contains
+-          <input value={text} onChange={(e) => setText(e.target.value)} />
++          <input value={text} onChange={filter(setText)} />
+         </label>
+       </div>
+-      <p>{found.length} payments</p>
++      {result && <p>{result.totalElements === 0 ? 'No payments match' : `${result.totalElements} payments`}</p>}
+       <table aria-label="Payments">
+         <thead><tr><th>Created</th><th>Merchant</th><th>Description</th><th>Status</th><th>Amount</th></tr></thead>
+         <tbody>
+-          {found.map((p) => (
++          {result?.content.map((p) => (
+             <tr key={p.id}>
+               <td>{new Date(p.createdAt).toLocaleString()}</td><td>{p.merchantId}</td><td>{p.description}</td>
+               <td>{p.status}</td><td>${p.amount.toFixed(2)}</td>
+@@ -54,6 +65,13 @@ export default function PaymentExplorer() {
+           ))}
+         </tbody>
+       </table>
++      {result && (
++        <nav>
++          <button disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</button>
++          <span>Page {page + 1} of {Math.max(result.totalPages, 1)}</span>
++          <button disabled={page + 1 >= result.totalPages} onClick={() => setPage(page + 1)}>Next</button>
++        </nav>
++      )}
+     </section>
+   );
+ }
+diff --git a/frontend/src/hooks/useDebounced.ts b/frontend/src/hooks/useDebounced.ts
+new file mode 100644
+index 0000000..8cfac45
+--- /dev/null
++++ b/frontend/src/hooks/useDebounced.ts
+@@ -0,0 +1,11 @@
++import { useEffect, useState } from 'react';
++
++/** The value, once it has stopped changing. */
++export function useDebounced<T>(value: T, ms = 300): T {
++  const [settled, setSettled] = useState(value);
++  useEffect(() => {
++    const timer = setTimeout(() => setSettled(value), ms);
++    return () => clearTimeout(timer);
++  }, [value, ms]);
++  return settled;
++}

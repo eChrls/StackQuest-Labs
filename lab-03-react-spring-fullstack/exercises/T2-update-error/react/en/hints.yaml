@@ -1,0 +1,13 @@
+- file: frontend/src/App.tsx
+  anchor: "async function changeStatus("
+  text: >-
+    Follow one click from here. Which part can throw, and where does the message of the error come from?
+- file: frontend/src/api/payments.ts
+  anchor: "export async function updatePaymentStatus"
+  text: >-
+    Compare the status code of the answer in the Network tab with what this function does next.
+    How big is the body of that answer?
+- file: frontend/src/api/payments.ts
+  anchor: "throw new Error('Unable to update payment'); return response.json();"
+  text: >-
+    A 204 answer has no body. Asking it for JSON fails after the request has already succeeded.

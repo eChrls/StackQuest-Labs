@@ -1,0 +1,23 @@
+diff --git a/frontend/src/api/payments.ts b/frontend/src/api/payments.ts
+index 16b5319..16ad8b4 100644
+--- a/frontend/src/api/payments.ts
++++ b/frontend/src/api/payments.ts
+@@ -1,6 +1,7 @@
+-import type { Merchant, PaymentPage, PaymentStatus } from '../types/domain';
++import type { Merchant, MerchantSummary, PaymentPage, PaymentStatus } from '../types/domain';
+ const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:18083';
+ export async function getMerchants(): Promise<Merchant[]> { const response = await fetch(`${baseUrl}/api/merchants`); if (!response.ok) throw new Error('Unable to load merchants'); return response.json(); }
++export async function getMerchantSummary(merchantId: string): Promise<MerchantSummary> { const response = await fetch(`${baseUrl}/api/merchants/${merchantId}/summary`); if (!response.ok) throw new Error('Unable to load summary'); return response.json(); }
+ export async function getPayments(merchantId: string, status: PaymentStatus | 'ALL', visualPage: number): Promise<PaymentPage> {
+   const params = new URLSearchParams({ page: String(visualPage), size: '5' });
+   if (status !== 'ALL') params.set('status', status);
+diff --git a/frontend/src/types/domain.ts b/frontend/src/types/domain.ts
+index 13c3f64..6068097 100644
+--- a/frontend/src/types/domain.ts
++++ b/frontend/src/types/domain.ts
+@@ -1,4 +1,5 @@
+ export type PaymentStatus = 'PENDING' | 'CAPTURED' | 'FAILED' | 'REFUNDED';
+ export type Merchant = { id: string; name: string; active: boolean };
+ export type Payment = { id: string; merchantId: string; merchantName: string; amount: number; status: PaymentStatus; createdAt: string; description: string | null };
++export type MerchantSummary = { merchantId: string; merchantName: string; totalPayments: number; capturedCount: number; capturedAmount: number; pendingCount: number; pendingAmount: number; failedCount: number; refundedCount: number };
+ export type PaymentPage = { content: Payment[]; page: number; size: number; totalElements: number; totalPages: number };
