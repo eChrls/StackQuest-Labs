@@ -29,7 +29,7 @@ Con pocas filas, PostgreSQL recorre la tabla entera y hace bien. Para decidir ha
 INSERT INTO merchants SELECT 'C' || g, 'Comercio ' || g FROM generate_series(1, 200) g;
 INSERT INTO payments
 SELECT gen_random_uuid(), 'C' || (g % 200 + 1), 10.00,
-       CASE WHEN g % 10 = 0 THEN 'FAILED' ELSE 'CAPTURED' END, 'REF', now()
+       CASE WHEN g % 7 = 0 THEN 'FAILED' ELSE 'CAPTURED' END, 'REF', now()
 FROM generate_series(1, 300000) g;
 ANALYZE payments;
 
@@ -44,7 +44,9 @@ Aparece un nodo `Aggregate`: la suma se hace en la base de datos. Debajo hay un 
 
 El índice empieza por `merchant_id`, porque es el filtro, e incluye `status` y `amount` para poder responder sin ir a la tabla. PostgreSQL no crea índices por tener una clave ajena, y por eso faltaba.
 
-Crea el índice a mano en `psql` y repite el `EXPLAIN`: el recorrido secuencial desaparece y se leen muchos menos bloques.
+Crea el índice a mano en `psql`, ejecuta `VACUUM payments;` y repite el `EXPLAIN`. Ahora aparece un `Index Only Scan`. En nuestra prueba pasó de leer 2.806 bloques a 11.
+
+Sin el `VACUUM`, PostgreSQL aún visita la tabla para comprobar que cada fila es visible, y la mejora es mucho menor: unos 1.510 bloques. En producción lo hace solo, con `autovacuum`.
 
 ## Errores habituales
 
