@@ -6,16 +6,24 @@ services:
     volumes: [lab5_mysql:/var/lib/mysql]
   backend:
     build: ./backend
+    # Only sources are mounted: vendor/ and node_modules/ stay in the images, so a clean clone works.
+    volumes: &backend-sources
+      - ./backend/app:/var/www/app
+      - ./backend/public:/var/www/public
+      - ./backend/database:/var/www/database
+      - ./backend/tests:/var/www/tests
     environment: { DB_HOST: mysql, DB_DATABASE: lab5, DB_USERNAME: lab5, DB_PASSWORD: lab5_dev }
     depends_on: { mysql: { condition: service_healthy } }
     ports: ["127.0.0.1:18085:8000"]
   frontend:
     build: ./frontend
+    volumes: [./frontend/src:/app/src, ./frontend/tests:/app/tests]
     depends_on: [backend]
     ports: ["127.0.0.1:14205:5173"]
   backend-test:
     build: ./backend
     profiles: [test]
+    volumes: *backend-sources
     environment: { DB_HOST: mysql, DB_DATABASE: lab5, DB_USERNAME: lab5, DB_PASSWORD: lab5_dev }
     depends_on: { mysql: { condition: service_healthy } }
     command: ["php", "tests/run.php"]

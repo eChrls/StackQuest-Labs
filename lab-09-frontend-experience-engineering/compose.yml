@@ -25,6 +25,9 @@ services:
     volumes:
       - .:/workspaces/lab
       - lab9_node_modules_catalog:/workspaces/lab/node_modules
+      # npm nests the @angular/* packages in the workspace itself; without its own volume
+      # the source bind mount above would hide them on a clean clone.
+      - lab9_node_modules_catalog_app:/workspaces/lab/apps/catalog-angular/node_modules
 
   product-vue:
     <<: *workspace
@@ -41,6 +44,7 @@ services:
     volumes:
       - .:/workspaces/lab
       - lab9_node_modules_dev:/workspaces/lab/node_modules
+      - lab9_node_modules_dev_catalog_app:/workspaces/lab/apps/catalog-angular/node_modules
     depends_on:
       - cms-api
       - landing-vue
@@ -50,5 +54,7 @@ services:
 volumes:
   lab9_node_modules_landing: {}
   lab9_node_modules_catalog: {}
+  lab9_node_modules_catalog_app: {}
   lab9_node_modules_product: {}
   lab9_node_modules_dev: {}
+  lab9_node_modules_dev_catalog_app: {}
