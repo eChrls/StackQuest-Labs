@@ -4,7 +4,7 @@ import http from 'node:http';
 function cleanHeaders(headers) {
   const out = { ...headers };
   if (out.cookie) {
-    out.cookie = out.cookie.split(';').filter((c) => !c.trim().startsWith('stackquest=')).join(';').trim();
+    out.cookie = out.cookie.split(';').filter((c) => !/^\s*stackquest(-\d+)?=/.test(c)).join(';').trim();
     if (!out.cookie) delete out.cookie;
   }
   return out;

@@ -76,7 +76,7 @@ The menu shows them all from the first version, grouped by lab and level. Those 
 - **Test:** runs the exercise tests on the current code and shows the result.
 - **Hint:** reveals one at a time. It appears as a comment anchored to the line, without modifying the file. Hints are fixed and follow an order: they do not read what you wrote.
 - **Give up:** asks for confirmation. Opens the guide and compares your code with that of each step. It can be applied step by step; your previous version is kept in the session.
-- **Save attempt:** copies your changed files to `intentos/<date>-<exercise>/`.
+- **Save attempt:** copies your changed files to `attempts/<date>-<exercise>/`.
 - **Reset / Finish:** goes back to the start, or deletes the session after confirming.
 
 Closing the browser loses nothing: the session stays under "Continue".
@@ -88,7 +88,7 @@ Closing the browser loses nothing: the session stays under "Continue".
 A container with a small Node server and a static page. It mounts:
 
 - the repo **read-only**, so practising cannot dirty it;
-- `intentos/` writable, included in `.gitignore`;
+- `attempts/` writable, included in `.gitignore`;
 - the Docker socket, to create the sessions.
 
 It publishes a single fixed port on `127.0.0.1`, configurable with `STACKQUEST_PORT`, and forwards each session's editor through it.

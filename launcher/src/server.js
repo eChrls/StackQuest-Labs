@@ -35,6 +35,8 @@ async function readJson(req) {
  */
 export function createServer({ sessions, repoRoot, port, insideAddress = () => null, targetFor = (id, inner = 8080) => ({ host: `stackquest-${id}-work`, port: inner }) }) {
   const secret = randomBytes(24).toString('hex');
+  // Browsers share cookies between the ports of localhost: with the port in the name, two launchers do not log each other out.
+  const cookie = new RegExp(`(?:^|;\\s*)stackquest-${port}=([a-f0-9]+)`, 'g');
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const apps = `http://*.localhost:${port}`;
   const pageCsp = `default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ${apps}; frame-src 'self' ${apps}; frame-ancestors 'none'`;
@@ -45,7 +47,7 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
   /** Anything that changes something has to say where it comes from: SameSite is not enough, because *.localhost may count as the same site. */
   const sameOrigin = (req) => hosts.has(req.headers.host) && (req.headers.origin === undefined ? ['GET', 'HEAD'].includes(req.method) : hosts.has(ownOrigin(req)));
   const fromElsewhere = (req) => ['cross-site', 'same-site'].includes(req.headers['sec-fetch-site']);
-  const hasCookie = (req) => [...(req.headers.cookie ?? '').matchAll(/(?:^|;\s*)stackquest=([a-f0-9]+)/g)]
+  const hasCookie = (req) => [...(req.headers.cookie ?? '').matchAll(cookie)]
     .some(([, value]) => value.length === secret.length && timingSafeEqual(Buffer.from(value), Buffer.from(secret)));
   /** Connections that arrive through the network of the sessions can only use the internal channel. */
   const fromSession = (req) => insideAddress() !== null && req.socket.localAddress?.replace(/^::ffff:/, '') === insideAddress();
@@ -85,7 +87,7 @@ export function createServer({ sessions, repoRoot, port, insideAddress = () => n
     if (req.method === 'GET' && (url.pathname === '/' || /^\/play\/[a-f0-9]+$/.test(url.pathname))) {
       const page = await readFile(path.join(PUBLIC, url.pathname === '/' ? 'index.html' : 'play.html'));
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': pageCsp,
-        'set-cookie': `stackquest=${secret}; Path=/; HttpOnly; SameSite=Strict` });
+        'set-cookie': `stackquest-${port}=${secret}; Path=/; HttpOnly; SameSite=Strict` });
       return res.end(page);
     }
     const asset = url.pathname.slice(1);

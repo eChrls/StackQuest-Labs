@@ -48,6 +48,7 @@ test('the page sets a strict cookie', async () => {
   const r = await request('/');
   assert.equal(r.status, 200);
   assert.match(r.headers['set-cookie'][0], /HttpOnly; SameSite=Strict/);
+  assert.ok(r.headers['set-cookie'][0].startsWith(`stackquest-${port}=`), 'one cookie per port: launchers on localhost share the jar');
 });
 
 test('rejects other hosts, other origins and requests without a cookie', async () => {

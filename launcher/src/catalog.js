@@ -113,7 +113,7 @@ export function parseWalkthrough(source) {
   let before = intro;
   let after = '';
   for (const section of sections) {
-    const match = section.match(/^## (?:Step|Paso) \d+: (.+)\n/);
+    const match = section.match(/^## Step \d+: (.+)\n/);
     if (match) steps.push({ title: match[1].trim(), text: section.slice(match[0].length).trim() });
     else if (steps.length === 0) before += section;
     else after += section;

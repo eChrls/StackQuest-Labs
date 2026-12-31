@@ -12,7 +12,7 @@ Thank you for helping make StackQuest Labs realistic, reproducible, and useful. 
 
 ## Attempts are not contributions
 
-Practise in [StackQuest Web](README.md#play-in-the-browser): your code lives in the session and never touches the repository. Saved copies go to `intentos/`, which Git ignores. Pull requests are for new exercises, better hints or guides, and project improvements.
+Practise in [StackQuest Web](README.md#play-in-the-browser): your code lives in the session and never touches the repository. Saved copies go to `attempts/`, which Git ignores. Pull requests are for new exercises, better hints or guides, and project improvements.
 
 ## Web exercises
 

@@ -30,7 +30,7 @@ Pick an exercise and a full-screen VS Code without AI opens with the code ready.
 - **Test** runs the exercise tests.
 - **Hint** adds a comment next to the code with the next step, from vague to concrete.
 - **Give up** opens the solution explained step by step. Your version is kept.
-- **Save copy** writes your changes to `intentos/`, which Git ignores. Otherwise your code disappears when you finish the session.
+- **Save copy** writes your changes to `attempts/`, which Git ignores. Otherwise your code disappears when you finish the session.
 
 The menu shows which exercises can be played this way. The others are available from their Lab READMEs.
 

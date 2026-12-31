@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - The user only needs Docker with Compose v2, git and a browser.
-- The repo is mounted read-only; the only writable thing is `intentos/`, ignored by git.
+- The repo is mounted read-only; the only writable thing is `attempts/`, ignored by git.
 - A single port on `127.0.0.1`: `STACKQUEST_PORT`, `17300` by default.
 - The root `compose.yml` uses `network_mode: bridge`, so it starts even if no network ranges are left.
 - Every Docker resource created carries the label `stackquest=1` and a name `stackquest-*`. Nothing else is ever deleted.
