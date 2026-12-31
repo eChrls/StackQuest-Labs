@@ -1,0 +1,31 @@
+--- a/src/main/java/com/lab10/advanced/TransferService.java
++++ b/src/main/java/com/lab10/advanced/TransferService.java
+@@ -1,5 +1,6 @@
+ package com.lab10.advanced;
+ 
++import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.stereotype.Service;
+ 
+ import java.math.BigDecimal;
+--- a/src/main/java/com/lab10/advanced/TransferService.java
++++ b/src/main/java/com/lab10/advanced/TransferService.java
+@@ -26,9 +26,16 @@
+         this.repository = repository;
+     }
+ 
+-    public synchronized TransferCreation createTransfer(String userId, BigDecimal amount, String idempotencyKey) {
+-        Transfer transfer = new Transfer(idempotencyKey, userId, amount, Instant.now());
+-        return new TransferCreation(repository.save(transfer), true);
++    public TransferCreation createTransfer(String userId, BigDecimal amount, String idempotencyKey) {
++        try {
++            Transfer transfer = new Transfer(idempotencyKey, userId, amount, Instant.now());
++            return new TransferCreation(repository.save(transfer), true);
++        } catch (DataIntegrityViolationException duplicate) {
++            // Somebody already used this key: that transfer is the answer to this request.
++            // Any other constraint violation finds nothing and is thrown again.
++            Transfer original = repository.findByIdempotencyKey(idempotencyKey).orElseThrow(() -> duplicate);
++            return new TransferCreation(original, false);
++        }
+     }
+ 
+     public Transfer getTransfer(long id) {

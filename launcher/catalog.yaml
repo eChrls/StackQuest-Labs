@@ -55,24 +55,24 @@ labs:
     dir: lab-06-python-data-engineering
     title: "Python: ingeniería de datos"
     exercises:
-      - { id: E1, level: easy, title: Validación de datos de entrada }
-      - { id: E2, level: easy, title: Ingesta duplicada }
-      - { id: E3, level: easy, title: Agregación incorrecta }
-      - { id: I1, level: intermediate, title: ETL incremental y repetición }
-      - { id: I2, level: intermediate, title: Conciliación de datos }
-      - { id: I3, level: intermediate, title: Sincronización con Elasticsearch }
-      - { id: A1, level: advanced, title: Rendimiento de informes en PostgreSQL }
-      - { id: A2, level: advanced, title: Recuperación y consistencia ante fallos }
+      - { id: E1, level: easy, title: Input validation, path: exercises/E1-input-validation }
+      - { id: E2, level: easy, title: Duplicate ingestion, path: exercises/E2-duplicate-ingestion }
+      - { id: E3, level: easy, title: Merchant report, path: exercises/E3-aggregation }
+      - { id: I1, level: intermediate, title: Incremental load and replay, path: exercises/I1-incremental-replay }
+      - { id: I2, level: intermediate, title: Data reconciliation, path: exercises/I2-reconciliation }
+      - { id: I3, level: intermediate, title: Elasticsearch synchronisation, path: exercises/I3-search-sync }
+      - { id: A1, level: advanced, title: Leaderboard performance, path: exercises/A1-reporting-performance }
+      - { id: A2, level: advanced, title: Recovery after a partial failure, path: exercises/A2-recovery-consistency }
   - id: lab-07
     dir: lab-07-applied-ai-engineering
     title: IA aplicada
     exercises:
-      - { id: E1, level: easy, title: Salida estructurada }
-      - { id: E2, level: easy, title: Calidad de la extracción }
-      - { id: E3, level: easy, title: Métrica de evaluación }
-      - { id: I1, level: intermediate, title: 'Recuperación, fundamento y citas' }
-      - { id: I2, level: intermediate, title: Text-to-SQL seguro }
-      - { id: I3, level: intermediate, title: Inyección de prompts y permisos }
+      - { id: E1, level: easy, title: Structured output, path: exercises/E1-structured-output }
+      - { id: E2, level: easy, title: Extraction quality, path: exercises/E2-extraction-quality }
+      - { id: E3, level: easy, title: Evaluation metric, path: exercises/E3-evaluation-metric }
+      - { id: I1, level: intermediate, title: Grounded answers and citations, path: exercises/I1-grounding-citations }
+      - { id: I2, level: intermediate, title: Safe text-to-SQL, path: exercises/I2-safe-text-to-sql }
+      - { id: I3, level: intermediate, title: Prompt injection and permissions, path: exercises/I3-prompt-injection }
   - id: lab-08
     dir: lab-08-aws-cloud-devops
     title: AWS y DevOps
@@ -104,7 +104,7 @@ labs:
       - { id: I5, level: intermediate, title: Planificación de ventanas, path: exercises/intermediate/I5-scheduling }
       - { id: I6, level: intermediate, title: Recomendación de contenido, path: exercises/intermediate/I6-content-recommendation }
       - { id: I7, level: intermediate, title: Mezclar una lista de canciones, path: exercises/intermediate/I7-shuffle-playlist }
-      - { id: A1, level: advanced, title: Transferencia duplicada }
-      - { id: A2, level: advanced, title: Transición de estado inválida }
-      - { id: S1, level: sql, title: Resumen de listas de deseos }
-      - { id: S2, level: sql, title: Retrasos de entrega de alto impacto }
+      - { id: A1, level: advanced, title: Duplicate transfer, path: exercises/advanced/A1-duplicate-transfer }
+      - { id: A2, level: advanced, title: Invalid state transition, path: exercises/advanced/A2-invalid-state-transition }
+      - { id: S1, level: sql, title: Wishlist products summary, path: exercises/sql/S1-wishlist-products-summary }
+      - { id: S2, level: sql, title: High-impact delivery delays, path: exercises/sql/S2-high-impact-delivery-delays }

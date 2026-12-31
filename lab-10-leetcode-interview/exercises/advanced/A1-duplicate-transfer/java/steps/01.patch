@@ -1,0 +1,12 @@
+--- a/src/main/java/com/lab10/advanced/Transfer.java
++++ b/src/main/java/com/lab10/advanced/Transfer.java
+@@ -18,7 +18,8 @@
+     @GeneratedValue(strategy = GenerationType.IDENTITY)
+     private Long id;
+ 
+-    @Column(name = "idempotency_key", nullable = false)
++    // The database refuses a second transfer with this key, whichever instance tries.
++    @Column(name = "idempotency_key", nullable = false, unique = true)
+     private String idempotencyKey;
+ 
+     @Column(name = "user_id", nullable = false)

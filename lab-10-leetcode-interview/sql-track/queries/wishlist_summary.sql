@@ -1,0 +1,2 @@
+-- S1: write your MySQL query below.
+-- Run `python run.py queries/wishlist_summary.sql` to see what it returns on the sample data.

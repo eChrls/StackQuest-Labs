@@ -1,0 +1,11 @@
+--- a/queries/wishlist_summary.sql
++++ b/queries/wishlist_summary.sql
+@@ -2,6 +2,8 @@
+ -- Run `python run.py queries/wishlist_summary.sql` to see what it returns on the sample data.
+ SELECT
+     CASE WHEN p.in_stock = 1 THEN 'In Stock' ELSE 'Out of Stock' END AS stock_status,
++    -- The join repeats a product once per wishlist row, so count each id only once.
++    COUNT(DISTINCT p.id) AS total_products,
+     COUNT(*) AS total_wishlist_entries
+ FROM products AS p
+ -- INNER JOIN: a product nobody wished for must not count.

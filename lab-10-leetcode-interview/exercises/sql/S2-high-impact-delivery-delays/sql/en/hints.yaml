@@ -1,0 +1,13 @@
+- file: queries/delivery_delays.sql
+  anchor: "-- S2:"
+  text: >-
+    Start with the delay of each order: MySQL has a function for the difference between two dates.
+- file: queries/delivery_delays.sql
+  anchor: "-- S2:"
+  text: >-
+    You cannot filter rows against an average in the same step that computes it. Build the monthly
+    averages first.
+- file: queries/delivery_delays.sql
+  anchor: "-- S2:"
+  text: >-
+    Group by year and month in a CTE, join it back to orders on both, and compare in WHERE.

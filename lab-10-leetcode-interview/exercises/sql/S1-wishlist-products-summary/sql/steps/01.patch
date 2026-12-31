@@ -1,0 +1,12 @@
+--- a/queries/wishlist_summary.sql
++++ b/queries/wishlist_summary.sql
+@@ -1,2 +1,9 @@
+ -- S1: write your MySQL query below.
+ -- Run `python run.py queries/wishlist_summary.sql` to see what it returns on the sample data.
++SELECT
++    CASE WHEN p.in_stock = 1 THEN 'In Stock' ELSE 'Out of Stock' END AS stock_status,
++    COUNT(*) AS total_wishlist_entries
++FROM products AS p
++-- INNER JOIN: a product nobody wished for must not count.
++INNER JOIN wishlists AS w ON w.product_id = p.id
++GROUP BY p.in_stock;

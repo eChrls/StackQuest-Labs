@@ -1,0 +1,13 @@
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "updateStatus(long id"
+  text: >-
+    What does this method check before changing the status, and what does it not check?
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "if (!STATUSES.contains(nextStatus))"
+  text: >-
+    A valid status name is not the same as a valid change. The change depends on the current status.
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "transfer.setStatus(nextStatus);"
+  text: >-
+    Before saving, reject the change unless the current status allows it.
+    InvalidTransferStateException already maps to 422.

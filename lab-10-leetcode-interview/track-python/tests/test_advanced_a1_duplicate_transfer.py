@@ -1,6 +1,9 @@
+import sqlite3
 import threading
 
 import pytest
+
+from app.db import get_connection
 
 PAYLOAD = {"user_id": "user-1", "amount": "100.00"}
 KEY = "idem-key-1"
@@ -69,3 +72,20 @@ def test_a1_different_idempotency_keys_create_two_transfers(client):
 def test_a1_missing_idempotency_key_is_rejected(client):
     response = client.post("/api/transfers", json=PAYLOAD)
     assert response.status_code == 400
+
+
+@pytest.mark.hidden
+def test_a1_the_database_refuses_a_second_row_with_the_same_key(client):
+    """Several service instances share this database, so it has to hold the guarantee."""
+    insert = (
+        "INSERT INTO transfers (idempotency_key, user_id, amount, created_at) "
+        "VALUES ('idem-shared', 'user-1', '100.00', '2026-01-01T00:00:00+00:00')"
+    )
+    conn = get_connection()
+    try:
+        conn.execute(insert)
+        conn.commit()
+        with pytest.raises(sqlite3.IntegrityError):
+            conn.execute(insert)
+    finally:
+        conn.close()

@@ -1,0 +1,17 @@
+--- a/queries/delivery_delays.sql
++++ b/queries/delivery_delays.sql
+@@ -9,4 +9,13 @@
+     FROM orders
+     GROUP BY YEAR(order_date), MONTH(order_date)
+ )
+-SELECT * FROM monthly;
++SELECT
++    o.id AS order_id,
++    o.customer_id,
++    DATEDIFF(o.actual_delivery_date, o.expected_delivery_date) AS delay_days,
++    m.average_delay AS average_monthly_delay
++FROM orders AS o
++INNER JOIN monthly AS m
++    ON m.order_year = YEAR(o.order_date) AND m.order_month = MONTH(o.order_date)
++-- Strictly greater than five times the rounded average.
++WHERE DATEDIFF(o.actual_delivery_date, o.expected_delivery_date) > 5 * m.average_delay;

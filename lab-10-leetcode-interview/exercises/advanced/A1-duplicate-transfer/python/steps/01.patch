@@ -1,0 +1,11 @@
+--- a/app/db.py
++++ b/app/db.py
+@@ -30,7 +30,7 @@
+             """
+             CREATE TABLE IF NOT EXISTS transfers (
+                 id INTEGER PRIMARY KEY AUTOINCREMENT,
+-                idempotency_key TEXT NOT NULL,
++                idempotency_key TEXT NOT NULL UNIQUE,
+                 user_id TEXT NOT NULL,
+                 amount TEXT NOT NULL,
+                 created_at TEXT NOT NULL

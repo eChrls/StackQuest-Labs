@@ -1,0 +1,38 @@
+--- a/app/transfer_service.py
++++ b/app/transfer_service.py
+@@ -8,6 +8,7 @@
+ from __future__ import annotations
+ 
+ from datetime import datetime, timezone
++import sqlite3
+ 
+ from app.db import get_connection
+ 
+--- a/app/transfer_service.py
++++ b/app/transfer_service.py
+@@ -20,11 +20,20 @@
+ def create_transfer(user_id: str, amount: str, idempotency_key: str) -> tuple[dict, bool]:
+     conn = get_connection()
+     try:
+-        cursor = conn.execute(
+-            "INSERT INTO transfers (idempotency_key, user_id, amount, created_at) "
+-            "VALUES (?, ?, ?, ?)",
+-            (idempotency_key, user_id, amount, _now_iso()),
+-        )
++        try:
++            cursor = conn.execute(
++                "INSERT INTO transfers (idempotency_key, user_id, amount, created_at) "
++                "VALUES (?, ?, ?, ?)",
++                (idempotency_key, user_id, amount, _now_iso()),
++            )
++        except sqlite3.IntegrityError:
++            # Somebody already used this key: that transfer is the answer to this request.
++            row = conn.execute(
++                "SELECT * FROM transfers WHERE idempotency_key = ?", (idempotency_key,)
++            ).fetchone()
++            if row is None:
++                raise
++            return dict(row), False
+         conn.commit()
+         row = conn.execute(
+             "SELECT * FROM transfers WHERE id = ?", (cursor.lastrowid,)
