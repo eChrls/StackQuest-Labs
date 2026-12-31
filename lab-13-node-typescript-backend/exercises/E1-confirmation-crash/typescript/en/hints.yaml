@@ -1,0 +1,20 @@
+- file: src/routes/orders.ts
+  anchor: sendConfirmation(mailUrl, order);
+  text: >-
+    Run the steps of the statement and read the last lines before the process ends. Which error is it,
+    and which function was running?
+- file: src/routes/orders.ts
+  anchor: "} catch (error) {"
+  text: >-
+    There is a `catch` right here, and its message never appears. A `catch` only sees what is thrown
+    while the `try` block is running. When does the e-mail fail?
+- file: src/routes/orders.ts
+  anchor: sendConfirmation(mailUrl, order);
+  text: >-
+    `sendConfirmation` returns a promise. Nobody waits for it and nobody listens to it, so when it is
+    rejected Node treats it as an unhandled rejection, and by default that ends the process.
+- file: src/routes/orders.ts
+  anchor: sendConfirmation(mailUrl, order);
+  text: >-
+    `await` would fix the crash and make the customer wait, or fail the order. Keep it in the
+    background and give the promise its own handler with `.catch(...)`, naming the order in the log.

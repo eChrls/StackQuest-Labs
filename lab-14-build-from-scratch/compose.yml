@@ -1,0 +1,11 @@
+name: stackquest-lab-14
+
+services:
+  booking-test:
+    build: { context: ., dockerfile: Dockerfile.node }
+    volumes: [./booking-service/src:/app/src, ./booking-service/tests:/app/tests]
+    init: true
+
+  billing-test:
+    build: { context: ., dockerfile: Dockerfile.python }
+    volumes: [./meter-billing:/app]

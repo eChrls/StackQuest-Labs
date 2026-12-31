@@ -1,0 +1,21 @@
+diff --git a/src/routes/orders.ts b/src/routes/orders.ts
+index ea62af1..890a32c 100644
+--- a/src/routes/orders.ts
++++ b/src/routes/orders.ts
+@@ -9,12 +9,11 @@ export function orderRoutes({ pool, mailUrl }: AppDeps): Router {
+ 
+   router.post('/', async (req, res) => {
+     const order = await createOrder(pool, CreateOrder.parse(req.body));
+-    try {
+-      // The customer must not wait for the e-mail.
+-      sendConfirmation(mailUrl, order);
+-    } catch (error) {
++    // The customer must not wait for the e-mail, so there is no await. That also means that a
++    // try/catch cannot see its failure: the handler has to be attached to the promise itself.
++    sendConfirmation(mailUrl, order).catch((error: unknown) => {
+       console.error(`Confirmation for order ${order.id} failed:`, error);
+-    }
++    });
+     res.status(201).location(`/api/orders/${order.id}`).json(order);
+   });
+ 

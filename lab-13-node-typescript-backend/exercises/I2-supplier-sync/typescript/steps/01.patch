@@ -1,0 +1,31 @@
+diff --git a/src/services/supplier-sync.ts b/src/services/supplier-sync.ts
+index 445d383..cc775e9 100644
+--- a/src/services/supplier-sync.ts
++++ b/src/services/supplier-sync.ts
+@@ -1,3 +1,4 @@
++import pLimit from 'p-limit';
+ import type pg from 'pg';
+ import { fetchSupplierStock } from '../clients/supplier';
+ import { allProducts, setStock } from '../data/products';
+@@ -11,12 +12,17 @@ export interface SyncResult {
+ 
+ export async function syncStock(pool: pg.Pool, supplierUrl: string): Promise<SyncResult> {
+   const products = await allProducts(pool);
++  // map() starts every call at once. The limiter holds each one back until fewer than five are
++  // running, and starts the next as soon as any of them ends.
++  const limit = pLimit(5);
+   try {
+     await Promise.all(
+-      products.map(async (product) => {
+-        const stock = await fetchSupplierStock(supplierUrl, product.sku);
+-        await setStock(pool, product.id, stock);
+-      }),
++      products.map((product) =>
++        limit(async () => {
++          const stock = await fetchSupplierStock(supplierUrl, product.sku);
++          await setStock(pool, product.id, stock);
++        }),
++      ),
+     );
+   } catch (error) {
+     console.error('Supplier sync failed:', (error as Error).message);

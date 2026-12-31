@@ -24,3 +24,5 @@
 !lab-10-leetcode-interview/track-java/pom.xml
 !lab-06-python-data-engineering/requirements.txt
 !lab-07-applied-ai-engineering/pyproject.toml
+!lab-13-node-typescript-backend/package.json
+!lab-13-node-typescript-backend/package-lock.json

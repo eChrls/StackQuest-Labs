@@ -1,0 +1,82 @@
+diff --git a/billing/invoice.py b/billing/invoice.py
+index 71ffcdf..ace3439 100644
+--- a/billing/invoice.py
++++ b/billing/invoice.py
+@@ -18,9 +18,14 @@ def money(amount):
+ 
+ def build(meter, readings, tariff):
+     peak, offpeak = Decimal(0), Decimal(0)
++    anomalies = 0
+     # Consumption is the difference between consecutive readings of the register.
+     for (start, before), (_, after) in zip(readings, readings[1:]):
+         used = after - before
++        if used < 0:
++            # The meter was replaced or reset: this interval cannot be known.
++            anomalies += 1
++            continue
+         # The whole interval has the rate of the moment it starts.
+         if is_peak(start):
+             peak += used
+@@ -39,7 +44,7 @@ def build(meter, readings, tariff):
+         "days": days,
+         "peak_kwh": f"{peak:.3f}",
+         "offpeak_kwh": f"{offpeak:.3f}",
+-        "anomalies": 0,
++        "anomalies": anomalies,
+         "energy_cost": str(energy),
+         "standing_charge": str(standing),
+         "total": str(energy + standing),
+diff --git a/billing/readings.py b/billing/readings.py
+index 553ba5b..c75efb9 100644
+--- a/billing/readings.py
++++ b/billing/readings.py
+@@ -1,17 +1,45 @@
+ """Reads the meter readings from the CSV file."""
+ import csv
++import sys
+ from datetime import datetime
+-from decimal import Decimal
++from decimal import Decimal, InvalidOperation
+ 
+ TIME = "%Y-%m-%dT%H:%M:%SZ"
+ 
+ 
++def parse(row):
++    """(meter, moment, kwh), or ValueError with what is wrong."""
++    if len(row) != 3:
++        raise ValueError("expected 3 columns")
++    meter, moment, text = row
++    if not meter.strip():
++        raise ValueError("no meter id")
++    when = datetime.strptime(moment, TIME)
++    try:
++        kwh = Decimal(text)
++    except InvalidOperation:
++        raise ValueError(f"not a number: {text}") from None
++    # "nan" and "inf" are valid decimals, but not valid readings.
++    if not kwh.is_finite() or kwh < 0:
++        raise ValueError(f"not a reading: {text}")
++    return meter.strip(), when, kwh
++
++
+ def load(path):
+     """{meter: [(moment, kwh), ...]} with each list in time order."""
+     meters = {}
+     with open(path, encoding="utf-8", newline="") as file:
+         rows = csv.reader(file)
+         next(rows, None)  # header
+-        for meter, moment, kwh in rows:
+-            meters.setdefault(meter, []).append((datetime.strptime(moment, TIME), Decimal(kwh)))
+-    return {meter: sorted(readings) for meter, readings in meters.items()}
++        for row in rows:
++            if not row:
++                continue
++            try:
++                meter, when, kwh = parse(row)
++            except ValueError as problem:
++                # Warnings go to stderr: stdout is only the report.
++                print(f"line {rows.line_num}: {problem}", file=sys.stderr)
++                continue
++            # A dictionary by moment: a later line replaces the earlier one.
++            meters.setdefault(meter, {})[when] = kwh
++    return {meter: sorted(readings.items()) for meter, readings in meters.items()}

@@ -1,0 +1,48 @@
+diff --git a/src/data/orders.ts b/src/data/orders.ts
+index ff4b38f..4a40ac0 100644
+--- a/src/data/orders.ts
++++ b/src/data/orders.ts
+@@ -15,6 +15,10 @@ export interface ItemRow {
+   unitPriceCents: number;
+ }
+ 
++export interface NamedItemRow extends ItemRow {
++  name: string;
++}
++
+ const ORDER = 'id, customer_email AS "customerEmail", status, total_cents AS "totalCents", created_at AS "createdAt"';
+ const ITEM = 'order_id AS "orderId", product_id AS "productId", quantity, unit_price_cents AS "unitPriceCents"';
+ 
+@@ -50,7 +54,12 @@ export async function countOrders(db: Queryable): Promise<number> {
+   return rows[0]!.total;
+ }
+ 
+-export async function itemsOfOrder(db: Queryable, orderId: number): Promise<ItemRow[]> {
+-  const { rows } = await db.query<ItemRow>(`SELECT ${ITEM} FROM order_items WHERE order_id = $1 ORDER BY id`, [orderId]);
++export async function itemsOfOrder(db: Queryable, orderId: number): Promise<NamedItemRow[]> {
++  // The name of the product comes in the same query: no extra trip for each line.
++  const { rows } = await db.query<NamedItemRow>(
++    `SELECT ${ITEM}, p.name FROM order_items i JOIN products p ON p.id = i.product_id
++     WHERE order_id = $1 ORDER BY i.id`,
++    [orderId],
++  );
+   return rows;
+ }
+diff --git a/src/services/orders.ts b/src/services/orders.ts
+index d62de46..4ed4e7a 100644
+--- a/src/services/orders.ts
++++ b/src/services/orders.ts
+@@ -16,11 +16,8 @@ export interface Order extends OrderRow {
+ }
+ 
+ async function withItems(db: Queryable, order: OrderRow): Promise<Order> {
+-  const items: OrderItem[] = [];
+-  for (const row of await itemsOfOrder(db, order.id)) {
+-    const product = await findProduct(db, row.productId);
+-    items.push({ productId: row.productId, name: product!.name, quantity: row.quantity, unitPriceCents: row.unitPriceCents });
+-  }
++  const rows = await itemsOfOrder(db, order.id);
++  const items = rows.map(({ productId, name, quantity, unitPriceCents }) => ({ productId, name, quantity, unitPriceCents }));
+   return { ...order, items };
+ }
+ 

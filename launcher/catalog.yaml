@@ -109,3 +109,19 @@ labs:
       - { id: A2, level: advanced, title: Invalid state transition, path: exercises/advanced/A2-invalid-state-transition }
       - { id: S1, level: sql, title: Wishlist products summary, path: exercises/sql/S1-wishlist-products-summary }
       - { id: S2, level: sql, title: High-impact delivery delays, path: exercises/sql/S2-high-impact-delivery-delays }
+  - id: lab-13
+    dir: lab-13-node-typescript-backend
+    title: "Node.js + TypeScript: backend"
+    exercises:
+      - { id: E1, level: easy, title: The API goes down after some orders, path: exercises/E1-confirmation-crash }
+      - { id: E2, level: easy, title: The catalogue filters answer the wrong thing, path: exercises/E2-catalogue-filters }
+      - { id: I1, level: intermediate, title: The order list gets slower every week, path: exercises/I1-order-list }
+      - { id: I2, level: intermediate, title: The supplier sync fails, path: exercises/I2-supplier-sync }
+      - { id: A1, level: advanced, title: The shop stops taking orders, path: exercises/A1-checkout }
+      - { id: A2, level: advanced, title: Orders are lost on every deploy, path: exercises/A2-graceful-shutdown }
+  - id: lab-14
+    dir: lab-14-build-from-scratch
+    title: Build from scratch
+    exercises:
+      - { id: I1, level: intermediate, title: Build a room booking service, path: exercises/I1-booking-service }
+      - { id: A1, level: advanced, title: Build the electricity billing tool, path: exercises/A1-meter-billing }

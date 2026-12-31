@@ -1,0 +1,25 @@
+- file: src/services/orders.ts
+  anchor: const client = await pool.connect();
+  text: >-
+    A connection taken from the pool has to be given back. Which lines of this function run when the
+    product is sold out?
+- file: src/services/orders.ts
+  anchor: client.release();
+  text: >-
+    Put the release where it always runs (`finally`). Then ask what state the connection is in when it
+    goes back after an error: the transaction is still open.
+- file: src/services/orders.ts
+  anchor: await client.query('BEGIN');
+  text: >-
+    Every path needs `COMMIT` or `ROLLBACK`, and then `release`. It is worth a small function,
+    `inTransaction(pool, work)`, that does it once.
+- file: src/services/orders.ts
+  anchor: if (product.stock < quantity)
+  text: >-
+    Two requests can read `stock = 1` before either updates it. Read the rows with `FOR UPDATE`, so the
+    second waits until the first commits.
+- file: src/services/orders.ts
+  anchor: for (const { productId, quantity } of input.items) {
+  text: >-
+    Order A locks the mug and wants the pen; order B locks the pen and wants the mug. Lock all the rows
+    in one go and always in the same order, by id.

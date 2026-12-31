@@ -1,0 +1,17 @@
+diff --git a/src/server.ts b/src/server.ts
+index 40206cd..439e811 100644
+--- a/src/server.ts
++++ b/src/server.ts
+@@ -18,8 +18,12 @@ function shutDown(signal: string) {
+   if (stopping) return;
+   stopping = true;
+   console.log(`${signal} received, finishing the requests in progress`);
++  // A client keeps its connection open after the answer, to reuse it (keep-alive). Such a
++  // connection is doing nothing, but close() waits for it: close each one as soon as it is idle.
++  const sweep = setInterval(() => server.closeIdleConnections(), 100);
+   // close() stops listening at once and calls back when the last connection has ended.
+   server.close(async () => {
++    clearInterval(sweep);
+     // Only now is nobody using the database.
+     await pool.end();
+     console.log('Stopped');
