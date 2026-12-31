@@ -52,8 +52,8 @@ export function interviewPage({ $, el, ask, toast, show, act, fullscreen, toggle
         : ['Ready when you are', `${i.minutes} minutes for ${some(i.total, 'exercise')}. The task appears when the clock starts, and the clock does not stop if you close the page. There are no hints.`, 'Start the clock']),
       break: () => (waiting() ? [`Exercise ${i.index} submitted`, `The clock is stopped at ${clock(i.leftMs)}. Opening exercise ${next}.`, null]
         : [`Exercise ${i.index} submitted`, `The clock is stopped at ${clock(i.leftMs)}. It goes on when you start exercise ${next} of ${i.total}.`, `Start exercise ${next}`]),
-      running: () => (view.status === 'stopped' ? ['Opening your exercise again', 'The clock is running. Your code is kept.', 'Continue']
-        : editorReady ? ['The clock is running', 'Escape stays in the editor. To leave full screen, hold the key down.', 'Enter'] : ['Opening the editor', 'The clock is running.', null]),
+      running: () => (view.status === 'stopped' ? ['Opening your exercise again', `The clock is running: ${clock(i.leftMs)} left. Your code is kept.`, 'Continue']
+        : editorReady ? ['The clock is running', `${clock(i.leftMs)} left. Escape stays in the editor. To leave full screen, hold the key down.`, 'Enter'] : ['Opening the editor', `The clock is running: ${clock(i.leftMs)} left.`, null]),
       submitting: () => (i.error ? ['The final tests could not run', `Your code is kept. ${i.error}`, 'Try again']
         : [i.ended === 'time' ? 'Time is up' : 'Submitted', 'Your code is kept as it was. Its tests and the whole suite are running: it can take a few minutes.', null]),
       done: () => (view.status === 'stopped' ? ['Exercise paused', 'Your code and the report are kept.', 'Continue'] : null),
