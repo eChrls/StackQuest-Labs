@@ -24,6 +24,7 @@ The current Labs are the initial content set. They deliberately include observab
 | [Lab 12 — Write the tests](./lab-12-write-the-tests/) | Java/JUnit 5, Python/pytest, TypeScript/Vitest | Testing working code: limits, rules that combine, and tests that survive another implementation. Web only. |
 | [Lab 13 — Node.js + TypeScript Backend](./lab-13-node-typescript-backend/) | Node.js, TypeScript, Express, PostgreSQL, Vitest | Promises and errors, input validation, N+1 queries, bounded concurrency, transactions and graceful shutdown on an existing HTTP API. |
 | [Lab 14 — Build from Scratch](./lab-14-build-from-scratch/) | TypeScript or Python, acceptance tests | Take-home style: build an HTTP service and a command-line data processor from their requirements. |
+| [Lab 15 — C# + .NET Backend](./lab-15-dotnet-backend/) | C#, .NET 10, ASP.NET Core, Entity Framework Core, PostgreSQL, xUnit | Async misuse, model validation, EF Core queries, dependency lifetimes, concurrent writes and graceful shutdown on an existing API. |
 
 ## Play in the browser
 
