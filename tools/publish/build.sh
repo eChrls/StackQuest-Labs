@@ -29,6 +29,6 @@ done < <(node launcher/bin/images.js list)
 echo "== launcher"
 launcher=$registry/stackquest-labs:$commit-$arch
 # From the commit and not from the folder: nothing else can get in.
-git archive "$commit" | docker build --quiet --file launcher/Dockerfile --target published --label "org.opencontainers.image.revision=$commit" --tag "$launcher" -
+git archive "$commit" -- . ':!docs' ':!.github' ':!.githooks' ':!launcher/test' | docker build --quiet --file launcher/Dockerfile --target published --label "org.opencontainers.image.revision=$commit" --tag "$launcher" -
 scan "$launcher"
 docker push --quiet "$launcher"
