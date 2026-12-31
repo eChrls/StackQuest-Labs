@@ -59,7 +59,7 @@ At most four sessions run at once: Docker has 8 CPUs and 12 GB of memory here.
 
 **`python-data`.** Python image dependencies for labs 06 and 07, and Elasticsearch as an exercise service where needed, with a memory limit. Remove `referenceMode` and `LAB_REFERENCE_MODE` from lab 10: they show the solution.
 
-**`web-platform`.** In exercises with an interface, a "View app" button opens the running application next to the editor and refreshes on save. It goes through the launcher, on the same origin and port, without publishing more ports. Work images with Node, PHP and a browser for the tests, plus Java where the lab needs it. CI verification runs in parallel jobs, one per lab: 17 exercises took 12 minutes, with a limit of 40.
+**`web-platform`.** In exercises with an interface, a "View app" button opens the running application next to the editor and refreshes on save. It goes through the launcher on the same port, on its own `<token>.localhost` address, so that learner code cannot reach the launcher. Work images with Node, PHP and a browser for the tests, plus Java where the lab needs it. CI verification runs in parallel jobs, one per lab: 17 exercises took 12 minutes, with a limit of 40.
 
 **`devops`.** Terraform and checks without an AWS account and without Docker access from the session.
 
