@@ -13,8 +13,8 @@ published() { docker buildx imagetools inspect "$1" >/dev/null 2>&1; }
 # Stops at what an update of the system fixes. What comes inside the editor and the labs is only reported: the labs contain old code on purpose.
 scan() {
   local run=(docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v stackquest-trivy:/root/.cache "$trivy" image --quiet --timeout 15m)
-  "${run[@]}" --scanners vuln --pkg-types library --severity CRITICAL --ignore-unfixed --exit-code 0 "$1"
-  "${run[@]}" --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 "$1"
+  "${run[@]}" --scanners vuln --pkg-types library --severity CRITICAL --ignore-unfixed --table-mode detailed --exit-code 0 "$1"
+  "${run[@]}" --scanners vuln --pkg-types os --severity HIGH,CRITICAL --ignore-unfixed --table-mode detailed --exit-code 1 "$1"
 }
 
 while read -r name _ tag; do
