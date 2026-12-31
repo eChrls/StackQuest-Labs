@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackQuest</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="play">
+<header class="bar">
+  <a href="/" class="quiet button">Ejercicios</a>
+  <h1 id="title"></h1>
+  <span id="clock" role="timer" aria-label="Tiempo">00:00</span>
+  <div class="tools" id="tools" hidden>
+    <button id="test" class="primary">Probar</button>
+    <button id="hint" class="hint"><span id="bulbs" aria-hidden="true"></span><span id="hint-label">Pista</span></button>
+    <button id="give-up" class="quiet">Me rindo</button>
+    <button id="save" class="quiet">Guardar copia</button>
+    <button id="reset" class="quiet">Reiniciar</button>
+    <button id="finish" class="quiet">Terminar</button>
+    <button id="toggle" class="quiet" aria-expanded="true" aria-controls="panel">Ocultar panel</button>
+    <button id="full" class="quiet">Pantalla completa</button>
+  </div>
+</header>
+<div class="stage">
+  <div class="desk"><iframe id="editor" title="Editor de código" allow="clipboard-read; clipboard-write; fullscreen"></iframe></div>
+  <aside id="panel">
+    <div role="tablist" aria-label="Ejercicio">
+      <button role="tab" id="tab-statement" aria-controls="statement">Enunciado</button>
+      <button role="tab" id="tab-result" aria-controls="result">Resultado</button>
+      <button role="tab" id="tab-hints" aria-controls="hints">Pistas</button>
+      <button role="tab" id="tab-guide" aria-controls="guide" hidden>Guía</button>
+    </div>
+    <div role="tabpanel" id="statement" aria-labelledby="tab-statement" class="prose" tabindex="0"></div>
+    <div role="tabpanel" id="result" aria-labelledby="tab-result" tabindex="0" hidden></div>
+    <div role="tabpanel" id="hints" aria-labelledby="tab-hints" tabindex="0" hidden></div>
+    <div role="tabpanel" id="guide" aria-labelledby="tab-guide" class="prose" tabindex="0" hidden></div>
+  </aside>
+</div>
+<section id="cover">
+  <div>
+    <h2 id="cover-title">Preparando el ejercicio</h2>
+    <p id="cover-text"></p>
+    <ol id="log" aria-live="polite"></ol>
+    <div class="actions"><button id="enter" class="primary" hidden></button><a href="/" class="quiet button">Volver a los ejercicios</a></div>
+  </div>
+</section>
+<p id="toast" role="status" hidden></p>
+<dialog id="ask" aria-labelledby="ask-title">
+  <form method="dialog"><h2 id="ask-title"></h2><p id="ask-text"></p><div class="actions" id="ask-actions"></div></form>
+</dialog>
+<script src="/play.js" type="module"></script>
+</body>
+</html>

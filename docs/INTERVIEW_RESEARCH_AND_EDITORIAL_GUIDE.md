@@ -541,7 +541,7 @@ Examples:
 
 ## 8. Hint policy
 
-Hints should normally live in the README/ticket, not as comments such as `// BUG HERE`.
+Hints should normally live in the README/ticket, not as comments such as `// BUG HERE`. Web exercises keep them in `hints.yaml`; the launcher draws each one as an editor comment only when the learner asks for it, without changing the code.
 
 Code comments should remain plausible production comments.
 

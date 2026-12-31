@@ -21,6 +21,21 @@ Los diez Labs actuales son el contenido inicial. Incluyen fallos deliberados y o
 | [Lab 09 — Frontend Experience Engineering](./lab-09-frontend-experience-engineering/) | Vue 3, Angular, TypeScript, Playwright, axe                           | Convertir un frontend mediocre alimentado por un CMS en uno profesional: implementación visual, UI responsive, evaluación de librerías de terceros, WCAG 2.2, SEO, Schema.org y QA frontend.                                                                        |
 | [Lab 10 — LeetCode Interview](./lab-10-leetcode-interview/)                           | Python + pytest, Java 21 + JUnit 5 + Spring Boot, FastAPI/SQLite o H2 | Simulación de un proceso de selección técnico en dos tracks de lenguaje paralelos: online assessment algorítmico, screening técnico con DP/BFS, y una ronda estilo onsite que combina live coding, debugging, system design y discusión de producto/comportamiento. |
 
+## Jugar en el navegador
+
+Solo necesitas Docker. Desde la carpeta del repositorio, abre `start.cmd` en Windows o ejecuta `./start.sh` en macOS y Linux. También puedes usar `docker compose up --build` y abrir <http://localhost:17300>.
+
+Eliges un ejercicio y se abre un VS Code sin IA a pantalla completa, con el código listo. No hace falta tener VS Code instalado ni cambia tu configuración.
+
+- **Probar** ejecuta los tests del ejercicio.
+- **Pista** añade un comentario junto al código con el siguiente paso, de menos a más concreto.
+- **Me rindo** abre la solución explicada paso a paso. Tu versión se conserva.
+- **Guardar copia** deja tus cambios en `intentos/`, que Git ignora. Si no guardas, tu código desaparece al terminar la sesión.
+
+Por ahora se juegan así Lab 01 E1 (Java) y Lab 10 E1 (Python y Java). Los demás siguen disponibles desde su README.
+
+La primera vez se descargan unos gigabytes. Los ejercicios de Java necesitan unos 4 GB de memoria para Docker. El lanzador usa el socket de Docker, lo que le da control sobre Docker en tu equipo; por eso solo escucha en `127.0.0.1` y monta el repositorio en modo lectura. Si el puerto está ocupado, define `STACKQUEST_PORT`. Con Docker sin root, define `DOCKER_SOCKET` con la ruta de tu socket.
+
 ## Cómo usar un Lab
 
 Lee su README, ejecuta la configuración Compose documentada y empieza por un reto focalizado. Separa los fallos del reto de los fallos de dependencias, base de datos o Docker. Una solución temporal verde sirve para aprender; después restaura el baseline deliberadamente rojo. La ruta local principal no requiere servicios cloud de pago y los secretos deben quedar fuera de Git.

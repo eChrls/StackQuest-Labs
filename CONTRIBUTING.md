@@ -10,6 +10,24 @@ Thank you for helping make StackQuest Labs realistic, reproducible, and useful. 
 4. Validate Compose, documentation, relevant tests, and the intended challenge baseline.
 5. Open a pull request with evidence and no solution leakage.
 
+## Attempts are not contributions
+
+Practise in [StackQuest Web](README.md#play-in-the-browser): your code lives in the session and never touches the repository. Saved copies go to `intentos/`, which Git ignores. Pull requests are for new exercises, better hints or guides, and project improvements.
+
+## Web exercises
+
+An exercise becomes playable when it has the files below and a `path` in `launcher/catalog.yaml`. Copy an existing one, such as `lab-10-leetcode-interview/exercises/easy/E1-pair-transactions`.
+
+| File | Content |
+|---|---|
+| `exercise.yaml` | Level, minutes and, per variant, image, source, file to open, test commands and services |
+| `es/statement.md` | Symptom, expected behaviour, rules and acceptance criteria. Never the cause |
+| `<variant>/es/hints.yaml` | At least three hints, from vague to concrete, each anchored to a snippet of the starting code |
+| `<variant>/es/walkthrough.md` | The explained solution, with one `## Paso N: title` section per patch |
+| `<variant>/steps/NN.patch` | One small, commented change per step |
+
+Check it with `docker compose run --rm launcher node bin/verify.js lab-10/E1`. The tests must fail at the start, pass after the steps, and no other test may break. CI runs the same check.
+
 ## New Labs and challenges
 
 Official directories use `lab-NN-stack-focus`. A proposal may target an official roadmap Lab or a Community/Future idea and should state:
@@ -21,6 +39,6 @@ Official directories use `lab-NN-stack-focus`. A proposal may target an official
 - public source inspiration and how originality is preserved;
 - README context needed for the Agent Continuity Test.
 
-Do not copy confidential material or substantial wording, datasets, or exact business rules. A baseline may deliberately fail, but accidental failures are unacceptable. Temporarily prove a solution, restore the challenge state, and record verification without publishing the solution.
+Do not copy confidential material or substantial wording, datasets, or exact business rules. A baseline may deliberately fail, but accidental failures are unacceptable. Temporarily prove a solution, restore the challenge state, and record verification. The only place for a published solution is the guide of a web exercise.
 
-Never commit secrets, generated artifacts, or solutions. Preserve documented behavior and avoid unrelated Lab edits.
+Never commit secrets, generated artifacts, or solutions outside those guides. Preserve documented behavior and avoid unrelated Lab edits.

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StackQuest</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body class="menu">
+<header class="intro">
+  <h1>Elige un ejercicio y entra a la entrevista</h1>
+  <p>Se abre un VS Code sin IA con el código preparado. Tienes pistas si te atascas y la solución explicada si te rindes.</p>
+</header>
+<section id="saved" hidden>
+  <h2>Por continuar</h2>
+  <ul id="sessions"></ul>
+</section>
+<main>
+  <form id="filters">
+    <fieldset>
+      <legend>Nivel</legend>
+      <label><input type="radio" name="level" value="" checked><span>Todos</span></label>
+      <label><input type="radio" name="level" value="easy"><span>Fácil</span></label>
+      <label><input type="radio" name="level" value="intermediate"><span>Intermedio</span></label>
+      <label><input type="radio" name="level" value="advanced"><span>Avanzado</span></label>
+      <label><input type="radio" name="level" value="sql"><span>SQL</span></label>
+    </fieldset>
+    <label class="field">Lenguaje <select name="language"><option value="">Cualquiera</option></select></label>
+    <label class="check"><input type="checkbox" name="playable"> Solo los que ya se juegan en la web</label>
+  </form>
+  <p id="message" role="status"></p>
+  <div id="board"></div>
+</main>
+<dialog id="start" aria-labelledby="start-title">
+  <form method="dialog">
+    <h2 id="start-title"></h2>
+    <p id="start-info"></p>
+    <fieldset id="variants"><legend>Lenguaje</legend></fieldset>
+    <p id="start-error" class="error" role="alert"></p>
+    <div class="actions">
+      <button value="cancel" class="quiet">Cancelar</button>
+      <button id="go" type="button" class="primary">Empezar</button>
+    </div>
+  </form>
+</dialog>
+<script src="/menu.js" type="module"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "stackquest",
+  "displayName": "StackQuest",
+  "description": "Pistas y guía de StackQuest dentro del editor",
+  "publisher": "stackquest",
+  "version": "0.1.0",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "main": "./extension.js",
+  "activationEvents": ["*"],
+  "extensionKind": ["workspace"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true } },
+  "contributes": {}
+}

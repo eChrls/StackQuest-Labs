@@ -46,3 +46,7 @@ compose.override.yml
 *.log
 .claude
 .gitignore
+
+# StackQuest Web: intentos guardados por cada usuario
+/intentos/
+.interview-state.txt

@@ -1,1 +1,7 @@
+*.sh text eol=lf
+*.patch text eol=lf
+*.cmd text eol=crlf
+lab-10-leetcode-interview/lab text eol=lf
 .githooks/* text eol=lf
+workbench/java/stackquest-mvn text eol=lf
+Dockerfile text eol=lf

@@ -23,6 +23,21 @@ The current ten Labs are the initial content set. They deliberately include obse
 | [Lab 09 — Frontend Experience Engineering](./lab-09-frontend-experience-engineering/) | Vue 3, Angular, TypeScript, Playwright, axe                            | Turning a mediocre CMS-driven frontend into a professional one: visual implementation, responsive UI, third-party library evaluation, WCAG 2.2, SEO, Schema.org and frontend QA.                                                           |
 | [Lab 10 — LeetCode Interview Simulation](./lab-10-leetcode-interview/)                | Python + pytest, Java 21 + JUnit 5 + Spring Boot, FastAPI/SQLite or H2 | A multi-stage hiring simulation in two parallel language tracks: an algorithmic online assessment, a DP/BFS technical screen, and an onsite-style round combining live coding, debugging, system design and product/behavioral discussion. |
 
+## Play in the browser
+
+You only need Docker. From the repository folder, open `start.cmd` on Windows or run `./start.sh` on macOS and Linux. You can also run `docker compose up --build` and open <http://localhost:17300>. The interface and the guides are in Spanish for now.
+
+Pick an exercise and a full-screen VS Code without AI opens with the code ready. You do not need VS Code installed, and your settings are not touched.
+
+- **Probar** runs the exercise tests.
+- **Pista** adds a comment next to the code with the next step, from vague to concrete.
+- **Me rindo** opens the solution explained step by step. Your version is kept.
+- **Guardar copia** writes your changes to `intentos/`, which Git ignores. Otherwise your code disappears when you finish the session.
+
+Lab 01 E1 (Java) and Lab 10 E1 (Python and Java) can be played this way so far. The others are still available from their READMEs.
+
+The first run downloads a few gigabytes. Java exercises need about 4 GB of memory for Docker. The launcher uses the Docker socket, which gives it control over Docker on your machine, so it only listens on `127.0.0.1` and mounts the repository read-only. If the port is taken, set `STACKQUEST_PORT`. With rootless Docker, set `DOCKER_SOCKET` to your socket path.
+
 ## How to use a Lab
 
 Read its README, run the documented Compose configuration, and start with one focused challenge. Keep challenge failures separate from dependency, database or Docker failures. A temporary green solution is a learning exercise; restore the deliberate baseline afterward. No Lab requires paid cloud services for its main local path, and secrets must remain outside Git.

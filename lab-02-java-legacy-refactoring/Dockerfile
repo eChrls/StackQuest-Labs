@@ -1,4 +1,5 @@
-FROM maven:3.9-eclipse-temurin-21-alpine
+FROM maven:3.10-eclipse-temurin-21-alpine
+RUN apk upgrade --no-cache
 WORKDIR /workspace
 COPY pom.xml .
 COPY . .

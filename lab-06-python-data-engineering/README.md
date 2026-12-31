@@ -19,7 +19,7 @@ Lab Docker-first de ingesta y reporting de pagos. El estado candidato contiene o
 
 ## Stack y arquitectura
 
-- Python 3.12.11, FastAPI 0.116.1, Pydantic 2.11.7.
+- Python 3.12, FastAPI 0.141.1, Pydantic 2.11.7.
 - SQLAlchemy 2.0.43, Alembic 1.16.4, PostgreSQL 17.5-alpine.
 - pytest 8.4.1, httpx 0.28.1.
 - Elasticsearch 9.1.2 single-node, sin Kibana y con heap de 256 MB.

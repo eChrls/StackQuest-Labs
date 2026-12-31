@@ -1,0 +1,368 @@
+import { randomBytes } from 'node:crypto';
+import { chown, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { marked } from 'marked';
+import { inside, loadExercise } from './catalog.js';
+import { parseJUnit } from './junit.js';
+import { applyStep as patchStep, changedFiles, stage } from './staging.js';
+
+const TEST_LIMIT_MS = 180_000;
+const MEMORY = { java: '3g', python: '2g' };
+const html = (md) => (md ? marked.parse(md) : '');
+const fail = (message, code = 409) => Object.assign(new Error(message), { code });
+
+export function createSessions({ docker, repoRoot, stateDir, attemptsDir, editorTtlMs = 5000, saveLimitMs = 15_000, autosaveMs = 2000 }) {
+  const all = new Map();
+  const editors = new Map();
+  const testing = new Map();
+  let queue = Promise.resolve();
+  /** Las operaciones que cambian contenedores van de una en una. */
+  const serial = (work) => { const next = queue.then(work); queue = next.catch(() => {}); return next; };
+
+  const dirOf = (id) => path.join(stateDir, id);
+  const writes = new Map();
+  /** Escribe el estado en orden y nunca después de terminar la sesión. */
+  function persist(s) {
+    const next = (writes.get(s.id) ?? Promise.resolve()).then(() => (all.get(s.id) === s ? write(s) : null));
+    writes.set(s.id, next.catch(() => {}));
+    return next;
+  }
+  async function write(s) {
+    await mkdir(dirOf(s.id), { recursive: true });
+    const file = path.join(dirOf(s.id), 'state.json');
+    const tmp = `${file}.${randomBytes(3).toString('hex')}`;
+    await writeFile(tmp, JSON.stringify(s));
+    await rename(tmp, file);
+  }
+  const find = (id) => all.get(id) ?? (() => { throw fail(`La sesión ${id} no existe`, 404); })();
+  const active = (id) => { const s = find(id); if (s.status !== 'running') throw fail('La sesión no está en marcha'); return s; };
+  const surrendered = (s) => { if (!s.gaveUp) throw fail('Los pasos solo se muestran al rendirse'); return s; };
+  const byToken = (token) => [...all.values()].find((s) => token && s.token === token) ?? (() => { throw fail('Token no válido', 403); })();
+
+  async function load(s) {
+    const exercise = await loadExercise(repoRoot, s.exercise);
+    const variant = exercise.variants.find((v) => v.id === s.variant);
+    if (!variant) throw fail(`La variante ${s.variant} no existe`, 404);
+    return { exercise, variant };
+  }
+
+  async function get(id) {
+    const s = find(id);
+    const { exercise, variant } = await load(s);
+    return {
+      id: s.id, exercise: s.exercise, title: exercise.title, lab: exercise.lab, level: exercise.level, minutes: exercise.minutes,
+      variant: variant.label, variantId: s.variant, open: variant.open, status: s.status, error: s.error ?? null, log: s.log.slice(-8),
+      createdAt: s.createdAt, elapsedMs: s.elapsedMs, testing: testing.has(id), lastTest: s.lastTest ?? null,
+      statement: html(exercise.statement), hintsTotal: variant.hints.length,
+      hints: variant.hints.slice(0, s.hintsShown).map((h) => ({ text: h.text })),
+      stepsTotal: variant.steps.length,
+      guide: s.gaveUp ? {
+        intro: html(variant.intro), outro: html(variant.outro), applied: s.applied ?? 0,
+        steps: variant.steps.map((x) => ({ title: x.title, text: html(x.text) })),
+      } : null,
+    };
+  }
+
+  /** Pide al editor que escriba lo pendiente y espera a que lo confirme. */
+  async function flush(id) {
+    const e = editors.get(id);
+    if (!e || Date.now() - e.seen >= editorTtlMs) {
+      // La extensión aún no ha arrancado: el editor guarda solo a los 400 ms.
+      await new Promise((r) => setTimeout(r, autosaveMs));
+      return;
+    }
+    const target = e.wanted += 1;
+    let timer;
+    const saved = await new Promise((resolve) => {
+      timer = setTimeout(() => resolve(false), saveLimitMs);
+      e.waiting.push({ target, resolve });
+    });
+    clearTimeout(timer);
+    if (!saved) throw fail('El editor no ha guardado tus cambios a tiempo. Vuelve a intentarlo.');
+  }
+
+  async function stopOthers(id) {
+    for (const s of all.values()) {
+      if (s.id !== id && s.status === 'running') {
+        await docker.stop(s.id);
+        s.status = 'stopped';
+        await persist(s);
+      }
+    }
+  }
+
+  const openWorkbench = (s, variant, image) =>
+    docker.startWorkbench(s.id, { image, env: variant.env, token: s.token, memory: MEMORY[variant.image] ?? '2g' });
+
+  async function prepare(s) {
+    const note = (line) => { s.log = [...s.log, line].slice(-40); };
+    try {
+      const { variant } = await load(s);
+      const check = await docker.preflight();
+      if (!check.ok) throw new Error(check.problems.join(' '));
+      check.problems.forEach(note);
+      await stopOthers(s.id);
+      await docker.ensureNetwork();
+      note('Preparando el editor. La primera vez tarda varios minutos.');
+      const image = await docker.buildImage(variant.image, note);
+      note('Copiando el ejercicio');
+      const base = path.join(dirOf(s.id), 'base');
+      await stage(repoRoot, variant, base);
+      await docker.createWorkspace(s.id);
+      await docker.writeWorkspace(s.id, base, image);
+      for (const service of variant.services) {
+        note(`Arrancando ${service.name}`);
+        await docker.startService(s.id, service);
+      }
+      note('Abriendo el editor');
+      await openWorkbench(s, variant, image);
+      Object.assign(s, { image, status: 'running' });
+    } catch (error) {
+      Object.assign(s, { status: 'failed', error: error.message });
+      await docker.remove(s.id).catch(() => {});
+    }
+    await persist(s);
+  }
+
+  /** Carpeta con el ejercicio tras aplicar los `n` primeros pasos. */
+  async function stepDir(s, n) {
+    const { variant } = await load(s);
+    if (!Number.isInteger(n) || n < 1 || n > variant.steps.length) throw fail(`El paso ${n} no existe`, 404);
+    const dir = path.join(dirOf(s.id), `step-${n}`);
+    if (!(await stat(dir).catch(() => null))) {
+      const tmp = `${dir}.tmp`;
+      await rm(tmp, { recursive: true, force: true });
+      await cp(path.join(dirOf(s.id), 'base'), tmp, { recursive: true });
+      for (const step of variant.steps.slice(0, n)) await patchStep(tmp, step.patch);
+      await rename(tmp, dir);
+    }
+    return { dir, files: await changedFiles(path.join(dirOf(s.id), 'base'), dir) };
+  }
+
+  async function withCopy(s, work) {
+    const dir = await mkdtemp(path.join(tmpdir(), 'stackquest-'));
+    try { await docker.readWorkspace(s.id, dir); return await work(dir); } finally { await rm(dir, { recursive: true, force: true }); }
+  }
+
+  /** En Linux evita que los intentos queden a nombre de root. */
+  async function giveToOwner(target) {
+    const { uid, gid } = await stat(repoRoot);
+    const own = async (p) => {
+      await chown(p, uid, gid).catch(() => {});
+      if ((await stat(p)).isDirectory()) for (const f of await readdir(p)) await own(path.join(p, f));
+    };
+    await chown(attemptsDir, uid, gid).catch(() => {});
+    await own(target);
+  }
+
+  return {
+    get,
+    idle: () => queue,
+
+    async init() {
+      await mkdir(stateDir, { recursive: true });
+      for (const id of await readdir(stateDir)) {
+        const raw = await readFile(path.join(stateDir, id, 'state.json'), 'utf8').catch(() => null);
+        if (!raw) continue;
+        const s = JSON.parse(raw);
+        all.set(s.id, s);
+        s.seen = 0;
+        if (s.status === 'preparing') {
+          Object.assign(s, { status: 'failed', error: 'La preparación se interrumpió. Vuelve a empezar el ejercicio.' });
+          await docker.remove(s.id).catch(() => {});
+        } else if (s.status === 'running' && !(await docker.running(s.id))) s.status = 'stopped';
+        await persist(s);
+      }
+    },
+
+    async list() {
+      const views = await Promise.all([...all.keys()].map((id) => get(id).catch(() => null)));
+      return views.filter(Boolean).sort((a, b) => b.createdAt - a.createdAt)
+        .map(({ id, exercise, title, lab, level, variant, status, error, elapsedMs, createdAt }) => ({ id, exercise, title, lab, level, variant, status, error, elapsedMs, createdAt }));
+    },
+
+    async start({ exercise, variant }) {
+      const s = { id: randomBytes(4).toString('hex'), token: randomBytes(24).toString('hex'), exercise: String(exercise), variant: String(variant),
+        status: 'preparing', createdAt: Date.now(), elapsedMs: 0, seen: 0, hintsShown: 0, gaveUp: false, log: [] };
+      await load(s);
+      all.set(s.id, s);
+      await persist(s);
+      serial(() => prepare(s));
+      return get(s.id);
+    },
+
+    resume: (id) => serial(async () => {
+      const s = find(id);
+      if (s.status === 'running') return get(id);
+      if (s.status !== 'stopped') throw fail('Esta sesión no se puede continuar');
+      const { variant } = await load(s);
+      await stopOthers(id);
+      await docker.ensureNetwork();
+      // Una limpieza de Docker puede haber borrado los contenedores parados; el código sigue en su volumen.
+      const services = [];
+      for (const x of variant.services) {
+        if (await docker.exists(id, x.name)) services.push(x);
+        else await docker.startService(id, x);
+      }
+      const kept = await docker.exists(id, 'work');
+      if (kept || services.length) await docker.resume(id, services, kept);
+      if (!kept) {
+        s.image = await docker.buildImage(variant.image, () => {});
+        await openWorkbench(s, variant, s.image);
+      }
+      Object.assign(s, { status: 'running', seen: 0 });
+      await persist(s);
+      return get(id);
+    }),
+
+    /** Suma tiempo solo mientras la página está abierta. */
+    async touch(id, now = Date.now()) {
+      const s = find(id);
+      if (s.status !== 'running') return;
+      if (s.seen && now > s.seen && now - s.seen < 15_000) s.elapsedMs += now - s.seen;
+      s.seen = now;
+      await persist(s);
+    },
+
+    async test(id) {
+      const s = active(id);
+      if (testing.has(id)) throw fail('Ya hay una prueba en marcha');
+      testing.set(id, true);
+      try {
+        await flush(id);
+        const { variant } = await load(s);
+        for (const x of variant.services) if (x.reset) await docker.execService(id, x.name, x.reset);
+        const run = await docker.exec(id, `rm -f ${variant.report}; ${variant.test}`, TEST_LIMIT_MS);
+        const report = parseJUnit((await docker.exec(id, `cat ${variant.report} 2>/dev/null`, 20_000)).output);
+        s.lastTest = { at: Date.now(), ok: run.code === 0 && report.total > 0 && report.failed === 0, timedOut: run.timedOut, ...report, output: run.output.slice(-20_000) };
+        await persist(s);
+      } finally { testing.delete(id); }
+      return get(id);
+    },
+
+    async hint(id) {
+      const s = active(id);
+      const { variant } = await load(s);
+      s.hintsShown = Math.min(s.hintsShown + 1, variant.hints.length);
+      await persist(s);
+      return get(id);
+    },
+
+    async giveUp(id) {
+      const s = active(id);
+      if (!s.gaveUp) {
+        await flush(id);
+        const mine = path.join(dirOf(id), 'mine');
+        await rm(mine, { recursive: true, force: true });
+        await withCopy(s, (dir) => cp(dir, mine, { recursive: true }));
+        s.gaveUp = true;
+        await persist(s);
+      }
+      return get(id);
+    },
+
+    async showStep(id, n) {
+      const s = surrendered(active(id));
+      const { files } = await stepDir(s, n);
+      s.view = { seq: (s.view?.seq ?? 0) + 1, step: n, files };
+      await persist(s);
+      return get(id);
+    },
+
+    async applyStep(id, n) {
+      const s = surrendered(active(id));
+      const { dir, files } = await stepDir(s, n);
+      await flush(id);
+      await docker.writeFiles(id, dir, files);
+      s.applied = n;
+      await persist(s);
+      return get(id);
+    },
+
+    async restoreMine(id) {
+      const s = surrendered(active(id));
+      const { variant } = await load(s);
+      const { files } = await stepDir(s, variant.steps.length);
+      const mine = path.join(dirOf(id), 'mine');
+      const present = [];
+      for (const f of files) if (await stat(path.join(mine, f)).catch(() => null)) present.push(f);
+      await flush(id);
+      await docker.writeFiles(id, mine, present);
+      s.applied = 0;
+      await persist(s);
+      return get(id);
+    },
+
+    async save(id) {
+      const s = active(id);
+      await flush(id);
+      return withCopy(s, async (dir) => {
+        const files = await changedFiles(path.join(dirOf(id), 'base'), dir);
+        if (!files.length) return { saved: null };
+        const stamp = new Date().toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '');
+        const saved = `${stamp}-${s.exercise.replace('/', '-')}-${s.variant}`;
+        const target = path.join(attemptsDir, saved);
+        await mkdir(target, { recursive: true });
+        const deleted = [];
+        for (const f of files) {
+          if (await stat(path.join(dir, f)).catch(() => null)) await cp(path.join(dir, f), path.join(target, f));
+          else deleted.push(f);
+        }
+        const summary = { ejercicio: s.exercise, variante: s.variant, minutos: Math.round(s.elapsedMs / 60_000), pistas: s.hintsShown,
+          rendido: s.gaveUp, aprobado: s.lastTest?.ok ?? null, borrados: deleted };
+        await writeFile(path.join(target, 'resumen.json'), `${JSON.stringify(summary, null, 2)}\n`);
+        await giveToOwner(target);
+        return { saved };
+      });
+    },
+
+    reset: (id) => serial(async () => {
+      const s = active(id);
+      await flush(id);
+      await docker.writeWorkspace(id, path.join(dirOf(id), 'base'), s.image);
+      Object.assign(s, { hintsShown: 0, gaveUp: false, applied: 0, view: null, lastTest: null, elapsedMs: 0, seen: 0 });
+      await persist(s);
+      return get(id);
+    }),
+
+    finish: (id) => serial(async () => {
+      find(id);
+      await docker.remove(id);
+      all.delete(id);
+      editors.delete(id);
+      await writes.get(id);
+      writes.delete(id);
+      await rm(dirOf(id), { recursive: true, force: true });
+      return { finished: true };
+    }),
+
+    /** Al cerrar el lanzador se paran los contenedores; el código queda en su volumen. */
+    shutdown: () => serial(() => stopOthers(null)),
+
+    async internalState(token) {
+      const s = byToken(token);
+      const e = editors.get(s.id) ?? { wanted: 0, waiting: [] };
+      e.seen = Date.now();
+      editors.set(s.id, e);
+      const { exercise, variant } = await load(s);
+      return { flush: e.wanted, title: exercise.title, hints: variant.hints.slice(0, s.hintsShown), hintsTotal: variant.hints.length, view: s.gaveUp ? s.view ?? null : null };
+    },
+
+    /** El editor confirma que ha guardado todo lo pedido hasta `seq`. */
+    internalSaved(token, seq) {
+      const e = editors.get(byToken(token).id);
+      if (!e) return {};
+      e.waiting.filter((w) => w.target <= seq).forEach((w) => w.resolve(true));
+      e.waiting = e.waiting.filter((w) => w.target > seq);
+      return {};
+    },
+
+    async internalFile(token, step, file) {
+      const s = surrendered(byToken(token));
+      const { dir, files } = await stepDir(s, step);
+      if (!files.includes(file)) throw fail('Ese fichero no existe en este paso', 404);
+      return readFile(inside(dir, file), 'utf8');
+    },
+  };
+}

@@ -1,0 +1,63 @@
+import { spawn } from 'node:child_process';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { inside } from './catalog.js';
+
+const SKIP = new Set(['.git', 'target', 'node_modules', '__pycache__', '.pytest_cache', '.devcontainer', '.vscode',
+  '.env', 'compose.yml', 'Dockerfile', '.dockerignore', 'reference', 'exercises', 'interviewer', 'INTERVIEWER_GUIDE.md']);
+const skipped = (name) => SKIP.has(name) || /^README(\..+)?\.md$/i.test(name);
+const isBinary = (data) => data.subarray(0, 8000).includes(0);
+const posix = (p) => p.split(path.sep).join('/');
+
+async function* walk(root, rel = '') {
+  for (const entry of await readdir(path.join(root, rel), { withFileTypes: true })) {
+    if (skipped(entry.name)) continue;
+    const child = path.join(rel, entry.name);
+    if (entry.isDirectory()) yield* walk(root, child);
+    else if (entry.isFile()) yield posix(child);
+  }
+}
+
+/** Copia el código de un ejercicio sin spoilers y con finales de línea LF. */
+export async function stage(repoRoot, { source, exclude }, destDir) {
+  const root = inside(repoRoot, source);
+  for await (const file of walk(root)) {
+    if (exclude.some((x) => file === x || file.startsWith(`${x}/`))) continue;
+    const data = await readFile(path.join(root, file));
+    const target = path.join(destDir, file);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, isBinary(data) ? data : data.toString('utf8').replace(/\r\n/g, '\n'));
+  }
+}
+
+/** Aplica un paso de la guía y devuelve los ficheros que cambia. */
+export async function applyStep(destDir, patchText) {
+  const patch = patchText.replace(/\r\n/g, '\n');
+  const files = [...patch.matchAll(/^\+\+\+ b\/(.+)$/gm)].map((m) => m[1].trim());
+  await new Promise((resolve, reject) => {
+    const git = spawn('git', ['-c', 'core.autocrlf=false', '-c', 'core.eol=lf', 'apply', '--whitespace=nowarn', '-'], {
+      cwd: destDir, env: { ...process.env, GIT_CEILING_DIRECTORIES: path.dirname(path.resolve(destDir)) },
+    });
+    let error = '';
+    git.stderr.on('data', (d) => { error += d; });
+    git.on('error', reject);
+    git.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`El paso no se puede aplicar: ${error.trim()}`))));
+    git.stdin.end(patch);
+  });
+  return files;
+}
+
+/** Ficheros distintos entre dos carpetas: cambiados, nuevos y borrados. */
+export async function changedFiles(baseDir, otherDir) {
+  const list = async (dir) => { const out = new Set(); for await (const f of walk(dir)) out.add(f); return out; };
+  const [base, other] = await Promise.all([list(baseDir), list(otherDir)]);
+  const changed = [];
+  for (const file of new Set([...base, ...other])) {
+    if (!base.has(file) || !other.has(file)) changed.push(file);
+    else {
+      const [a, b] = await Promise.all([baseDir, otherDir].map((d) => readFile(path.join(d, file))));
+      if (!a.equals(b)) changed.push(file);
+    }
+  }
+  return changed.sort();
+}

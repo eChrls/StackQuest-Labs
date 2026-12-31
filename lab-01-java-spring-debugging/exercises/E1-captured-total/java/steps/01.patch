@@ -1,0 +1,13 @@
+--- a/src/main/java/com/lab1/service/PaymentService.java
++++ b/src/main/java/com/lab1/service/PaymentService.java
+@@ -51,7 +51,9 @@
+         List<Payment> payments = paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId);
+         for (Payment payment : payments) {
+             if (payment.getStatus() == PaymentStatus.CAPTURED && payment.getMerchant().getId().equals(merchantId)) {
+-                total.add(payment.getAmount());
++                // BigDecimal es inmutable: add() no cambia "total", devuelve un valor nuevo.
++                // Sin guardar ese resultado, la suma se calcula y se pierde.
++                total = total.add(payment.getAmount());
+             }
+         }
+         return total;

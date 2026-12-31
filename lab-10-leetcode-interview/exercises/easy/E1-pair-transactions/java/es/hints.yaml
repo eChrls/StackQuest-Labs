@@ -1,0 +1,21 @@
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: pairTransactions(
+  text: >-
+    Empieza por algo que funcione, aunque sea lento. ¿Cómo comprobarías a mano todas las parejas de
+    un array de cuatro importes?
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: pairTransactions(
+  text: >-
+    Cuando miras un importe, ya sabes cuánto le falta para llegar al objetivo. En lugar de buscar una
+    pareja cualquiera, buscas un número concreto.
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: pairTransactions(
+  text: >-
+    Volver a recorrer el array para buscar ese número es lo que lo hace lento. ¿Qué colección de Java
+    te dice al instante si ya has visto un valor, y en qué posición?
+- file: src/main/java/com/stackquest/lab10/Solutions.java
+  anchor: pairTransactions(
+  text: >-
+    Recorre el array una vez con un Map de importe a índice. Comprueba primero si lo que falta ya está
+    guardado y guarda el importe actual después. Ese orden evita emparejar una transacción consigo
+    misma.

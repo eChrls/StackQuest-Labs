@@ -1,6 +1,6 @@
 # StackQuest Web: diseño
 
-Fecha: 2026-12-26. Estado: pendiente de aprobación.
+Fecha: 2026-12-26. Estado: aprobado, con la condición de conservar todos los ejercicios y niveles que ya existen.
 
 ## Qué es y por qué
 
@@ -14,6 +14,7 @@ Lo pedido:
 4. Resolución completa, con comentarios, guía y paso a paso.
 5. Los intentos son código de sesión. Guardarlos en local es opcional y git los ignora.
 6. Los ejercicios y mejoras de terceros entran por PR.
+7. Se conservan todos los ejercicios y niveles que ya tiene cada lab.
 
 ## Límites
 
@@ -26,6 +27,25 @@ Lo pedido:
 - que StackQuest borre recursos de Docker de otros proyectos;
 - que la resolución se vea antes de rendirse;
 - que un ejercicio publicado sea imposible de aprobar.
+
+## Catálogo que se conserva
+
+Los 67 ejercicios actuales mantienen su lab, su identificador y su nivel. No se elimina ni se fusiona ninguno.
+
+| Lab | Fácil | Intermedio | Avanzado | Total |
+|---|---|---|---|---|
+| 01 Java/Spring | E1 E2 E3 | I1 I2 | A1 A2 | 7 |
+| 02 Java legacy | T1 T2 T3 T4 | T5 | T6 | 6 |
+| 03 React + Spring | T1 T2 T3 T4 | T5 T6 T7 | A1 A2 | 9 |
+| 04 Angular + Spring | E1 E2 | I1 I2 | | 4 |
+| 05 Vue + PHP | E1 E2 | I1 I2 | | 4 |
+| 06 Python datos | E1 E2 E3 | I1 I2 I3 | A1 A2 | 8 |
+| 07 IA aplicada | E1 E2 E3 | I1 I2 I3 | | 6 |
+| 08 AWS/DevOps | E1 E2 E3 | I1 I2 I3 | | 6 |
+| 09 Frontend | Landing | Catálogo | Producto | 3 |
+| 10 Entrevista | E1 E2 E3 | I1 a I7 | A1 A2 | 12, más SQL S1 y S2 |
+
+El menú los muestra todos desde la primera versión, agrupados por lab y nivel. Los que aún no están convertidos aparecen como "Aún sin versión web" y enlazan a su README. Los que existen en Java y Python dejan elegir lenguaje.
 
 ## Enfoques considerados
 
@@ -89,7 +109,7 @@ Las aplicaciones web de los labs se ven en puertos libres publicados solo en `12
 
 Cuatro imágenes sobre Debian con code-server: Java y Node, Python, PHP y Node, y web con Playwright. Incluyen las extensiones de Open VSX ya instaladas, la extensión de StackQuest y los ajustes del editor. No instalan nada al abrir una sesión.
 
-La IA se quita con `chat.disableAIFeatures` y eliminando la extensión Copilot que trae code-server. Los ajustes se restauran en cada sesión.
+La IA se quita con `chat.disableAIFeatures` y eliminando la extensión Copilot que trae code-server. El ajuste va en `Machine/settings.json`: en `User/settings.json` con un directorio propio no se aplicó en las pruebas. Los ajustes se restauran en cada sesión.
 
 ### Extensión de StackQuest
 
@@ -101,7 +121,7 @@ El navegador solo la permite tras un clic, y ese clic es "Empezar". El editor va
 
 ### Seguridad
 
-El socket de Docker da control total sobre Docker en ese equipo. Por eso el lanzador solo escucha en `127.0.0.1`, exige un token por arranque, valida `Host` y `Origin`, y solo acepta ejercicios del catálogo, nunca comandos enviados por el navegador. Los contenedores de sesión no reciben el socket y tienen límite de memoria.
+El socket de Docker da control total sobre Docker en ese equipo. Por eso el lanzador solo escucha en `127.0.0.1`, usa una cookie `SameSite=Strict` con un token por arranque, valida `Host` y `Origin`, y solo acepta ejercicios del catálogo, nunca comandos enviados por el navegador. Los contenedores de sesión no reciben el socket y tienen límite de memoria.
 
 ## Formato de un ejercicio
 
@@ -110,10 +130,12 @@ lab-NN-.../exercises/E1-nombre/
   exercise.yaml        título, nivel, minutos, imagen, servicios,
                        fichero inicial, comando de test
   es/statement.md      enunciado, ejemplos y criterios
-  es/hints.yaml        pistas en orden: texto, fichero y ancla
-  es/walkthrough.md    guía: diagnóstico, pasos, alternativas, errores comunes
-  steps/01.patch ...   código comentado de cada paso
+  <variante>/es/hints.yaml       pistas en orden: texto, fichero y ancla
+  <variante>/es/walkthrough.md   guía: diagnóstico, pasos, alternativas, errores
+  <variante>/steps/01.patch ...  código comentado de cada paso
 ```
+
+Una variante es un lenguaje o stack, como `python` o `java`. Todo ejercicio tiene al menos una.
 
 El ancla de una pista es un fragmento de código, no un número de línea. Si el usuario ya lo ha cambiado, la pista se muestra al principio del fichero.
 
@@ -154,7 +176,9 @@ En la fase 1 se añade también `.gitattributes` para que los scripts funcionen 
 
 **Comprobado el 2026-12-26 en Windows:** code-server 4.151.0 abre directamente el fichero del ejercicio; el ajuste oculta el chat; se instala la extensión de Python; funciona incrustado en otra página; un contenedor puede usar Docker con el repo en solo lectura; la copia en un volumen es editable; una subred propia evita el error de redes agotadas; la imagen de code-server existe para amd64 y arm64.
 
-**Por comprobar al empezar la fase 1:** pantalla completa y captura de `Esc` en navegadores normales (en el panel de pruebas no se activó), editor detrás del puerto único, eliminación de Copilot de la imagen, y arranque en Linux, macOS y ARM.
+**Comprobado después en Chromium 1248:** pantalla completa, captura de `Esc`, editor detrás del puerto único y ausencia de elementos de IA con los ajustes de máquina.
+
+**Por comprobar:** Firefox (no cargó en una prueba automatizada con versiones desparejadas), Safari, y arranque en Linux, macOS y ARM.
 
 ## Decisiones propias, a corregir si no encajan
 
