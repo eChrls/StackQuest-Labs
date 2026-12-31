@@ -1,38 +1,38 @@
-# Guía: subida y bajada
+# Guide: rise and fall
 
-## Qué te están preguntando
+## What you are being asked
 
-Es la *subsecuencia bitónica más larga*. Parece nuevo, pero es la racha de crecimiento (I1) usada dos veces. Se evalúa si sabes descomponer un problema en otros que ya conoces.
+This is the *longest bitonic subsequence*. It looks new, but it is the growth streak (I1) used twice. It assesses whether you can break a problem down into others you already know.
 
-Si se fija un día como pico, lo que pasa antes y lo que pasa después son independientes. Basta con resolver cada lado y probar todos los picos.
+If one day is fixed as the peak, what happens before and after are independent. It is enough to solve each side and try every peak.
 
-## Paso 1: La mejor subida hasta cada día
+## Step 1: The best rise up to each day
 
-`rising[i]` es la longitud de la mejor subida que termina en el día `i`. Se obtiene mirando los días anteriores con un valor menor, igual que en I1.
+`rising[i]` is the length of the best rise that ends on day `i`. It comes from looking at earlier days with a smaller value, as in I1.
 
-Con solo este lado se resuelven los casos que únicamente suben.
+With this side alone, the cases that only rise are solved.
 
-## Paso 2: La mejor bajada desde cada día y la unión
+## Step 2: The best fall from each day, and the join
 
-`falling[i]` es la mejor bajada que **empieza** en el día `i`. Es el mismo cálculo mirando hacia delante. Hay que recorrer los días **del último al primero**, porque cada uno depende de los que tiene detrás.
+`falling[i]` is the best fall that **starts** on day `i`. It is the same calculation looking forwards. The days have to be visited **from last to first**, because each one depends on the ones after it.
 
-Con `i` como pico, la longitud total es `rising[i] + falling[i] - 1`. El menos uno está porque el pico cuenta en los dos lados.
+With `i` as the peak, the total length is `rising[i] + falling[i] - 1`. The minus one is there because the peak counts on both sides.
 
-Los casos con un solo lado salen solos: el lado que falta vale uno, que es el propio pico.
+The one-sided cases come out on their own: the missing side is worth one, which is the peak itself.
 
-El coste es **O(n²)** en tiempo y **O(n)** en memoria.
+The cost is **O(n²)** time and **O(n)** memory.
 
-## Errores habituales
+## Common mistakes
 
-- No restar el pico: el resultado sale uno más alto.
-- Calcular la bajada de izquierda a derecha, usando valores que aún no están listos.
-- Buscar el máximo de la lista y usarlo como pico: el mejor pico puede ser otro.
+- Not subtracting the peak: the result is one too high.
+- Calculating the fall from left to right, using values that are not ready yet.
+- Finding the maximum of the list and using it as the peak: the best peak may be another one.
 
-## Alternativas
+## Alternatives
 
-Cada lado se puede calcular en O(n log n) con la búsqueda binaria del segundo paso de I1.
+Each side can be calculated in O(n log n) with the binary search from the second step of I1.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si fuera obligatorio que haya subida y bajada?** Solo valen los picos con los dos lados mayores que uno.
-- **¿Y si se permitieran valores iguales?** Cambia la comparación de `<` a `<=` en los dos lados.
+- **What if both a rise and a fall were mandatory?** Only peaks with both sides greater than one count.
+- **What if equal values were allowed?** The comparison changes from `<` to `<=` on both sides.

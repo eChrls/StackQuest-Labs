@@ -8,11 +8,11 @@ Prerequisites: Git, Docker with Compose, VS Code and Dev Containers. Java, Maven
 
 Open a focused JUnit test and choose **Debug Test** so VS Code launches the exact test JVM. Put the breakpoint in the production method under test and confirm Variables, Watch, Call Stack, Step Over/Into/Out and Continue. For HTTP debugging, select **Lab 02 — Debug Spring** and press `F5`. No JDWP host port or host JDK is used.
 
-## Contrato
+## Contract
 
-Backend monolítico Spring Boot 3.5.4, Java 21, Maven 3.9.9, PostgreSQL 17-alpine, JPA/Flyway, JUnit 5, Mockito y Docker Compose. Investiga, caracteriza y refactoriza incrementalmente; no hagas big-bang rewrite, no cambies contratos HTTP/schema ni uses Error Lens como verdad.
+Monolithic backend: Spring Boot 3.5.4, Java 21, Maven 3.9.9, PostgreSQL 17-alpine, JPA/Flyway, JUnit 5, Mockito and Docker Compose. Investigate, characterize and refactor incrementally; no big-bang rewrite, do not change HTTP or schema contracts, and do not treat Error Lens as the truth.
 
-Arquitectura: `HTTP -> PaymentController -> LegacyPaymentProcessor -> repositories -> PostgreSQL`, con auditoría y notificación. Comandos:
+Architecture: `HTTP -> PaymentController -> LegacyPaymentProcessor -> repositories -> PostgreSQL`, with auditing and notification. Commands:
 
 ```bash
 docker compose config
@@ -22,56 +22,56 @@ docker compose --profile dev up --build -d postgres dev
 docker compose down
 ```
 
-`postgres-test` es efímero/aislado; Flyway aplica V1, crea `refund` y carga seed. PostgreSQL no publica puertos.
+`postgres-test` is ephemeral and isolated; Flyway applies V1, creates `refund` and loads the seed. PostgreSQL publishes no ports.
 
-## Baseline y Easy
+## Baseline and Easy
 
-Baseline deliberado: **29 tests, 16 PASS, 13 FAIL**: T1 (2), T2 (1), T3 (1), T4 (2) y T6 (7). Los seis ejercicios se juegan también en la web; la guía de cada uno está en `exercises/`.
+Deliberate baseline: **29 tests, 16 PASS, 13 FAIL**: T1 (2), T2 (1), T3 (1), T4 (2) and T6 (7). All six exercises can also be played on the web; the guide for each one is in `exercises/`.
 
-- **T1 CAPTURED**: comparación de referencias (`==`) en `LegacyPaymentProcessor`; solución validada: `CAPTURED.equals(currentStatus)`.
-- **T2 notificación duplicada**: dos llamadas `notifyProcessed`; dejar una (verificar con Mockito).
-- **T3 auditoría fallida**: el `catch` deja `processed=true`; no confirmar estado si falla una operación necesaria.
-- **T4 merchant inactivo**: ruta legacy muta antes de validar `active=false`; validar merchant primero.
+- **T1 CAPTURED**: reference comparison (`==`) in `LegacyPaymentProcessor`; validated fix: `CAPTURED.equals(currentStatus)`.
+- **T2 duplicate notification**: two `notifyProcessed` calls; leave one (verify with Mockito).
+- **T3 failed audit**: the `catch` leaves `processed=true`; do not confirm the state if a necessary operation fails.
+- **T4 inactive merchant**: the legacy route mutates before checking `active=false`; validate the merchant first.
 
-Starting point: ejecuta suite, sigue controller→processor→repository y reproduce con seed/tests. Hints: 1) stack trace/valores, 2) breakpoint en cada `if`, 3) verifica interacciones y estado persistido. Error común: editar el test deliberado.
+Starting point: run the suite, follow controller→processor→repository and reproduce with the seed and tests. Hints: 1) stack trace and values, 2) a breakpoint on each `if`, 3) check interactions and persisted state. Common mistake: editing the deliberate test.
 
-Guided debugging: reproduce un ticket focalizado, captura stack trace y estado persistido, sigue una llamada completa con el debugger, formula una hipótesis, cambia una sola regla y ejecuta el test focalizado antes de la suite.
+Guided debugging: reproduce one focused ticket, capture the stack trace and persisted state, follow a full call with the debugger, form a hypothesis, change a single rule and run the focused test before the suite.
 
 ## Intermediate — characterization/refactoring
 
-Añade characterization tests para estados, amount, merchant, provider reference, auditoría y notificación antes de mover código. Flujo obligatorio **RED → GREEN → REFACTOR**: cambio mínimo, suite tras cada paso, diff reversible. Extrae validación/decisión/side-effects sin cambiar contratos. Hints: 1) extrae una regla, 2) protege cada extracción, 3) compara HTTP, auditorías, estado e interacciones. No mezcles corrección y reescritura.
+Add characterization tests for statuses, amount, merchant, provider reference, auditing and notification before moving code. Mandatory **RED → GREEN → REFACTOR** flow: minimal change, suite after each step, reversible diff. Extract validation, decision and side effects without changing contracts. Hints: 1) extract one rule, 2) protect each extraction, 3) compare HTTP, audit records, state and interactions. Do not mix a fix with a rewrite.
 
-## Advanced — Partial Refund y concurrencia
+## Advanced — Partial Refund and concurrency
 
-TDD para `POST /api/payments/{paymentId}/refunds`, body `{"amount":25.00}`: solo CAPTURED, amount > 0, suma ≤ captured, primer parcial, segundo hasta completar y over-refund rechazado; cubrir inexistente/no CAPTURED, cero y negativo. Debe demostrarse RED/GREEN/REFACTOR.
+TDD for `POST /api/payments/{paymentId}/refunds`, body `{"amount":25.00}`: only CAPTURED, amount > 0, sum ≤ captured, first partial, second up to the full amount and over-refund rejected; cover nonexistent and non-CAPTURED, zero and negative. RED/GREEN/REFACTOR must be demonstrated.
 
-Advanced real: caracteriza refunds concurrentes (`RefundTest`) y valida antes de incorporar locking/aislamiento/idempotencia; la invariantes monetaria no puede romperse. Hints: 1) BigDecimal/saldo, 2) persistencia atómica, 3) carrera y reintento. No lo incorpores al baseline sin diseño.
+Real Advanced: characterize concurrent refunds (`RefundTest`) and validate before adding locking, isolation or idempotency; the monetary invariant must not be broken. Hints: 1) BigDecimal and balance, 2) atomic persistence, 3) race and retry. Do not add it to the baseline without a design.
 
 ## Learning / Interview / Review
 
-Learning usa hints y debugger; Interview exige explicar evidencia, trade-offs y compatibilidad; Review exige caracterización, diff pequeño, límites transaccionales y matriz verde.
+Learning uses hints and the debugger; Interview requires explaining evidence, trade-offs and compatibility; Review requires characterization, a small diff, transaction boundaries and a green matrix.
 
 ### Mentor / AI spoilers
 
-Raíces verificadas: T1 igualdad de referencias; T2 llamada duplicada; T3 mutación en catch; T4 validación tardía. Con las guías de T1–T4 y T6 pasan los 29 tests. T5/T6 admiten soluciones incrementales múltiples; no cambies challenge tests, schema o contratos.
+Verified root causes: T1 reference equality; T2 duplicated call; T3 mutation in catch; T4 late validation. With the guides of T1–T4 and T6 all 29 tests pass. T5/T6 admit several incremental solutions; do not change challenge tests, schema or contracts.
 
-## Validation matrix y troubleshooting
+## Validation matrix and troubleshooting
 
-| Área | Evidencia |
+| Area | Evidence |
 |---|---|
 | Compose | `docker compose config`; postgres healthy |
 | Compile | Maven compile/testCompile Java 21 |
-| App/Flyway | Spring Boot arriba, V1/seed consultables |
+| App/Flyway | Spring Boot up, V1/seed queryable |
 | Debugger | Debug Test / Lab 02 — Debug Spring inside the Dev Container |
-| Baseline | 29 = 16 PASS + 13 FAIL deliberados |
-| Green temporal | T1–T4, characterization y refund pasan |
-| Refactor | contratos/schema/comportamiento preservados |
+| Baseline | 29 = 16 PASS + 13 deliberate FAIL |
+| Temporary green | T1–T4, characterization and refund pass |
+| Refactor | contracts, schema and behaviour preserved |
 
-Revisa healthcheck/puertos ante fallos Compose; el warning Byte Buddy dynamic-agent es tooling/JDK, no challenge. Si cambia el conteo, restaura tests deliberados. Elimina solo volúmenes locales del laboratorio si Flyway queda obsoleto.
+Check healthchecks and ports on Compose failures; the Byte Buddy dynamic-agent warning is tooling/JDK, not the challenge. If the count changes, restore the deliberate tests. Delete only this Lab's local volumes if Flyway becomes stale.
 
 ## Agent Continuity
 
-Alcance exclusivo de este directorio. Mantener baseline 16/29. T1–T4 deliberados; T5 characterization + refactor incremental; T6 Partial Refund TDD; Advanced puede explorar concurrencia/aislamiento. Antes de entregar: suite Docker, `git diff -- lab-02-java-legacy-refactoring` y ausencia de soluciones temporales.
+Scope is limited to this directory. Keep the 16/29 baseline. T1–T4 deliberate; T5 characterization plus incremental refactoring; T6 Partial Refund TDD; Advanced may explore concurrency and isolation. Before handing over: Docker suite, `git diff -- lab-02-java-legacy-refactoring` and no temporary solutions.
 
 ## Acceptance and continuity
 

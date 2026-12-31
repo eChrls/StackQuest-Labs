@@ -10,19 +10,19 @@
  
  def summarize_transactions(lines: list[str]) -> dict[str, Decimal]:
 @@ -22,7 +22,14 @@
-         # Primero la forma: sin cuatro campos no se puede leer el estado.
+         # Shape first: without four fields the status cannot be read.
          if len(fields) != 4 or fields[3] != "APPROVED":
              continue
 -        user, amount = fields[1], Decimal(fields[2])
 +        try:
 +            amount = Decimal(fields[2])
 +        except InvalidOperation:
-+            # Una línea sucia se salta; el resto del lote continúa.
++            # A dirty line is skipped; the rest of the batch goes on.
 +            continue
-+        # "NaN" e "Infinity" se convierten sin error, pero no son importes.
++        # "NaN" and "Infinity" convert without an error, but they are not amounts.
 +        if not amount.is_finite():
 +            continue
-         # La entrada se crea con el primer importe aprobado, nunca antes.
+         # The entry is created with the first approved amount, never before.
 -        totals[user] = totals.get(user, Decimal(0)) + amount
 +        totals[fields[1]] = totals.get(fields[1], Decimal(0)) + amount
      return totals

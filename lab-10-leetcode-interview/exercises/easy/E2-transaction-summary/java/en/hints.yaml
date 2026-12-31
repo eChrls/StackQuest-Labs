@@ -1,20 +1,20 @@
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: transactionSummary(
   text: >-
-    Resuelve primero el caso limpio: líneas correctas y aprobadas. ¿Qué dos datos de cada línea
-    necesitas para el total por usuario?
+    Solve the clean case first: correct, approved lines. Which two values from each line do you need for
+    the total per user?
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: transactionSummary(
   text: >-
-    Separa la línea por `|` y comprueba cuántos campos salen antes de usarlos. En Java, `split` recibe
-    una expresión regular y `|` tiene un significado especial en ella: hay que escaparlo.
+    Split the line on `|` and check how many fields come out before using them. In Java, `split` takes a
+    regular expression and `|` has a special meaning in it: it has to be escaped.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: transactionSummary(
   text: >-
-    Acumula en un `Map` de usuario a `BigDecimal`. `merge` cubre a la vez el primer importe y los
-    siguientes.
+    Accumulate in a `Map` from user to `BigDecimal`. `merge` covers the first amount and the following
+    ones at once.
 - file: src/main/java/com/stackquest/lab10/Solutions.java
   anchor: transactionSummary(
   text: >-
-    Un importe como `abc` lanza `NumberFormatException` al crear el `BigDecimal`. Captura solo ese error
-    y solo alrededor de esa conversión, para saltar la línea y seguir con la siguiente.
+    An amount such as `abc` throws `NumberFormatException` when creating the `BigDecimal`. Catch only
+    that error and only around that conversion, to skip the line and go on with the next.

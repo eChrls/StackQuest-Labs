@@ -1,41 +1,41 @@
-# Guía: recomendación de contenido
+# Guide: content recommendation
 
-## Qué te están preguntando
+## What you are being asked
 
-Es un ejercicio de organización de datos. No hay ningún algoritmo escondido: se evalúa si eliges las estructuras adecuadas antes de ponerte a ordenar.
+This is a data organisation exercise. There is no hidden algorithm: it assesses whether you choose the right structures before you start sorting.
 
-## Paso 1: Convertir las listas paralelas en mapas
+## Step 1: Turn the parallel lists into maps
 
-Dos listas paralelas son incómodas: para saber la relevancia de una categoría hay que buscar su posición. Con 200.000 categorías y 200.000 títulos serían hasta 40.000 millones de comparaciones.
+Two parallel lists are awkward: to know a category's relevance you have to search for its position. With 200,000 categories and 200,000 titles that would be up to 40 billion comparisons.
 
-Dos `Map` lo resuelven:
+Two `Map`s solve it:
 
-- `relevance`: de categoría a relevancia;
-- `titlesByCategory`: de categoría a sus títulos.
+- `relevance`: from category to relevance;
+- `titlesByCategory`: from category to its titles.
 
-De momento, las categorías se recorren por orden alfabético. Los títulos ya salen agrupados y ordenados dentro de su categoría, pero falta poner primero lo que interesa a la persona.
+For now, the categories are walked in alphabetical order. The titles already come out grouped and ordered within their category, but what interests the person still has to go first.
 
-## Paso 2: Ordenar las categorías por interés
+## Step 2: Order the categories by interest
 
-Solo cambia el orden de las categorías, que ahora se decide en dos niveles:
+Only the order of the categories changes, and it is now decided on two levels:
 
-1. Relevancia descendente. Las no vistas reciben un `0`, y como la relevancia mínima es 1, quedan siempre detrás.
-2. Orden alfabético, que solo interviene cuando ninguna de las dos se ha visto, porque las relevancias no se repiten.
+1. Descending relevance. Unwatched ones get a `0`, and because the minimum relevance is 1, they always end up behind.
+2. Alphabetical order, which only comes into play when neither has been watched, because relevances are not repeated.
 
-El coste es **O(w + v + c log c + v log v)**, con w categorías vistas, v títulos y c categorías disponibles.
+The cost is **O(w + v + c log c + v log v)**, with w watched categories, v titles and c available categories.
 
-## Errores habituales
+## Common mistakes
 
-- Usar `indexOf` o `contains` sobre la lista de categorías vistas.
-- Llamar a `reversed()` al final de la cadena: invierte también el orden alfabético.
-- Restar relevancias para comparar: con números grandes se puede desbordar. `Integer.compare` no tiene ese problema.
+- Using `indexOf` or `contains` on the watched categories list.
+- Calling `reversed()` at the end of the chain: it also reverses the alphabetical order.
+- Subtracting relevances to compare: with large numbers it can overflow. `Integer.compare` does not have that problem.
 
-## Alternativas
+## Alternatives
 
-Se puede ordenar todo el catálogo con un único comparador de relevancia, categoría y título. Es menos código, pero compara más datos en cada paso y mezcla las tres reglas en un solo sitio.
+The whole catalogue can be sorted with a single comparator of relevance, category and title. It is less code, but compares more data at each step and mixes the three rules in one place.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si dos categorías tienen la misma relevancia?** Con este comparador se desempata por orden alfabético, así que el resultado sigue siendo estable.
-- **¿Y si la relevancia pudiera ser 0 o negativa?** El `0` por defecto dejaría de servir: habría que comparar antes si la categoría está vista.
-- **¿Y si solo se muestran 20 títulos?** No hace falta ordenar todos los grupos: basta con llegar a los 20 primeros.
+- **What if two categories have the same relevance?** With this comparator the tie is broken alphabetically, so the result is still stable.
+- **What if relevance could be 0 or negative?** The default `0` would no longer work: you would have to check first whether the category is watched.
+- **What if only 20 titles are shown?** There is no need to sort every group: reaching the first 20 is enough.

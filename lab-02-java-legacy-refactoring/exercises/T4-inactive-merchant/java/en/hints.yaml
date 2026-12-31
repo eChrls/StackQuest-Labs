@@ -1,15 +1,14 @@
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: if (!merchantIsActive) { recordAudit(id, REJECTED + "_MERCHANT");
   text: >-
-    La comprobación es correcta. El problema es **cuándo** se ejecuta. ¿Qué puede terminar el método
-    antes de llegar aquí?
+    The check is correct. The problem is **when** it runs. What can end the method before reaching it?
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: '// Historical routing rule: provider-backed records were handled in this branch.'
   text: >-
-    Sustituye los valores para un comercio inactivo con referencia: la condición se cumple sin mirar
-    siquiera el estado del pago.
+    Substitute the values for an inactive merchant with a reference: the condition is true without even
+    looking at the payment status.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: log.warn("Payment {} was processed through the old merchant route", id);
   text: >-
-    Mueve el rechazo del comercio inactivo por encima de esta rama. A partir de ahí el comercio siempre
-    está activo, y puedes borrar todo lo que en la condición hable de comercios inactivos.
+    Move the inactive merchant rejection above this branch. From there on the merchant is always active,
+    and you can delete everything in the condition that talks about inactive merchants.

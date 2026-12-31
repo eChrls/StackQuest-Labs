@@ -1,32 +1,32 @@
-# Guía: notificación duplicada
+# Guide: duplicate notification
 
-## Qué te están preguntando
+## What you are being asked
 
-Si sabes localizar y comprobar un **efecto secundario**: algo que el método hace y que no se ve en lo que devuelve.
+Whether you can locate and check a **side effect**: something the method does that does not show in what it returns.
 
-## Diagnóstico
+## Diagnosis
 
-El mensaje de Mockito lo dice casi todo: esperaba una llamada a `notifyProcessed` y hubo dos, en la misma línea del procesador. El servicio de avisos no reenvía nada por su cuenta.
+The Mockito message says almost everything: it expected one call to `notifyProcessed` and there were two, on the same line of the processor. The notification service does not resend anything by itself.
 
-Hay dos caminos. Los pagos sin referencia pasan por `shouldNotifyMerchant` y avisan una vez. Los que tienen referencia entran antes en otra rama, y ahí la llamada está escrita dos veces en una línea con cinco instrucciones.
+There are two paths. Payments without a reference go through `shouldNotifyMerchant` and notify once. Those with a reference enter another branch earlier, and there the call is written twice on a line with five statements.
 
-## Paso 1: Dejar una sola llamada
+## Step 1: Leave a single call
 
-Se borra la repetición. Es todo el cambio: la rama sigue marcando el pago, avisando, guardando la auditoría y guardando el pago.
+The repeat is deleted. That is the whole change: the branch still marks the payment, notifies, saves the audit record and saves the payment.
 
-Conviene resistirse a reordenar la línea ahora. Una corrección pequeña se revisa en segundos; mezclada con una limpieza, no.
+Resist reorganising the line now. A small fix is reviewed in seconds; mixed with a clean-up, it is not.
 
-## Errores habituales
+## Common mistakes
 
-- Borrar las dos llamadas o quitar el aviso de la rama equivocada: por eso hay un test para cada camino.
-- Filtrar repetidos dentro del servicio de avisos: esconde el fallo y añade estado donde no hacía falta.
-- Cambiar el test para que acepte dos llamadas.
+- Deleting both calls or removing the notification from the wrong branch: that is why there is a test for each path.
+- Filtering repeats inside the notification service: it hides the bug and adds state where none was needed.
+- Changing the test so that it accepts two calls.
 
-## Alternativas
+## Alternatives
 
-- **Un único punto de aviso** para todos los caminos. Haría imposible este fallo, y es lo que consigue la refactorización de T5. Para hacerla con seguridad, antes hacen falta tests.
+- **A single notification point** for every path. It would make this bug impossible, and it is what the refactoring in T5 achieves. To do it safely, you need tests first.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si el proceso se repite por un reintento?** El pago ya está marcado como procesado y se rechaza, así que no se avisa otra vez.
-- **¿Y si el aviso sale pero la transacción se deshace?** El comercio sabría de un pago que no consta como procesado. Se suele resolver guardando el aviso pendiente en la misma transacción y enviándolo después. Se conoce como patrón *outbox*.
+- **What if the process is repeated by a retry?** The payment is already marked as processed and is rejected, so there is no second notification.
+- **What if the notification goes out but the transaction rolls back?** The merchant would know about a payment that is not recorded as processed. It is usually solved by saving the pending notification in the same transaction and sending it afterwards. This is known as the *outbox* pattern.

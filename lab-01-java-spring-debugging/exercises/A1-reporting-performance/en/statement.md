@@ -1,26 +1,26 @@
-# Rendimiento de informes en PostgreSQL
+# Reporting performance in PostgreSQL
 
-El resumen del comercio, que construiste en I2 y aquí ya está hecho, funciona. Pero un comercio ha llegado a un millón de pagos y la consulta **carga el millón entero en memoria para devolver tres números**.
+The merchant summary you built in I2, already done here, works. But one merchant has reached a million payments and the query **loads all million into memory to return three numbers**.
 
-## Qué hay que conseguir
+## What you need to achieve
 
-- PostgreSQL hace los cálculos y la aplicación recibe solo el resultado.
-- La respuesta es exactamente la misma que antes, incluido el 404.
+- PostgreSQL does the calculations and the application receives only the result.
+- The response is exactly the same as before, including the 404.
 
-## Reglas
+## Rules
 
-- No cambies el contrato de la API.
-- No valen límites de tiempo como prueba: dependen del ordenador. La prueba es cuántos pagos se cargan y qué plan sigue PostgreSQL.
-- Añade un índice solo si el plan de ejecución demuestra que ayuda.
+- Do not change the API contract.
+- Time limits are not evidence: they depend on the computer. The evidence is how many payments are loaded and which plan PostgreSQL follows.
+- Add an index only if the execution plan shows that it helps.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar**: el test cuenta cuántas entidades `Payment` carga la aplicación.
-2. Después de probar, la base de datos queda disponible en el terminal del editor. Escribe `psql` para entrar.
-3. Usa `EXPLAIN (ANALYZE, BUFFERS)` delante de una consulta para ver cómo se ejecuta.
+1. Press **Test**: the test counts how many `Payment` entities the application loads.
+2. After testing, the database stays available in the editor terminal. Type `psql` to get in.
+3. Put `EXPLAIN (ANALYZE, BUFFERS)` in front of a query to see how it runs.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Has mirado el plan con muchos datos y sabes explicarlo.
-- Sabes justificar si hace falta un índice.
+- The exercise tests are green.
+- You have looked at the plan with a lot of data and can explain it.
+- You can justify whether an index is needed.

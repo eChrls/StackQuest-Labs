@@ -5,12 +5,12 @@
              if activity[j] < activity[i]:
                  rising[i] = max(rising[i], rising[j] + 1)
 -    return max(rising, default=0)
-+    # falling[i]: la mejor bajada que empieza en el día i.
-+    # Se calcula de atrás hacia delante porque depende de los días siguientes.
++    # falling[i]: the best descent that starts on day i.
++    # Computed from back to front because it depends on the following days.
 +    falling = [1] * size
 +    for i in reversed(range(size)):
 +        for j in range(i + 1, size):
 +            if activity[j] < activity[i]:
 +                falling[i] = max(falling[i], falling[j] + 1)
-+    # Cada día es candidato a pico. Está en los dos lados: se resta una vez.
++    # Every day is a candidate peak. It is counted on both sides, so subtract one.
 +    return max((up + down - 1 for up, down in zip(rising, falling)), default=0)

@@ -12,7 +12,7 @@
 +        if char in PAIRS.values():
 +            opened.append(char)
 +        elif char in PAIRS:
-+            # Un cierre solo es válido si corresponde a la última apertura.
++            # A closing event is only valid if it matches the latest opening one.
 +            if not opened or opened.pop() != PAIRS[char]:
 +                return False
 +    return True

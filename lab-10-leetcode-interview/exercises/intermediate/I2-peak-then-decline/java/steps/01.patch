@@ -7,7 +7,7 @@
 -    public static int peakThenDecline(int[] values) { throw pending("I2"); }
 +    public static int peakThenDecline(int[] values) {
 +        int size = values.length;
-+        // rising[i]: la mejor subida que termina en el día i.
++        // rising[i]: the best climb that ends on day i.
 +        int[] rising = new int[size];
 +        for (int i = 0; i < size; i++) {
 +            rising[i] = 1;

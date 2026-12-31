@@ -1,26 +1,25 @@
 - file: src/test/java/com/example/lab2/CharacterizationTest.java
   anchor: '// TODO: add the rest of the behaviour here.'
   text: >-
-    Empieza por los tests. Haz una lista de todo lo que el método puede hacer: qué rechaza, qué audita,
-    a quién avisa y qué marca. Cada fila de esa lista es un test.
+    Start with the tests. List everything the method can do: what it rejects, what it audits, whom it
+    notifies and what it marks. Each row of that list is a test.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: boolean largePayment = payment.getAmount().compareTo(new BigDecimal("10000.00")) > 0;
   text: >-
-    Los límites se rompen con facilidad al mover código. Prueba justo 10.000 y un céntimo más, con
-    referencia del proveedor y sin ella. Quizá te sorprenda.
+    Limits break easily when code is moved. Try exactly 10,000 and one cent more, with a provider
+    reference and without. You may be surprised.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: private String merchantRoute(Merchant merchant, boolean hasProviderReference)
   text: >-
-    Con los tests en verde, empieza por lo que no tiene riesgo: borrar lo que nadie llama. Al quitar un
-    método puede quedar otro sin uso.
+    With the tests green, start with what carries no risk: deleting what nobody calls. Removing one
+    method may leave another unused.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: if (alreadyProcessed) { recordAudit(id, REJECTED + "_ALREADY_PROCESSED");
   text: >-
-    Todos los rechazos hacen lo mismo: auditar un motivo y lanzar un mensaje. Un método puede devolver
-    el motivo, si lo hay, y `processPayment` actuar una sola vez. Conserva el orden de las
-    comprobaciones.
+    Every rejection does the same thing: audit a reason and throw a message. One method can return the
+    reason, if there is one, and `processPayment` can act just once. Keep the order of the checks.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: // Provider-backed payments are completed here.
   text: >-
-    Las dos rutas que terminan bien hacen lo mismo salvo una cosa: la de proveedor no pasa por la
-    revisión manual. Lleva esa diferencia a `requiresManualReview` y podrás unirlas.
+    The two routes that succeed do the same except for one thing: the provider one skips manual review.
+    Move that difference into `requiresManualReview` and you can merge them.

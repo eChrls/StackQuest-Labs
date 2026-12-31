@@ -1,8 +1,8 @@
-# Cobros concurrentes idempotentes
+# Idempotent concurrent captures
 
-El proveedor avisa a la aplicación cuando cobra un pago. Si no recibe respuesta a tiempo, **repite el aviso**, y a veces llegan dos copias a la vez. Cada cobro debe aplicarse una sola vez.
+The provider notifies the application when it captures a payment. If it does not get an answer in time, **it repeats the notification**, and sometimes two copies arrive at once. Each capture must be applied exactly once.
 
-## Qué hay que construir
+## What you need to build
 
 `POST /api/payments/{paymentId}/capture-callback`
 
@@ -10,30 +10,30 @@ El proveedor avisa a la aplicación cuando cobra un pago. Si no recibe respuesta
 { "eventId": "evt-123", "providerReference": "PROVIDER-900" }
 ```
 
-`eventId` identifica el aviso y es el mismo en todas sus repeticiones.
+`eventId` identifies the notification and is the same in all its repeats.
 
-## Qué responde
+## What it answers
 
-| Situación | Respuesta |
+| Situation | Response |
 |---|---|
-| Primer aviso de un pago pendiente | 200. El pago pasa a cobrado y guarda la referencia |
-| El mismo aviso repetido, también a la vez | 200, sin ningún efecto nuevo |
-| El mismo `eventId` con otro pago u otra referencia | 409 |
-| Un aviso distinto para un pago que ya no está pendiente | 409 |
-| Un pago que no existe | 404 |
-| Falta `eventId` o `providerReference` | 400 |
+| First notification for a pending payment | 200. The payment becomes captured and stores the reference |
+| The same notification repeated, also at the same time | 200, with no new effect |
+| The same `eventId` with another payment or reference | 409 |
+| A different notification for a payment that is no longer pending | 409 |
+| A payment that does not exist | 404 |
+| `eventId` or `providerReference` is missing | 400 |
 
-## Reglas
+## Rules
 
-- La protección debe seguir funcionando si la aplicación se reinicia o hay varias copias en marcha. No valen `synchronized` ni un mapa en memoria, aunque los tests los acepten: no pueden detectarlo.
-- El aviso recibido y el cambio del pago se guardan juntos, o no se guarda ninguno.
+- The protection must keep working if the application restarts or several copies are running. `synchronized` and an in-memory map are not valid, even though the tests accept them: they cannot detect it.
+- The received notification and the payment change are saved together, or neither is saved.
 
-## Cómo empezar
+## How to start
 
-1. Lee `CaptureCallbackTest`: prueba cada fila de la tabla y lanza avisos simultáneos.
-2. Resuelve primero los avisos de uno en uno. Después, piensa qué ocurre si dos pasan a la vez por cada comprobación.
+1. Read `CaptureCallbackTest`: it checks every row of the table and fires simultaneous notifications.
+2. Solve one notification at a time first. Then think about what happens if two go through each check at once.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar qué impide el doble cobro si llegan dos avisos en el mismo instante.
+- The exercise tests are green.
+- You can explain what prevents a double capture if two notifications arrive at the same instant.

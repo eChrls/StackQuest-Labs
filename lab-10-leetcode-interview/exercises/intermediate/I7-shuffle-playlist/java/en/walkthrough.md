@@ -1,43 +1,43 @@
-# Guía: mezclar una lista de canciones
+# Guide: shuffle a playlist
 
-## Qué te están preguntando
+## What you are being asked
 
-Es un algoritmo *voraz* con cola de prioridad: en cada paso se elige lo mejor según una regla fija. La regla ya está dada, así que se evalúa si eliges estructuras que la apliquen deprisa y bien.
+This is a *greedy* algorithm with a priority queue: at each step the best option is picked according to a fixed rule. The rule is already given, so what is assessed is whether you choose structures that apply it quickly and correctly.
 
-Ordenar una sola vez no sirve: cada canción que suena cambia cuántas le quedan a su artista, y con ello el orden.
+Sorting just once is not enough: every song that plays changes how many its artist has left, and with that the order.
 
-## Paso 1: Agrupar por artista
+## Step 1: Group by artist
 
-`ArtistSongs` reúne lo que la regla necesita: el nombre, la primera posición y una cola con las canciones pendientes. La cola conserva su orden original y su tamaño dice cuántas quedan.
+`ArtistSongs` gathers what the rule needs: the name, the first position and a queue with the pending songs. The queue keeps their original order and its size says how many are left.
 
-Por ahora se devuelven artista por artista. Las canciones están todas y en su orden relativo, pero sin repartir.
+For now they are returned artist by artist. All the songs are there, in their relative order, but not spread out.
 
-## Paso 2: Elegir al que tiene más pendientes
+## Step 2: Pick the one with the most left
 
-Una `PriorityQueue` da el artista prioritario sin recorrerlos todos. Su orden tiene dos niveles: más canciones pendientes y, si empatan, primera aparición.
+A `PriorityQueue` gives the priority artist without walking through all of them. Its order has two levels: most songs left and, on a tie, first appearance.
 
-En cada paso el artista **sale** de la cola, suena una canción y vuelve a entrar si le quedan más. Ese orden importa: una `PriorityQueue` no se entera de los cambios en los elementos que ya contiene.
+At each step the artist **leaves** the queue, a song plays and they go back in if they have more. That order matters: a `PriorityQueue` does not notice changes in the elements it already holds.
 
-Falta la regla 3: un artista con muchas canciones se elige varias veces seguidas.
+Rule 3 is still missing: an artist with many songs is picked several times in a row.
 
-## Paso 3: No repetir mientras haya alternativa
+## Step 3: Do not repeat while there is an alternative
 
-Si el primero es el artista que acaba de sonar y queda otro, se usa el segundo y el primero vuelve a la cola. Si no queda otro, se repite, como permite la regla 4.
+If the head is the artist that just played and there is another, the second is used and the first goes back into the queue. If there is no other, repeat, as rule 4 allows.
 
-Con n canciones y a artistas, cada paso hace un número fijo de operaciones en la cola: **O(n log a)** en tiempo y **O(n)** en memoria.
+With n songs and a artists, each step does a fixed number of queue operations: **O(n log a)** time and **O(n)** memory.
 
-## Errores habituales
+## Common mistakes
 
-- Cambiar las canciones pendientes de un artista que sigue dentro de la `PriorityQueue`.
-- Olvidar devolver a la cola el artista apartado: se pierden canciones.
-- Buscar el máximo recorriendo todos los artistas en cada paso: con muchos artistas es demasiado lento.
+- Changing the pending songs of an artist that is still inside the `PriorityQueue`.
+- Forgetting to put the set-aside artist back: songs are lost.
+- Finding the maximum by walking through every artist at each step: too slow with many artists.
 
-## Alternativas
+## Alternatives
 
-Se puede apartar al artista anterior durante un turno entero y devolverlo después del siguiente. Hace lo mismo con una comparación menos, pero hay que tratar aparte el final.
+The previous artist can be set aside for a whole turn and put back after the next one. It does the same with one comparison fewer, but the end has to be handled separately.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Esta regla evita todas las repeticiones posibles?** Reduce las repeticiones porque gasta antes al artista dominante. Son inevitables cuando uno tiene más canciones que el resto juntas más una.
-- **¿Y si hubiera que separar cada artista al menos k canciones?** Se mantienen apartados los últimos k artistas en una cola de espera.
-- **¿Y si tuviera que parecer aleatorio?** Se desempata al azar en lugar de por primera aparición.
+- **Does this rule avoid every possible repetition?** It reduces repetitions because it spends the dominant artist first. They are unavoidable when one has more songs than all the others together plus one.
+- **What if each artist had to be at least k songs apart?** Keep the last k artists aside in a waiting queue.
+- **What if it had to look random?** Break ties at random instead of by first appearance.

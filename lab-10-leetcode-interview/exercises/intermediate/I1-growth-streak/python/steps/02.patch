@@ -11,19 +11,19 @@
      """Return the length of the longest strictly increasing subsequence."""
 -    if not volumes:
 -        return 0
--    # best[i]: longitud de la mejor racha que termina justo en el día i.
+-    # best[i]: length of the best streak that ends exactly on day i.
 -    best = [1] * len(volumes)
 -    for i in range(len(volumes)):
 -        for j in range(i):
--            # El día i puede alargar cualquier racha que acabe en un valor menor.
+-            # Day i can extend any streak that ends on a smaller value.
 -            if volumes[j] < volumes[i]:
 -                best[i] = max(best[i], best[j] + 1)
--    # La racha más larga puede terminar en cualquier día.
+-    # The longest streak can end on any day.
 -    return max(best)
-+    # tails[k]: el final más bajo posible de una racha de longitud k + 1.
++    # tails[k]: the lowest possible ending of a streak of length k + 1.
 +    tails: list[int] = []
 +    for volume in volumes:
-+        # bisect_left busca el primero mayor o igual: los repetidos no alargan.
++        # bisect_left finds the first one greater or equal: repeats do not extend the streak.
 +        position = bisect_left(tails, volume)
 +        if position == len(tails):
 +            tails.append(volume)

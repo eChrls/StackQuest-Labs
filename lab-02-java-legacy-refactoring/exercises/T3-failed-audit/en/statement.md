@@ -1,27 +1,27 @@
-# Auditoría fallida
+# Failed audit
 
-Cada pago procesado debe tener su auditoría. Es un requisito legal: un pago marcado como procesado **sin** auditoría no se puede justificar.
+Every processed payment must have its audit record. It is a legal requirement: a payment marked as processed **without** an audit record cannot be justified.
 
-## Qué pasa
+## What happens
 
-Han aparecido pagos procesados sin ninguna auditoría. Coinciden con momentos en los que falló el guardado de auditorías. Todos son pagos sin referencia del proveedor.
+Processed payments with no audit record have appeared. They coincide with moments when saving audit records failed. All of them are payments without a provider reference.
 
-## Qué debería pasar
+## What should happen
 
-Si la auditoría no se puede guardar, el pago **no** queda como procesado, y así se puede repetir más tarde.
+If the audit record cannot be saved, the payment is **not** left as processed, so it can be retried later.
 
-## Reglas
+## Rules
 
-- Cuando la auditoría funciona, todo sigue igual.
-- No quites la auditoría ni la hagas opcional.
-- Decide tú cómo se entera quien ha llamado. Prepárate para defenderlo.
+- When auditing works, everything stays the same.
+- Do not remove the audit or make it optional.
+- You decide how the caller finds out. Be ready to defend it.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar**: el test simula una auditoría que falla.
-2. Busca en `processPayment` qué ocurre después de ese fallo.
+1. Press **Test**: the test simulates an audit that fails.
+2. Find in `processPayment` what happens after that failure.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar qué pasa con la transacción cuando sale una excepción del método.
+- The exercise tests are green.
+- You can explain what happens to the transaction when an exception leaves the method.

@@ -1,40 +1,40 @@
-# Guía: eventos equilibrados
+# Guide: balanced events
 
-## Qué te están preguntando
+## What you are being asked
 
-Es el ejercicio clásico de la **pila**. Se evalúa si reconoces el patrón («lo último que se abre es lo primero que se cierra») y si cubres los casos límite sin que te los recuerden.
+This is the classic **stack** exercise. It assesses whether you recognise the pattern ("the last to open is the first to close") and whether you cover the edge cases without being reminded.
 
-Contar no basta: `([)]` tiene una apertura y un cierre de cada tipo y aun así es incorrecta. El número no dice nada del orden.
+Counting is not enough: `([)]` has one opening and one closing of each type and is still wrong. The count says nothing about order.
 
-## Paso 1: Emparejar cada cierre con la última apertura
+## Step 1: Match every closing with the latest opening
 
-Se recorre la línea una vez:
+The line is traversed once:
 
-- una apertura se guarda en la pila;
-- un cierre saca la última apertura y comprueba que sean del mismo tipo;
-- cualquier otro carácter se ignora.
+- an opening is pushed onto the stack;
+- a closing pops the latest opening and checks that they are of the same type;
+- any other character is ignored.
 
-Si llega un cierre con la pila vacía, no hay nada que cerrar y la respuesta es falso. Comprobarlo antes de sacar evita además un error en ejecución.
+If a closing arrives with the stack empty, there is nothing to close and the answer is false. Checking before popping also avoids a runtime error.
 
-Falta un caso: `((` termina sin ningún cierre incorrecto y se da por buena.
+One case is missing: `((` ends without any wrong closing and is accepted.
 
-## Paso 2: Comprobar que no queda nada abierto
+## Step 2: Check that nothing is left open
 
-Al terminar, la pila contiene los bloques sin cerrar. La línea está equilibrada solo si la pila está vacía. Eso resuelve también la línea vacía, sin tratarla aparte.
+At the end, the stack holds the unclosed blocks. The line is balanced only if the stack is empty. That also solves the empty line, without special handling.
 
-El coste es **O(n)** en tiempo y, en el peor caso, **O(n)** en memoria: una línea formada solo por aperturas.
+The cost is **O(n)** time and, in the worst case, **O(n)** memory: a line made only of openings.
 
-## Errores habituales
+## Common mistakes
 
-- Sacar de la pila sin comprobar si está vacía: falla con `)`.
-- Olvidar la comprobación final: acepta `((`.
-- Usar la clase `Stack`: está sincronizada y su propia documentación recomienda `Deque`.
+- Popping without checking whether the stack is empty: it fails with `)`.
+- Forgetting the final check: it accepts `((`.
+- Using the `Stack` class: it is synchronised and its own documentation recommends `Deque`.
 
-## Alternativas
+## Alternatives
 
-Con un solo tipo de símbolo no hace falta pila: basta un contador que nunca baje de cero y termine en cero.
+With a single type of symbol no stack is needed: a counter that never goes below zero and ends at zero is enough.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si hay que decir dónde está el error?** Guarda en la pila la posición junto al símbolo.
-- **¿Y si `<` también puede ser «menor que»?** Los símbolos dejan de bastar: hay que entender la gramática de la línea.
+- **What if you have to say where the error is?** Store the position on the stack along with the symbol.
+- **What if `<` can also mean "less than"?** Symbols are no longer enough: you have to understand the grammar of the line.

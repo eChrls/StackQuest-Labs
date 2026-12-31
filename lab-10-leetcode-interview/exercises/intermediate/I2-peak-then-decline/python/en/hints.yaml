@@ -1,19 +1,19 @@
 - file: app/peak_then_decline.py
   anchor: raise NotImplementedError
   text: >-
-    Divide el problema por el pico. Si supieras qué día es el máximo, ¿qué dos cosas independientes
-    tendrías que calcular?
+    Split the problem at the peak. If you knew which day is the maximum, which two independent things
+    would you have to calculate?
 - file: app/peak_then_decline.py
   anchor: raise NotImplementedError
   text: >-
-    La parte izquierda es la mejor subida que **termina** en el pico. Es el mismo cálculo que en la
-    racha de crecimiento (I1).
+    The left part is the best rise that **ends** at the peak. It is the same calculation as in the
+    growth streak (I1).
 - file: app/peak_then_decline.py
   anchor: raise NotImplementedError
   text: >-
-    La parte derecha es la mejor bajada que **empieza** en el pico. Es el mismo cálculo, recorriendo los
-    días del último al primero.
+    The right part is the best fall that **starts** at the peak. It is the same calculation, going
+    through the days from last to first.
 - file: app/peak_then_decline.py
   anchor: raise NotImplementedError
   text: >-
-    Prueba cada día como pico y suma las dos partes. El pico está contado en ambas, así que resta uno.
+    Try every day as the peak and add the two parts. The peak is counted in both, so subtract one.

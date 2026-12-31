@@ -13,14 +13,14 @@
      public static int minRewards(int[] values, int target) { throw pending("I3"); }
      public static int fraudClusters(char[][] grid) { throw pending("I4"); }
      public static int maxNonOverlapping(int[][] windows) {
-+        // La que antes termina deja más tiempo libre para las demás.
-+        // Se ordena una copia para no cambiar los datos de quien llama.
++        // The one that ends first leaves the most free time for the rest.
++        // Sort a copy so that the caller's data does not change.
 +        int[][] byEnd = windows.clone();
 +        Arrays.sort(byEnd, Comparator.comparingInt((int[] window) -> window[1]));
          int accepted = 0;
          int lastEnd = Integer.MIN_VALUE;
 -        for (int[] window : windows) {
 +        for (int[] window : byEnd) {
-             // El fin no está incluido: empezar justo entonces es compatible.
+             // The end is not included: starting exactly then is compatible.
              if (window[0] >= lastEnd) {
                  accepted++;

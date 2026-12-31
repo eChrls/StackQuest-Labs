@@ -1,29 +1,29 @@
-# Un pago capturado no se reconoce
+# A captured payment is not recognised
 
-Un pago está **capturado** cuando el cobro se ha hecho. Procesarlo significa marcarlo como procesado, dejar una auditoría y avisar al comercio.
+A payment is **captured** when the charge has been made. Processing it means marking it as processed, leaving an audit record and notifying the merchant.
 
-## Qué pasa
+## What happens
 
-`POST /api/payments/{id}/process` rechaza pagos que en la base de datos están capturados. El mensaje dice *«Only captured payments can be processed»*.
+`POST /api/payments/{id}/process` rejects payments that are captured in the database. The message says *"Only captured payments can be processed"*.
 
-Lo raro es que los tests con objetos creados a mano nunca han visto ese error.
+The odd thing is that the tests with hand-made objects have never seen that error.
 
-## Qué debería pasar
+## What should happen
 
-Todo pago con estado `CAPTURED`, de un comercio activo y con importe positivo, se procesa. Da igual que tenga o no referencia del proveedor.
+Every payment with status `CAPTURED`, from an active merchant and with a positive amount, is processed. It does not matter whether it has a provider reference.
 
-## Reglas
+## Rules
 
-- No cambies los datos ni las reglas: los pagos pendientes, fallidos o devueltos se siguen rechazando.
-- En esta clase hay otros fallos. Aquí solo toca este.
+- Do not change the data or the rules: pending, failed or refunded payments are still rejected.
+- There are other bugs in this class. Only this one is for now.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar**. Los tests leen el pago de PostgreSQL.
-2. Pon un punto de interrupción en `processPayment` y mira `currentStatus`. El texto es el correcto.
-3. Pregúntate qué compara exactamente cada condición.
+1. Press **Test**. The tests read the payment from PostgreSQL.
+2. Set a breakpoint in `processPayment` and look at `currentStatus`. The text is the right one.
+3. Ask yourself what exactly each condition compares.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar por qué fallaba con la base de datos y no con los objetos creados a mano.
+- The exercise tests are green.
+- You can explain why it failed with the database and not with hand-made objects.

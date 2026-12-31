@@ -18,7 +18,7 @@ variants:
         aliases: [postgres, postgres-test]
         env: {POSTGRES_DB: lab2, POSTGRES_USER: lab2, POSTGRES_PASSWORD: lab2_dev}
         ready: pg_isready -h 127.0.0.1 -U lab2 -d lab2
-        # Cada prueba parte de una base de datos vacía; Flyway crea las tablas y los datos de ejemplo.
+        # Every run starts from an empty database; Flyway creates the tables and the sample data.
         reset: >-
           psql -v ON_ERROR_STOP=1 -U lab2 -d postgres
           -c 'DROP DATABASE IF EXISTS lab2_test WITH (FORCE)'

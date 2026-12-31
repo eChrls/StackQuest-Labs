@@ -1,15 +1,15 @@
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: String currentStatus = payment.getStatus();
   text: >-
-    El valor que llega de la base de datos es `CAPTURED`, sin espacios ni minúsculas. El dato está bien:
-    mira cómo se compara.
+    The value coming from the database is `CAPTURED`, with no spaces or lower case. The data is fine:
+    look at how it is compared.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: if (!(currentStatus == CAPTURED))
   text: >-
-    Compara esta línea con las que definen `oldFailure` y `waiting`, más arriba. ¿Qué hacen de forma
-    distinta?
+    Compare this line with the ones that define `oldFailure` and `waiting`, further up. What do they do
+    differently?
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: if ((currentStatus == CAPTURED ||
   text: >-
-    En Java, `==` entre dos textos pregunta si son el mismo objeto. Para comparar el contenido se usa
-    `equals`. Hay dos comparaciones así: si arreglas solo una, el pago se procesa a medias.
+    In Java, `==` between two strings asks whether they are the same object. To compare the content use
+    `equals`. There are two comparisons like that: if you fix only one, the payment is half processed.

@@ -1,21 +1,21 @@
 - file: src/main/java/com/lab1/service/MerchantSummaryService.java
   anchor: 'for (Payment payment :'
   text: >-
-    ¿Cuántas filas viajan desde PostgreSQL y cuántas necesita la respuesta? El cálculo está en el lado
-    equivocado.
+    How many rows travel from PostgreSQL and how many does the response need? The calculation is on the
+    wrong side.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: sumByMerchantIdAndStatus
   text: >-
-    Esta consulta ya suma en la base de datos. Necesitas algo parecido que devuelva tres cifras a la
-    vez.
+    This query already adds up inside the database. You need something similar that returns three
+    figures at once.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: sumByMerchantIdAndStatus
   text: >-
-    Una sola consulta puede calcular varias cifras con condiciones: `count(case when … then 1 end)`
-    cuenta solo las filas que cumplen, porque `count` ignora los nulos.
+    A single query can calculate several figures with conditions: `count(case when … then 1 end)`
+    counts only the rows that match, because `count` ignores nulls.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: sumByMerchantIdAndStatus
   text: >-
-    Para recibir tres columnas, declara una interfaz con `getCapturedCount()`, `getCapturedTotal()` y
-    `getFailedCount()`, y usa esos nombres como alias en la consulta. Protege la suma con `coalesce`:
-    sin filas da nulo.
+    To receive three columns, declare an interface with `getCapturedCount()`, `getCapturedTotal()` and
+    `getFailedCount()`, and use those names as aliases in the query. Protect the sum with `coalesce`:
+    over no rows it gives null.

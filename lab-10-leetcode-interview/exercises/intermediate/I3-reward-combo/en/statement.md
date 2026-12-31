@@ -1,26 +1,26 @@
-# Combinación de recompensas
+# Reward combination
 
-Un programa de fidelización entrega recompensas de valores fijos. Para completar los puntos de un cliente, quieren usar **el menor número posible de recompensas que sume exactamente la cantidad pedida**.
+A loyalty programme hands out rewards of fixed values. To complete a customer's points, they want to use **the smallest possible number of rewards that add up exactly to the requested amount**.
 
-Implementa la función y devuelve ese número.
+Implement the function and return that number.
 
-## Ejemplo
+## Example
 
-| Recompensas | Puntos | Resultado | Motivo |
+| Rewards | Points | Result | Reason |
 |---|---|---|---|
 | `1, 5, 10, 25` | `37` | `4` | 25 + 10 + 1 + 1 |
 | `1, 3, 4` | `6` | `2` | 3 + 3 |
-| `3, 7` | `5` | `-1` | no se puede sumar 5 |
+| `3, 7` | `5` | `-1` | 5 cannot be reached |
 
-## Reglas
+## Rules
 
-- Cada recompensa se puede usar todas las veces que haga falta.
-- La suma debe ser exacta.
-- Si no es posible, devuelve `-1`.
-- Para `0` puntos no hace falta ninguna: devuelve `0`.
+- Each reward can be used as many times as needed.
+- The sum must be exact.
+- If it is not possible, return `-1`.
+- For `0` points none is needed: return `0`.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- El coste es proporcional a puntos × recompensas.
-- Sabes explicar por qué no sirve elegir siempre la recompensa más grande.
+- All the exercise tests are green.
+- The cost is proportional to points × rewards.
+- You can explain why always picking the largest reward does not work.

@@ -1,39 +1,39 @@
-# Guía: el total cobrado no cuadra
+# Guide: the captured total does not add up
 
-## Qué te están preguntando
+## What you are being asked
 
-Es un ejercicio de depuración: el código compila, no lanza errores y devuelve un dato falso. Lo que se valora es que llegues a la causa con pruebas, no probando cambios al azar.
+This is a debugging exercise: the code compiles, throws no errors and returns false data. What counts is that you reach the cause with evidence, not by trying random changes.
 
-## Diagnóstico
+## Diagnosis
 
-El test espera `150.00` y recibe `0`. Ese cero ya orienta: si fallara el filtro de estados, faltaría o sobraría algún importe. Un cero exacto apunta a que la suma no se guarda.
+The test expects `150.00` and gets `0`. That zero already points somewhere: if the status filter were wrong, some amount would be missing or extra. An exact zero suggests that the sum is never stored.
 
-Con un punto de interrupción dentro del `if` se ve que:
+With a breakpoint inside the `if` you can see that:
 
-1. Entra dos veces, una por cada pago cobrado. El filtro funciona.
-2. `payment.getAmount()` vale 100.00 y luego 50.00. Los datos son correctos.
-3. `total` vale 0 antes de la línea y sigue valiendo 0 después. Ahí está el fallo.
+1. It enters twice, once for each captured payment. The filter works.
+2. `payment.getAmount()` is 100.00 and then 50.00. The data is correct.
+3. `total` is 0 before the line and still 0 after it. That is the bug.
 
-## Paso 1: Guardar el resultado de la suma
+## Step 1: Store the result of the addition
 
-`BigDecimal` es inmutable. `total.add(x)` no modifica `total`: calcula un objeto nuevo y lo devuelve. El código descartaba ese valor, así que `total` seguía siendo el cero inicial.
+`BigDecimal` is immutable. `total.add(x)` does not modify `total`: it calculates a new object and returns it. The code threw that value away, so `total` stayed at the initial zero.
 
-Basta con asignar el resultado a la misma variable. Es un cambio de una línea, y así debe ser: no hace falta tocar el controlador, la consulta ni los datos.
+Assigning the result to the same variable is enough. It is a one-line change, and it should be: there is no need to touch the controller, the query or the data.
 
-## Errores habituales
+## Common mistakes
 
-- Pasar a `double`: el test podría aprobar, pero con dinero real aparecerían errores de redondeo.
-- Cambiar el valor esperado del test o devolver 150 fijo: oculta el fallo.
-- Reescribir el método entero sin haber localizado la causa.
+- Switching to `double`: the test might pass, but with real money rounding errors would appear.
+- Changing the expected value in the test or returning a fixed 150: it hides the bug.
+- Rewriting the whole method without having located the cause.
 
-## Alternativas
+## Alternatives
 
-Con streams se expresa sin variable mutable: filtrar los pagos cobrados, extraer el importe y reducir con `BigDecimal.ZERO` y `BigDecimal::add`. Es equivalente y evita este fallo.
+With streams it can be written without a mutable variable: filter the captured payments, map to the amount and reduce with `BigDecimal.ZERO` and `BigDecimal::add`. It is equivalent and avoids this bug.
 
-Con muchos pagos conviene que sume PostgreSQL, con `SUM` y un filtro por estado, para no cargar todas las filas en memoria.
+With many payments it is better for PostgreSQL to do the adding, with `SUM` and a status filter, so that not every row is loaded into memory.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cómo lo habrías detectado antes?** Las herramientas de análisis estático, como SpotBugs o Error Prone, avisan cuando se ignora el valor devuelto por un objeto inmutable.
-- **¿Qué otros tipos se comportan igual?** `String`, `LocalDate` e `Instant`, entre otros.
-- **¿Qué pasa si no hay pagos cobrados?** Debe devolver cero, y con este código así ocurre.
+- **How could you have caught it earlier?** Static analysis tools such as SpotBugs or Error Prone warn when the value returned by an immutable object is ignored.
+- **Which other types behave the same way?** `String`, `LocalDate` and `Instant`, among others.
+- **What happens if there are no captured payments?** It must return zero, and with this code it does.

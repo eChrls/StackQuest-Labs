@@ -1,41 +1,41 @@
-# Guía: comercio inactivo
+# Guide: inactive merchant
 
-## Qué te están preguntando
+## What you are being asked
 
-El **orden de las validaciones**. Una regla correcta no sirve si otra rama termina el método antes.
+The **order of validations**. A correct rule is useless if another branch ends the method first.
 
-## Diagnóstico
+## Diagnosis
 
-Con `merchantIsActive = false` y `hasProviderReference = true`, la condición larga queda así:
+With `merchantIsActive = false` and `hasProviderReference = true`, the long condition becomes:
 
 ```
 (… || (true && true)) && (true || …)   →   true
 ```
 
-El método entra en una ruta antigua, marca el pago como procesado y termina. La comprobación del comercio inactivo está justo debajo y nunca se ejecuta.
+The method enters an old route, marks the payment as processed and ends. The inactive merchant check is right below and never runs.
 
-## Paso 1: Validar antes de actuar
+## Step 1: Validate before acting
 
-El rechazo pasa a estar antes de la rama. Desde ese punto se sabe que el comercio está activo, y todo lo que hablaba de comercios inactivos sobra:
+The rejection moves before the branch. From that point on the merchant is known to be active, and everything that talked about inactive merchants is unnecessary:
 
-- La ruta antigua ya no se puede alcanzar y se borra.
-- La condición se queda en «pagado y con referencia».
+- The old route can no longer be reached and is deleted.
+- The condition is left as "captured and with a reference".
 
-La regla general es comprobarlo todo primero y cambiar algo solo después. Así, un rechazo nunca deja cambios a medias.
+The general rule is to check everything first and only then change something. That way a rejection never leaves half-made changes.
 
-La comparación `currentStatus == CAPTURED` también es sospechosa, pero es otro fallo (T1) y no se toca aquí.
+The comparison `currentStatus == CAPTURED` is also suspicious, but it is another bug (T1) and is not touched here.
 
-## Errores habituales
+## Common mistakes
 
-- Añadir otra condición a la que ya era ilegible.
-- Repetir el rechazo dentro de la rama y dejar el de abajo: dos copias de la misma regla.
-- Deshacer el cambio con `setProcessed(false)` en lugar de no hacerlo.
+- Adding another condition to one that was already unreadable.
+- Repeating the rejection inside the branch and leaving the one below: two copies of the same rule.
+- Undoing the change with `setProcessed(false)` instead of not making it.
 
-## Alternativas
+## Alternatives
 
-- **Un método que reúna todas las validaciones** y se llame al principio. Es más claro, y es el camino que sigue T5.
+- **A method that gathers all the validations** and is called at the start. It is clearer, and it is the path T5 takes.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si alguien usaba esa ruta antigua?** Hay que preguntarlo antes de borrarla. El registro escribe «old merchant route» cada vez que se usa, así que se puede comprobar en producción.
-- **¿Y si el comercio se da de baja mientras se procesa el pago?** La lectura no lo bloquea, así que podría colarse. Si importa, hay que bloquear la fila del comercio o volver a comprobarlo al confirmar.
+- **What if someone relied on that old route?** Ask before deleting it. The log writes "old merchant route" every time it is used, so it can be checked in production.
+- **What if the merchant is deactivated while the payment is being processed?** The read does not lock it, so it could slip through. If that matters, lock the merchant row or check again at commit.

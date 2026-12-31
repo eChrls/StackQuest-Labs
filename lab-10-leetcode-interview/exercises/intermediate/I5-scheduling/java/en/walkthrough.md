@@ -1,42 +1,42 @@
-# Guía: planificación de ventanas
+# Guide: window scheduling
 
-## Qué te están preguntando
+## What you are being asked
 
-Es la *selección de actividades*. Se evalúa si encuentras el criterio correcto y, sobre todo, si sabes **justificarlo**: hay varios que parecen razonables y fallan.
+This is *activity selection*. It assesses whether you find the right criterion and, above all, whether you can **justify** it: several look reasonable and fail.
 
-## Paso 1: Aceptar lo que no choca
+## Step 1: Accept what does not clash
 
-Se recorre la lista recordando a qué hora acaba la última ventana aceptada. Si la siguiente empieza en ese momento o después, se acepta.
+Walk the list remembering when the last accepted window ends. If the next one starts at that moment or later, accept it.
 
-La comparación es «mayor o igual» porque el fin no está incluido: `0-2` y `2-3` son compatibles.
+The comparison is "greater than or equal" because the end is not included: `0-2` and `2-3` are compatible.
 
-El resultado depende del orden de llegada. Con `1-10, 2-3, 4-5, 6-7` se acepta la primera y se pierden las demás: da 1 en lugar de 3.
+The result depends on the arrival order. With `1-10, 2-3, 4-5, 6-7` the first is accepted and the rest are lost: it gives 1 instead of 3.
 
-## Paso 2: Atender primero la que antes termina
+## Step 2: Handle first the one that ends first
 
-Basta con ordenar por la hora de fin.
+Sorting by end time is enough.
 
-**Por qué funciona:** piensa en cualquier solución óptima y cambia su primera ventana por la que antes termina de todas. No choca con las siguientes, porque acaba igual o antes, y el total no baja. Repitiendo el razonamiento con el resto, la elección es siempre óptima.
+**Why it works:** think of any optimal solution and swap its first window for the one that ends first of all. It does not clash with the following ones, because it ends at the same time or earlier, and the total does not drop. Repeating the reasoning with the rest, the choice is always optimal.
 
-Otros criterios fallan:
+Other criteria fail:
 
-- *La que antes empieza:* puede durar toda la noche.
-- *La más corta:* con `1-5, 4-6, 5-9` elige la del centro y bloquea las otras dos.
+- *The one that starts first:* it can last all night.
+- *The shortest:* with `1-5, 4-6, 5-9` it picks the middle one and blocks the other two.
 
-El coste es **O(n log n)**, por la ordenación.
+The cost is **O(n log n)**, because of the sort.
 
-## Errores habituales
+## Common mistakes
 
-- Ordenar por inicio.
-- Comparar con «mayor» y rechazar ventanas que solo se tocan.
-- Ordenar el array recibido: cambia los datos de quien llama. Por eso se ordena una copia.
+- Sorting by start.
+- Comparing with "greater than" and rejecting windows that only touch.
+- Sorting the received array: it changes the caller's data. That is why a copy is sorted.
 
-## Alternativas
+## Alternatives
 
-Con programación dinámica también sale, pero es más código y no mejora el coste. Hace falta si cada ventana tiene un valor distinto.
+Dynamic programming also works, but it is more code and does not improve the cost. It is needed if each window has a different value.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Y si cada intervención tiene una prioridad?** El criterio deja de servir: pasa a ser programación dinámica con búsqueda binaria.
-- **¿Y si hay varios técnicos?** Se asigna cada ventana al técnico que quede libre más tarde sin llegar a chocar.
-- **¿Cuántos técnicos harían falta para atenderlas todas?** Es otro problema: el máximo de ventanas simultáneas.
+- **What if each job has a priority?** The criterion no longer works: it becomes dynamic programming with binary search.
+- **What if there are several technicians?** Each window goes to the technician who becomes free latest without clashing.
+- **How many technicians would be needed to handle them all?** That is another problem: the maximum number of simultaneous windows.

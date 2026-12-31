@@ -1,15 +1,15 @@
 - file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
   anchor: private BigDecimal amount;
   text: >-
-    El comercio y el estado ya se validan cuando faltan. ¿Dónde está escrita esa regla y qué comprueba
-    exactamente para el importe?
+    Merchant and status are already validated when missing. Where is that rule written, and what exactly
+    does it check for the amount?
 - file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
   anchor: private BigDecimal amount;
   text: >-
-    La validación ya está activa: el controlador recibe la petición con `@Valid`. No hace falta escribir
-    ningún `if`, solo falta declarar una regla en este campo.
+    Validation is already active: the controller receives the request with `@Valid`. There is no need to
+    write any `if`, only to declare a rule on this field.
 - file: src/main/java/com/lab1/dto/PaymentCreateRequest.java
   anchor: private BigDecimal amount;
   text: >-
-    `jakarta.validation.constraints` tiene una anotación para «mayor que cero» y otra para «cero o
-    mayor». Aquí el cero no es válido.
+    `jakarta.validation.constraints` has one annotation for "greater than zero" and another for "zero or
+    greater". Here zero is not valid.

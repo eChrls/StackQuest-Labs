@@ -1,25 +1,25 @@
-# Subida y bajada
+# Rise and fall
 
-Una campaña funciona si la actividad de un usuario **sube hasta un máximo y después baja**. Marketing quiere medir cuántos días encajan en ese patrón.
+A campaign works if a user's activity **rises to a peak and then falls**. Marketing wants to measure how many days fit that pattern.
 
-Implementa la función: elige días en orden, sin que tengan que ser seguidos, de modo que la actividad suba siempre hasta un pico y luego baje siempre. Devuelve la longitud máxima.
+Implement the function: pick days in order, not necessarily consecutive, so that activity always rises up to a peak and then always falls. Return the maximum length.
 
-## Ejemplo
+## Example
 
-| Actividad | Resultado | Un patrón posible |
+| Activity | Result | One possible pattern |
 |---|---|---|
 | `3, 9, 5, 12, 7, 15, 4, 2` | `6` | 3, 9, 12, 15, 4, 2 |
-| `1, 2, 3, 4` | `4` | solo subida |
-| `1, 1, 1` | `1` | un día suelto |
+| `1, 2, 3, 4` | `4` | rise only |
+| `1, 1, 1` | `1` | a single day |
 
-## Reglas
+## Rules
 
-- La subida y la bajada son estrictas: dos valores iguales no cuentan.
-- Cualquiera de los dos lados puede faltar: solo subir o solo bajar también vale.
-- Una lista vacía devuelve `0`.
+- The rise and the fall are strict: two equal values do not count.
+- Either side may be missing: only rising or only falling is also valid.
+- An empty list returns `0`.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- El coste es **O(n²)** o mejor.
-- Sabes explicar por qué el pico se resta una vez.
+- All the exercise tests are green.
+- The cost is **O(n²)** or better.
+- You can explain why the peak is subtracted once.

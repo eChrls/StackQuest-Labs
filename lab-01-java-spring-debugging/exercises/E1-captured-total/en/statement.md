@@ -1,28 +1,28 @@
-# El total cobrado no cuadra
+# The captured total does not add up
 
-Operaciones usa la consulta de **total cobrado** para comprobar que el dinero recibido de los proveedores coincide con la base de datos. Hoy no coincide.
+Operations uses the **captured total** query to check that the money received from providers matches the database. Today it does not.
 
-## Qué pasa
+## What happens
 
-El comercio `M1` tiene dos pagos cobrados, de 100,00 y 50,00. Aun así, la consulta responde con un total que no es la suma.
+Merchant `M1` has two captured payments, of 100.00 and 50.00. Even so, the query answers with a total that is not the sum.
 
-## Qué debería pasar
+## What should happen
 
-`GET /api/merchants/M1/captured-total` devuelve exactamente **150.00**. Los pagos fallidos y pendientes no cuentan.
+`GET /api/merchants/M1/captured-total` returns exactly **150.00**. Failed and pending payments do not count.
 
-## Reglas
+## Rules
 
-- El dinero se maneja siempre con `BigDecimal`, nunca con `double`.
-- No cambies los datos de ejemplo ni los tests.
-- No devuelvas un valor fijo.
+- Money is always handled with `BigDecimal`, never with `double`.
+- Do not change the sample data or the tests.
+- Do not return a fixed value.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar** y lee qué valor se esperaba y cuál ha llegado.
-2. Pon un punto de interrupción en `calculateCapturedTotal`.
-3. Abre `PaymentBugBigDecimalTest` y usa **Debug Test** para ver cómo cambian las variables.
+1. Press **Test** and read which value was expected and which one arrived.
+2. Set a breakpoint in `calculateCapturedTotal`.
+3. Open `PaymentBugBigDecimalTest` and use **Debug Test** to watch the variables change.
 
-## Se considera resuelto cuando
+## Solved when
 
-- El test del ejercicio está en verde.
-- Sabes explicar de dónde salía el valor incorrecto.
+- The exercise test is green.
+- You can explain where the wrong value came from.

@@ -1,56 +1,56 @@
-# Guía: caracterizar y refactorizar
+# Guide: characterize and refactor
 
-## Qué te están preguntando
+## What you are being asked
 
-Cómo cambiar un código que no entiendes del todo **sin romper a quien depende de él**. Se valora el método, no solo el resultado.
+How to change code you do not fully understand **without breaking whoever depends on it**. The method counts, not only the result.
 
-Un test de caracterización no dice lo que el código *debería* hacer, sino lo que **hace**. Es una red: si una limpieza cambia algo, avisa.
+A characterization test does not say what the code *should* do, but what it **does**. It is a safety net: if a clean-up changes something, it tells you.
 
-## Paso 1: Describir lo que hace hoy
+## Step 1: Describe what it does today
 
-Los tests salen de una lista de efectos: resultado, estado del pago, auditorías y avisos.
+The tests come from a list of effects: result, payment state, audit records and notifications.
 
-- Los dos caminos que terminan bien, con referencia y sin ella.
-- Los cinco rechazos, cada uno con su auditoría y sin aviso.
-- La revisión manual y su límite exacto: 10.000 no se revisa y 10.000,01 sí.
-- La regla de los comercios cuyo nombre empieza por «Old».
+- The two successful paths, with and without a reference.
+- The five rejections, each with its audit record and no notification.
+- Manual review and its exact limit: 10,000 is not reviewed and 10,000.01 is.
+- The rule for merchants whose name starts with "Old".
 
-Al escribirlos aparece una sorpresa: un pago de más de 10.000 **con referencia del proveedor** nunca pasa por revisión manual. ¿Es un error o una decisión? No se sabe. Se deja escrito en un test y se pregunta.
+Writing them reveals a surprise: a payment of more than 10,000 **with a provider reference** never goes to manual review. Is it a bug or a decision? Unknown. Leave it written in a test and ask.
 
-En este punto los tests propios ya detectan todas las versiones estropeadas. Solo quedan en rojo las dos comprobaciones de simplicidad.
+At this point your own tests already catch every broken version. Only the two simplicity checks remain red.
 
-## Paso 2: Borrar lo que nadie usa
+## Step 2: Delete what nobody uses
 
-`merchantRoute`, `isHighValue`, `shouldWriteDiagnostic` y `writeDiagnostic` solo se llaman entre sí. Son privados, así que nadie más puede usarlos y se borran sin riesgo.
+`merchantRoute`, `isHighValue`, `shouldWriteDiagnostic` and `writeDiagnostic` only call each other. They are private, so nobody else can use them and they can be deleted without risk.
 
-Se empieza por aquí porque cada línea que desaparece es una menos que entender después.
+Start here because every line that disappears is one less to understand later.
 
-## Paso 3: Separar la decisión de los efectos
+## Step 3: Separate the decision from the effects
 
-Tres cambios, que en la práctica se hacen de uno en uno:
+Three changes, which in practice are made one at a time:
 
-1. **Los rechazos.** `findRejection` devuelve el motivo, si lo hay, y no cambia nada. `processPayment` audita y lanza el error en un único sitio.
-2. **La revisión manual.** La excepción de los pagos con referencia pasa a `requiresManualReview`, a la vista y con un comentario.
-3. **El final.** Con esa diferencia aislada, las dos rutas son iguales y queda una sola.
+1. **The rejections.** `findRejection` returns the reason, if any, and changes nothing. `processPayment` audits and throws the error in a single place.
+2. **Manual review.** The exception for payments with a reference moves to `requiresManualReview`, in plain sight and with a comment.
+3. **The ending.** With that difference isolated, the two routes are identical and only one remains.
 
-Ahora `processPayment` se lee como un resumen: buscar, rechazar, revisar, avisar, auditar y guardar.
+Now `processPayment` reads like a summary: find, reject, review, notify, audit and save.
 
-Hay una trampa en los rechazos: el estado se comprueba dos veces, antes y después del importe y del comercio. Parece repetido, pero decide qué motivo se da cuando hay varios. Con un estado desconocido y un comercio inactivo, hoy se responde «Merchant is inactive». Juntar las dos comprobaciones lo cambiaría.
+There is a trap in the rejections: the status is checked twice, before and after the amount and the merchant. It looks repeated, but it decides which reason is given when there are several. With an unknown status and an inactive merchant, today the answer is "Merchant is inactive". Merging the two checks would change that.
 
-## Errores habituales
+## Common mistakes
 
-- Refactorizar primero y escribir los tests después: ya describen el código nuevo.
-- Corregir un comportamiento raro a mitad de la limpieza. Si algo falla luego, no sabrás cuál de los dos cambios fue.
-- Reescribir la clase entera de una vez.
-- Comprobar solo lo que devuelve el método y olvidar auditorías y avisos.
+- Refactoring first and writing the tests afterwards: they then describe the new code.
+- Fixing odd behaviour in the middle of the clean-up. If something fails later, you will not know which of the two changes did it.
+- Rewriting the whole class at once.
+- Checking only what the method returns and forgetting audit records and notifications.
 
-## Alternativas
+## Alternatives
 
-- **Una clase por regla de rechazo.** Tiene sentido si las reglas crecen o cambian por cliente. Con cinco condiciones fijas, un método es más fácil de seguir.
-- **Comparar con la versión antigua,** como hace `RefactoringTest`. Es muy útil cuando hay demasiadas combinaciones para escribirlas a mano.
+- **One class per rejection rule.** It makes sense if the rules grow or vary per customer. With five fixed conditions, a method is easier to follow.
+- **Comparing with the old version,** as `RefactoringTest` does. Very useful when there are too many combinations to write by hand.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cuándo pararías?** Cuando el siguiente cambio que te piden sea fácil de hacer. No hace falta que quede perfecto.
-- **¿Se guardan las auditorías de los rechazos?** En la práctica, no. Después de guardar la auditoría se lanza una excepción, y `@Transactional` lo deshace todo. Los tests con objetos simulados no lo ven. Es un buen hallazgo que comunicar y corregir aparte.
-- **¿Cómo lo llevarías a producción?** En varios cambios pequeños, cada uno con los tests en verde y fácil de revertir.
+- **When would you stop?** When the next change you are asked for is easy to make. It does not need to be perfect.
+- **Are the audit records of rejections saved?** In practice, no. After saving the audit record an exception is thrown, and `@Transactional` rolls everything back. Tests with mocked objects do not see it. It is a good finding to report and fix separately.
+- **How would you take it to production?** In several small changes, each with green tests and easy to revert.

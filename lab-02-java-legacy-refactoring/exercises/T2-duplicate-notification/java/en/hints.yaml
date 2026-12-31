@@ -1,15 +1,15 @@
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: public Payment processPayment(UUID id)
   text: >-
-    El pago que devuelve el método es correcto. El fallo está en algo que el método **hace**, no en lo
-    que devuelve. ¿Quién recibe ese efecto?
+    The payment the method returns is correct. The bug is in something the method **does**, not in what
+    it returns. Who receives that effect?
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: if (shouldNotifyMerchant(payment, hasProviderReference))
   text: >-
-    Este es el aviso de los pagos **sin** referencia y funciona bien. Los que tienen referencia salen
-    del método antes de llegar aquí.
+    This is the notification for payments **without** a reference, and it works. The ones with a
+    reference leave the method before getting here.
 - file: src/main/java/com/example/lab2/service/LegacyPaymentProcessor.java
   anchor: notifications.notifyProcessed(payment); notifications.notifyProcessed(payment);
   text: >-
-    Lee esta línea despacio, instrucción a instrucción. Al estar todo seguido, la repetición pasa
-    desapercibida.
+    Read this line slowly, statement by statement. With everything run together, the repetition goes
+    unnoticed.

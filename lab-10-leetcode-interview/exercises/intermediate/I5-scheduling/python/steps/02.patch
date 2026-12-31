@@ -5,8 +5,8 @@
      accepted = 0
      last_end = None
 -    for start, end in windows:
-+    # La que antes termina deja más tiempo libre para las demás.
++    # The one that ends first leaves the most free time for the rest.
 +    for start, end in sorted(windows, key=lambda window: window[1]):
-         # El fin no está incluido: empezar justo entonces es compatible.
+         # The end is not included: starting exactly then is compatible.
          if last_end is None or start >= last_end:
              accepted += 1

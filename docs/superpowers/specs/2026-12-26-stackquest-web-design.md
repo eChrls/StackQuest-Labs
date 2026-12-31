@@ -1,193 +1,195 @@
-# StackQuest Web: diseño
+# StackQuest Web: design
 
-Fecha: 2026-12-26. Estado: aprobado, con la condición de conservar todos los ejercicios y niveles que ya existen.
+Date: 2026-12-26. Status: approved, on condition that every existing exercise and level is kept.
 
-## Qué es y por qué
+Updated by the [completion plan](../plans/2026-12-31-stackquest-web-completion.md): everything is now English only.
 
-StackQuest pasa de ser un repositorio de retos que hay que montar a mano a un juego que se abre en el navegador: eliges ejercicio, pulsas "Empezar" y practicas en un VS Code a pantalla completa y sin IA, como en muchas entrevistas técnicas. Si te atascas, pides pistas. Si te rindes, ves la resolución explicada.
+## What it is and why
 
-Lo pedido:
+StackQuest goes from a repository of challenges you set up by hand to a game that opens in the browser: you pick an exercise, press "Start" and practise in a full-screen VS Code without AI, as in many technical interviews. If you get stuck, you ask for hints. If you give up, you see the solution explained.
 
-1. Lo más portable posible, sin depender del VS Code del usuario ni de su `settings.json`.
-2. Editor web a pantalla completa, sin IA, abierto ya en el ejercicio.
-3. Bombilla: un comentario ayuda con el siguiente paso.
-4. Resolución completa, con comentarios, guía y paso a paso.
-5. Los intentos son código de sesión. Guardarlos en local es opcional y git los ignora.
-6. Los ejercicios y mejoras de terceros entran por PR.
-7. Se conservan todos los ejercicios y niveles que ya tiene cada lab.
+What was asked for:
 
-## Límites
+1. As portable as possible, without depending on the user's VS Code or their `settings.json`.
+2. A full-screen web editor, without AI, already open on the exercise.
+3. A light bulb: a comment helps with the next step.
+4. A complete solution, with comments, guide and step by step.
+5. Attempts are session code. Saving them locally is optional and git ignores them.
+6. Third-party exercises and improvements come in by PR.
+7. Every exercise and level each lab already has is kept.
 
-**Fuera de la primera versión:** usar el VS Code local, web pública, cuentas de usuario, puntuaciones, y pistas que analicen el código escrito.
+## Limits
 
-**No debe ocurrir nunca:**
+**Out of the first version:** using the local VS Code, a public website, user accounts, scores, and hints that analyse the code written.
 
-- que practicar deje cambios pendientes en git;
-- que haga falta instalar Java, Node, Python, PHP o VS Code;
-- que StackQuest borre recursos de Docker de otros proyectos;
-- que la resolución se vea antes de rendirse;
-- que un ejercicio publicado sea imposible de aprobar.
+**Must never happen:**
 
-## Catálogo que se conserva
+- practising leaves pending changes in git;
+- Java, Node, Python, PHP or VS Code have to be installed;
+- StackQuest deletes Docker resources of other projects;
+- the solution is visible before giving up;
+- a published exercise is impossible to pass.
 
-Los 67 ejercicios actuales mantienen su lab, su identificador y su nivel. No se elimina ni se fusiona ninguno.
+## Catalogue that is kept
 
-| Lab | Fácil | Intermedio | Avanzado | Total |
+The 67 current exercises keep their lab, identifier and level. None is removed or merged.
+
+| Lab | Easy | Intermediate | Advanced | Total |
 |---|---|---|---|---|
 | 01 Java/Spring | E1 E2 E3 | I1 I2 | A1 A2 | 7 |
-| 02 Java legacy | T1 T2 T3 T4 | T5 | T6 | 6 |
+| 02 Legacy Java | T1 T2 T3 T4 | T5 | T6 | 6 |
 | 03 React + Spring | T1 T2 T3 T4 | T5 T6 T7 | A1 A2 | 9 |
 | 04 Angular + Spring | E1 E2 | I1 I2 | | 4 |
 | 05 Vue + PHP | E1 E2 | I1 I2 | | 4 |
-| 06 Python datos | E1 E2 E3 | I1 I2 I3 | A1 A2 | 8 |
-| 07 IA aplicada | E1 E2 E3 | I1 I2 I3 | | 6 |
+| 06 Python data | E1 E2 E3 | I1 I2 I3 | A1 A2 | 8 |
+| 07 Applied AI | E1 E2 E3 | I1 I2 I3 | | 6 |
 | 08 AWS/DevOps | E1 E2 E3 | I1 I2 I3 | | 6 |
-| 09 Frontend | Landing | Catálogo | Producto | 3 |
-| 10 Entrevista | E1 E2 E3 | I1 a I7 | A1 A2 | 12, más SQL S1 y S2 |
+| 09 Frontend | Landing | Catalogue | Product | 3 |
+| 10 Interview | E1 E2 E3 | I1 to I7 | A1 A2 | 12, plus SQL S1 and S2 |
 
-El menú los muestra todos desde la primera versión, agrupados por lab y nivel. Los que aún no están convertidos aparecen como "Aún sin versión web" y enlazan a su README. Los que existen en Java y Python dejan elegir lenguaje.
+The menu shows them all from the first version, grouped by lab and level. Those not converted yet appear as "No web version yet" and link to their README. Those that exist in Java and Python let you choose the language.
 
-## Enfoques considerados
+## Approaches considered
 
-| Enfoque | A favor | En contra |
+| Approach | For | Against |
 |---|---|---|
-| **A. VS Code web en Docker (elegido)** | Igual para todos; ignora la configuración del usuario | Imágenes grandes la primera vez |
-| B. VS Code local con perfil limpio | Más ligero | Depende de la instalación de cada uno |
-| C. Web pública | Nada que instalar | Servidores de pago y ejecución de código ajeno |
+| **A. VS Code web in Docker (chosen)** | The same for everyone; ignores the user's settings | Large images the first time |
+| B. Local VS Code with a clean profile | Lighter | Depends on each person's installation |
+| C. Public website | Nothing to install | Paid servers and running other people's code |
 
-## Cómo se usa
+## How it is used
 
-1. `docker compose up` en la raíz del repo. `start.cmd` y `start.sh` hacen lo mismo y además abren el navegador.
-2. El menú muestra los ejercicios por lab, nivel y lenguaje, y las sesiones sin terminar.
-3. "Empezar" prepara la sesión y abre el editor en el fichero del ejercicio.
+1. `docker compose up` in the repo root. `start.cmd` and `start.sh` do the same and also open the browser.
+2. The menu shows the exercises by lab, level and language, and the unfinished sessions.
+3. "Start" prepares the session and opens the editor on the exercise file.
 
 ```text
 +--------------------------------------------------------------------+
-| E1 Pareja de transacciones  12:41  [Probar] [Pista 1/3] [Me rindo] |
+| E1 Transaction pair  12:41      [Test] [Hint 1/3] [Give up]        |
 +-----------+--------------------------------------+-----------------+
-| Ficheros  | def find_pair(amounts, target):      | Enunciado       |
-|           |   (pista) ¿Qué necesitas recordar    | Ejemplos        |
-|           |           de cada importe ya visto?  | Criterios       |
+| Files     | def find_pair(amounts, target):      | Statement       |
+|           |   (hint) What do you need to         | Examples        |
+|           |          remember about each amount? | Criteria        |
 +-----------+--------------------------------------+-----------------+
 ```
 
-- **Probar:** ejecuta los tests del ejercicio sobre el código actual y muestra el resultado.
-- **Pista:** revela una cada vez. Aparece como comentario anclado a la línea, sin modificar el fichero. Las pistas son fijas y siguen un orden: no leen lo que has escrito.
-- **Me rindo:** pide confirmación. Abre la guía y compara tu código con el de cada paso. Se puede aplicar paso a paso; tu versión anterior se conserva en la sesión.
-- **Guardar intento:** copia tus ficheros cambiados a `intentos/<fecha>-<ejercicio>/`.
-- **Reiniciar / Terminar:** vuelve al inicio, o borra la sesión tras confirmar.
+- **Test:** runs the exercise tests on the current code and shows the result.
+- **Hint:** reveals one at a time. It appears as a comment anchored to the line, without modifying the file. Hints are fixed and follow an order: they do not read what you wrote.
+- **Give up:** asks for confirmation. Opens the guide and compares your code with that of each step. It can be applied step by step; your previous version is kept in the session.
+- **Save attempt:** copies your changed files to `intentos/<date>-<exercise>/`.
+- **Reset / Finish:** goes back to the start, or deletes the session after confirming.
 
-Cerrar el navegador no pierde nada: la sesión sigue en "Continuar".
+Closing the browser loses nothing: the session stays under "Continue".
 
-## Arquitectura
+## Architecture
 
-### Lanzador
+### Launcher
 
-Un contenedor con un servidor Node pequeño y una página estática. Monta:
+A container with a small Node server and a static page. It mounts:
 
-- el repo en **solo lectura**, así que practicar no puede ensuciarlo;
-- `intentos/` con escritura, incluida en `.gitignore`;
-- el socket de Docker, para crear las sesiones.
+- the repo **read-only**, so practising cannot dirty it;
+- `intentos/` writable, included in `.gitignore`;
+- the Docker socket, to create the sessions.
 
-Publica un único puerto fijo en `127.0.0.1`, configurable con `STACKQUEST_PORT`, y reenvía por él el editor de cada sesión.
+It publishes a single fixed port on `127.0.0.1`, configurable with `STACKQUEST_PORT`, and forwards each session's editor through it.
 
-### Comprobaciones previas
+### Preflight checks
 
-Antes de crear una sesión revisa la conexión con Docker, la memoria, el disco y las redes. Si Docker no tiene rangos libres, prueba subredes propias que no choquen con las existentes. Si tampoco puede, explica el motivo y no borra nada.
+Before creating a session it checks the Docker connection, memory, disk and networks. If Docker has no free ranges, it tries its own subnets that do not collide with existing ones. If it still cannot, it explains why and deletes nothing.
 
-### Sesión
+### Session
 
-Cada sesión tiene un volumen propio con una copia del ejercicio, un contenedor de trabajo y los servicios que necesite, como PostgreSQL. La copia excluye pistas, resoluciones, `reference/` y los README con spoilers.
+Each session has its own volume with a copy of the exercise, a work container and the services it needs, such as PostgreSQL. The copy excludes hints, solutions, `reference/` and READMEs with spoilers.
 
-El editor, el lenguaje, los tests y el depurador comparten contenedor y ficheros. Así se evita el fallo actual de los labs 04, 05, 07 y 08, donde los tests usan una copia antigua del código.
+The editor, the language, the tests and the debugger share a container and files. This avoids the current bug in labs 04, 05, 07 and 08, where tests use an old copy of the code.
 
-El control de código fuente del editor queda desactivado: no hay cambios "pendientes de commit".
+The editor's source control is disabled: there are no changes "pending commit".
 
-Las aplicaciones web de los labs se ven en puertos libres publicados solo en `127.0.0.1`.
+The labs' web applications are reachable on free ports published only on `127.0.0.1`.
 
-### Imágenes de trabajo
+### Work images
 
-Cuatro imágenes sobre Debian con code-server: Java y Node, Python, PHP y Node, y web con Playwright. Incluyen las extensiones de Open VSX ya instaladas, la extensión de StackQuest y los ajustes del editor. No instalan nada al abrir una sesión.
+Four images on Debian with code-server: Java and Node, Python, PHP and Node, and web with Playwright. They include the Open VSX extensions already installed, the StackQuest extension and the editor settings. They install nothing when a session opens.
 
-La IA se quita con `chat.disableAIFeatures` y eliminando la extensión Copilot que trae code-server. El ajuste va en `Machine/settings.json`: en `User/settings.json` con un directorio propio no se aplicó en las pruebas. Los ajustes se restauran en cada sesión.
+AI is removed with `chat.disableAIFeatures` and by deleting the Copilot extension that code-server ships. The setting goes in `Machine/settings.json`: in `User/settings.json` with a custom directory it did not apply in the tests. Settings are restored on every session.
 
-### Extensión de StackQuest
+### StackQuest extension
 
-Pinta el enunciado, las pistas, los resultados y la guía dentro del editor. Pide cada pista o paso al lanzador en el momento de usarlo, de modo que el contenido no está en la sesión antes.
+Draws the statement, hints, results and guide inside the editor. It asks the launcher for each hint or step at the moment of use, so the content is not in the session beforehand.
 
-### Pantalla completa
+### Full screen
 
-El navegador solo la permite tras un clic, y ese clic es "Empezar". El editor va incrustado en la página para conservarla al cargar. En Chrome y Edge se captura `Esc` para que no saque de la pantalla completa mientras se programa. Si el navegador la rechaza, se sigue en la ventana normal con un botón para reintentar.
+The browser only allows it after a click, and that click is "Start". The editor is embedded in the page to keep it while loading. On Chrome and Edge `Esc` is captured so it does not leave full screen while coding. If the browser refuses, it continues in the normal window with a button to retry.
 
-### Seguridad
+### Security
 
-El socket de Docker da control total sobre Docker en ese equipo. Por eso el lanzador solo escucha en `127.0.0.1`, usa una cookie `SameSite=Strict` con un token por arranque, valida `Host` y `Origin`, y solo acepta ejercicios del catálogo, nunca comandos enviados por el navegador. Los contenedores de sesión no reciben el socket y tienen límite de memoria.
+The Docker socket gives full control over Docker on that machine. That is why the launcher only listens on `127.0.0.1`, uses a `SameSite=Strict` cookie with a per-start token, validates `Host` and `Origin`, and only accepts exercises from the catalogue, never commands sent by the browser. Session containers do not receive the socket and have a memory limit.
 
-## Formato de un ejercicio
+## Exercise format
 
 ```text
-lab-NN-.../exercises/E1-nombre/
-  exercise.yaml        título, nivel, minutos, imagen, servicios,
-                       fichero inicial, comando de test
-  es/statement.md      enunciado, ejemplos y criterios
-  <variante>/es/hints.yaml       pistas en orden: texto, fichero y ancla
-  <variante>/es/walkthrough.md   guía: diagnóstico, pasos, alternativas, errores
-  <variante>/steps/01.patch ...  código comentado de cada paso
+lab-NN-.../exercises/E1-name/
+  exercise.yaml        title, level, minutes, image, services,
+                       starting file, test command
+  en/statement.md      statement, examples and criteria
+  <variant>/en/hints.yaml       ordered hints: text, file and anchor
+  <variant>/en/walkthrough.md   guide: diagnosis, steps, alternatives, mistakes
+  <variant>/steps/01.patch ...  commented code for each step
 ```
 
-Una variante es un lenguaje o stack, como `python` o `java`. Todo ejercicio tiene al menos una.
+A variant is a language or stack, such as `python` or `java`. Every exercise has at least one.
 
-El ancla de una pista es un fragmento de código, no un número de línea. Si el usuario ya lo ha cambiado, la pista se muestra al principio del fichero.
+A hint's anchor is a snippet of code, not a line number. If the user has already changed it, the hint is shown at the top of the file.
 
-Se amplían los `exercise.yaml` que ya existen en el lab 10.
+The `exercise.yaml` files that already exist in lab 10 are extended.
 
-## Contribuciones
+## Contributions
 
-- Todo ejercicio o mejora externa entra por PR.
-- `main` se protege exigiendo PR y CI en verde; el propietario conserva la excepción para mantenimiento. Hoy no está protegida. Es un ajuste de GitHub y se pedirá permiso antes de activarlo.
-- La CI comprueba en cada ejercicio modificado que sus tests fallan al inicio, que aprueban tras aplicar todos los pasos y que no se rompe ningún otro test. Esto detecta tests imposibles y tests que aprueban con el defecto presente.
-- Se actualizan `LAB_SPEC.md`, `CONTRIBUTING.md`, la plantilla de PR, la guía editorial y `workspace-integrity.yml`, que hoy prohíben publicar resoluciones. Siguen prohibidos los intentos personales.
-- Los spoilers salen de los README. El del lab 02 explica hoy la causa de T1 a T4 en la parte visible.
+- Every external exercise or improvement comes in by PR.
+- `main` is protected by requiring a PR and green CI; the owner keeps the exception for maintenance. It is not protected today. It is a GitHub setting and permission will be asked before enabling it.
+- CI checks for each changed exercise that its tests fail at the start, pass after applying all the steps and that no other test breaks. This catches impossible tests and tests that pass with the defect present.
+- `LAB_SPEC.md`, `CONTRIBUTING.md`, the PR template, the editorial guide and `workspace-integrity.yml`, which currently forbid publishing solutions, are updated. Personal attempts are still forbidden.
+- Spoilers leave the READMEs. The lab 02 one currently explains the cause of T1 to T4 in the visible part.
 
-## Fases
+## Phases
 
-1. **Base y piloto:** lanzador, sesiones, extensión, CI y dos ejercicios completos: lab 10 E1 (Python y Java) y lab 01 E1 (con PostgreSQL).
-2. **Conversión:** labs 01, 02, 03, 06, 07 y el resto del 10.
-3. **Reparación y conversión:** labs 04, 05 y 09.
-   - 04 y 05: cuatro comprobaciones de frontend con el fallo escrito a mano.
-   - 05: un test aprueba con el filtro invertido, y el backend no es Laravel aunque la documentación lo diga.
-   - 09: el catálogo Angular no arranca en un clon limpio porque el montaje oculta sus dependencias.
-4. **Casos especiales:** lab 08, cuyos retos E1 y E2 tratan de la propia configuración de Compose, y los ejercicios SQL, que no tienen entorno de ejecución.
+1. **Base and pilot:** launcher, sessions, extension, CI and two complete exercises: lab 10 E1 (Python and Java) and lab 01 E1 (with PostgreSQL).
+2. **Conversion:** labs 01, 02, 03, 06, 07 and the rest of 10.
+3. **Repair and conversion:** labs 04, 05 and 09.
+   - 04 and 05: four frontend checks with the bug written by hand.
+   - 05: one test passes with the filter inverted, and the backend is not Laravel although the documentation says so.
+   - 09: the Angular catalogue does not start on a clean clone because the mount hides its dependencies.
+4. **Special cases:** lab 08, whose E1 and E2 challenges are about the Compose configuration itself, and the SQL exercises, which have no runtime.
 
-En la fase 1 se añade también `.gitattributes` para que los scripts funcionen en Linux al clonar desde Windows. Cada fase tiene su propio plan. Los README y el modo actual de uso siguen valiendo hasta que se convierta cada lab.
+Phase 1 also adds `.gitattributes` so that scripts work on Linux when cloned from Windows. Each phase has its own plan. The READMEs and the current way of use stay valid until each lab is converted.
 
-## Cuándo está lista la fase 1
+## When phase 1 is ready
 
-- En un equipo solo con Docker, git y navegador, `docker compose up` lleva al menú.
-- Los dos pilotos se pueden empezar, probar, resolver, reiniciar, guardar y abandonar.
-- Editar un fichero cambia el resultado de "Probar" sin reconstruir nada.
-- Tras una sesión completa, `git status` sale limpio, también después de guardar el intento.
-- No aparece ningún chat, panel ni comando de IA en el editor.
-- La sesión no contiene pistas ni resoluciones sin pedir.
-- Arranca con los rangos de red de Docker agotados.
-- Funciona en Windows y Linux. En macOS y ARM se comprueba antes de anunciar compatibilidad.
+- On a machine with only Docker, git and a browser, `docker compose up` leads to the menu.
+- Both pilots can be started, tested, solved, reset, saved and abandoned.
+- Editing a file changes the result of "Test" without rebuilding anything.
+- After a full session, `git status` is clean, also after saving the attempt.
+- No AI chat, panel or command appears in the editor.
+- The session contains no hints or solutions without asking.
+- It starts with Docker's network ranges exhausted.
+- It works on Windows and Linux. macOS and ARM are checked before announcing support.
 
-## Comprobado y por comprobar
+## Checked and to be checked
 
-**Comprobado el 2026-12-26 en Windows:** code-server 4.151.0 abre directamente el fichero del ejercicio; el ajuste oculta el chat; se instala la extensión de Python; funciona incrustado en otra página; un contenedor puede usar Docker con el repo en solo lectura; la copia en un volumen es editable; una subred propia evita el error de redes agotadas; la imagen de code-server existe para amd64 y arm64.
+**Checked on 2026-12-26 on Windows:** code-server 4.151.0 opens the exercise file directly; the setting hides the chat; the Python extension installs; it works embedded in another page; a container can use Docker with the repo read-only; the copy in a volume is editable; a custom subnet avoids the exhausted networks error; the code-server image exists for amd64 and arm64.
 
-**Comprobado después en Chromium 1248:** pantalla completa, captura de `Esc`, editor detrás del puerto único y ausencia de elementos de IA con los ajustes de máquina.
+**Checked afterwards on Chromium 1248:** full screen, `Esc` capture, editor behind the single port and no AI elements with the machine settings.
 
-**Por comprobar:** Firefox (no cargó en una prueba automatizada con versiones desparejadas), Safari, y arranque en Linux, macOS y ARM.
+**To be checked:** Firefox (it did not load in an automated test with mismatched versions), Safari, and startup on Linux, macOS and ARM.
 
-## Decisiones propias, a corregir si no encajan
+## Own decisions, to be corrected if they do not fit
 
-- Pistas y guías primero en español; el formato admite más idiomas.
-- Las imágenes se construyen en cada equipo. Publicarlas ya hechas queda para más adelante.
-- Las sesiones duran hasta que se terminan a mano.
-- Cronómetro y número de pistas usadas son informativos.
-- Una sola sesión activa a la vez; las demás quedan paradas para ahorrar memoria.
+- Hints and guides in one language first; the format admits more. (Superseded: English only.)
+- Images are built on each machine. Publishing prebuilt ones is left for later.
+- Sessions last until they are finished by hand.
+- Timer and number of hints used are informative.
+- Only one active session at a time; the others stay stopped to save memory.
 
-## A criterio de quien lo construya
+## At the builder's discretion
 
-Aspecto del menú, estructura interna del servidor, textos de la interfaz y valores de límites de memoria.
+Menu look, internal server structure, interface texts and memory limit values.

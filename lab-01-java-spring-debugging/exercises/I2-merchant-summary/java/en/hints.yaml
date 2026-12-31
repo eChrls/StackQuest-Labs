@@ -1,20 +1,20 @@
 - file: src/main/java/com/lab1/controller/PaymentController.java
   anchor: getCapturedTotal(@PathVariable String merchantId)
   text: >-
-    Esta consulta es el ejemplo más parecido. Sigue sus piezas: un tipo de respuesta, un método en el
-    controlador y un servicio que calcula.
+    This query is the closest example. Follow its pieces: a response type, a method in the controller
+    and a service that calculates.
 - file: src/main/java/com/lab1/controller/PaymentController.java
   anchor: getCapturedTotal(@PathVariable String merchantId)
   text: >-
-    Crea un tipo de respuesta propio, por ejemplo un `record` con los cuatro campos. No devuelvas la
-    entidad: el contrato de la API no debe cambiar cuando cambie la tabla.
+    Create a response type of its own, for example a `record` with the four fields. Do not return the
+    entity: the API contract must not change when the table changes.
 - file: src/main/java/com/lab1/repository/PaymentRepository.java
   anchor: findByMerchant_IdOrderByCreatedAtDesc
   text: >-
-    Con una sola lectura de los pagos del comercio puedes sacar las tres cifras en un bucle. Recuerda
-    que `BigDecimal.add` devuelve un valor nuevo.
+    A single read of the merchant's payments is enough to get all three figures in a loop. Remember that
+    `BigDecimal.add` returns a new value.
 - file: src/main/java/com/lab1/config/RestExceptionHandler.java
   anchor: handleNotFound(
   text: >-
-    «Sin pagos» y «no existe» no son lo mismo. Pregunta a `MerchantRepository` si el comercio existe y
-    lanza `ResourceNotFoundException`: aquí ya se convierte en un 404.
+    "No payments" and "does not exist" are not the same. Ask `MerchantRepository` whether the merchant
+    exists and throw `ResourceNotFoundException`: it is already turned into a 404 here.

@@ -1,27 +1,27 @@
-# Eventos equilibrados
+# Balanced events
 
-El registro de eventos marca con símbolos dónde empieza y termina cada bloque. Antes de procesar una línea hay que comprobar que **todos los bloques se cierran, y en el orden correcto**.
+The event log marks with symbols where each block starts and ends. Before processing a line you have to check that **every block is closed, and in the right order**.
 
-Implementa la función: devuelve verdadero si la línea está equilibrada y falso si no.
+Implement the function: return true if the line is balanced and false if not.
 
-Los pares son `()`, `[]`, `{}` y `<>`.
+The pairs are `()`, `[]`, `{}` and `<>`.
 
-## Ejemplo
+## Example
 
-| Línea | Resultado | Motivo |
+| Line | Result | Reason |
 |---|---|---|
-| `PAYMENT[AUTH{OK}]` | equilibrada | cada bloque se cierra dentro del que lo contiene |
-| `([)]` | no | los corchetes y los paréntesis se cruzan |
-| `((` | no | quedan bloques abiertos |
-| *(vacía)* | equilibrada | no hay nada sin cerrar |
+| `PAYMENT[AUTH{OK}]` | balanced | every block closes inside the one that contains it |
+| `([)]` | no | brackets and parentheses cross |
+| `((` | no | blocks are left open |
+| *(empty)* | balanced | there is nothing left unclosed |
 
-## Reglas
+## Rules
 
-- El texto normal se ignora.
-- Un cierre debe corresponder al último bloque que sigue abierto.
+- Ordinary text is ignored.
+- A closing symbol must match the latest block that is still open.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- La línea se recorre una sola vez: coste **O(n)**.
-- Sabes explicar por qué no basta con contar símbolos.
+- All the exercise tests are green.
+- The line is traversed only once: **O(n)**.
+- You can explain why counting symbols is not enough.

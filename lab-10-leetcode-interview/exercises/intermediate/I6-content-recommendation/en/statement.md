@@ -1,36 +1,36 @@
-# Recomendación de contenido
+# Content recommendation
 
-Una plataforma de vídeo quiere ordenar su catálogo para cada persona: **primero las categorías que más le interesan y después el resto**.
+A video platform wants to order its catalogue for each person: **first the categories they care most about, then the rest**.
 
-Implementa `getRecommendations`. Recibe cuatro listas, paralelas de dos en dos:
+Implement `getRecommendations`. It receives four lists, parallel in pairs:
 
-- las categorías que la persona ya ha visto y la relevancia de cada una;
-- los títulos disponibles y la categoría de cada uno.
+- the categories the person has already watched and the relevance of each one;
+- the available titles and the category of each one.
 
-Devuelve una única lista con los títulos ordenados.
+Return a single list with the titles in order.
 
-## Ejemplo
+## Example
 
-| Categoría vista | Relevancia |
+| Watched category | Relevance |
 |---|---|
 | Backend | 300 |
 | Music | 120 |
 
-| Título | Docker | Jazz | API | Yoga | Piano | Running |
+| Title | Docker | Jazz | API | Yoga | Piano | Running |
 |---|---|---|---|---|---|---|
-| Categoría | Backend | Music | Backend | Fitness | Music | Health |
+| Category | Backend | Music | Backend | Fitness | Music | Health |
 
-Resultado: `API, Docker, Jazz, Piano, Yoga, Running`.
+Result: `API, Docker, Jazz, Piano, Yoga, Running`.
 
-## Reglas
+## Rules
 
-- Las categorías vistas van primero, de mayor a menor relevancia.
-- Las no vistas van después, en orden alfabético.
-- Dentro de cada categoría, los títulos van en orden alfabético.
-- Puede haber 200.000 categorías y 200.000 títulos. Las relevancias no se repiten.
+- Watched categories go first, from highest to lowest relevance.
+- Unwatched ones go after, in alphabetical order.
+- Within each category, titles are in alphabetical order.
+- There can be 200,000 categories and 200,000 titles. Relevances are not repeated.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde, incluido el de 200.000 elementos.
-- No buscas repetidamente en la lista de categorías vistas.
-- Sabes explicar el coste de cada ordenación.
+- All the exercise tests are green, including the one with 200,000 elements.
+- You do not search the watched categories list over and over.
+- You can explain the cost of each sort.

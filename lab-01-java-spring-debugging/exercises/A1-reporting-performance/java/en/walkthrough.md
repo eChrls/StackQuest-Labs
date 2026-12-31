@@ -1,32 +1,32 @@
-# Guía: rendimiento de informes en PostgreSQL
+# Guide: reporting performance in PostgreSQL
 
-## Qué te están preguntando
+## What you are being asked
 
-Mejorar algo que funciona, **con pruebas y sin romperlo**. Decir «ahora va más rápido» no basta: hay que mostrar qué ha cambiado en el trabajo que se hace.
+To improve something that works, **with evidence and without breaking it**. Saying "it is faster now" is not enough: you have to show what changed in the work being done.
 
-## Diagnóstico
+## Diagnosis
 
-El servicio pide todos los pagos del comercio y los recorre. Hibernate crea un objeto por fila. El coste crece con los pagos, aunque la respuesta siempre tenga tres números.
+The service asks for every payment of the merchant and loops over them. Hibernate creates one object per row. The cost grows with the payments, although the response always has three numbers.
 
-## Paso 1: Que sume PostgreSQL
+## Step 1: Let PostgreSQL do the adding
 
-Una única consulta calcula las tres cifras con agregados condicionales. El resultado llega en `MerchantTotals`, una interfaz que Spring Data rellena con los alias de la consulta.
+A single query calculates all three figures with conditional aggregates. The result arrives in `MerchantTotals`, an interface that Spring Data fills from the aliases of the query.
 
-Dos detalles:
+Two details:
 
-- `count(case when … then 1 end)` cuenta solo las filas que cumplen, porque ignora los nulos.
-- `sum` sin filas devuelve nulo. `coalesce(…, 0)` lo convierte en cero.
+- `count(case when … then 1 end)` counts only the rows that match, because it ignores nulls.
+- `sum` over no rows returns null. `coalesce(…, 0)` turns it into zero.
 
-Al ser una sola consulta, las tres cifras corresponden al mismo instante.
+Because it is a single query, the three figures belong to the same instant.
 
-El test propio que añadiste en I2 cambia: simulaba la lista de pagos y ahora simula los totales. La regla de qué estados cuentan ha pasado a la consulta, y la cubre el test con base de datos.
+The test you added in I2 changes: it used to fake the list of payments and now it fakes the totals. The rule about which statuses count has moved into the query, and the test with a database covers it.
 
-## Paso 2: Un índice, después de mirar el plan
+## Step 2: An index, after looking at the plan
 
-Con pocas filas, PostgreSQL recorre la tabla entera y hace bien. Para decidir hay que probar con volumen. En el terminal, dentro de `psql`:
+With few rows, PostgreSQL scans the whole table, and that is the right choice. To decide, you need volume. In the terminal, inside `psql`:
 
 ```sql
-INSERT INTO merchants SELECT 'C' || g, 'Comercio ' || g FROM generate_series(1, 200) g;
+INSERT INTO merchants SELECT 'C' || g, 'Merchant ' || g FROM generate_series(1, 200) g;
 INSERT INTO payments
 SELECT gen_random_uuid(), 'C' || (g % 200 + 1), 10.00,
        CASE WHEN g % 7 = 0 THEN 'FAILED' ELSE 'CAPTURED' END, 'REF', now()
@@ -40,27 +40,27 @@ SELECT count(*) FILTER (WHERE status = 'CAPTURED'),
 FROM payments WHERE merchant_id = 'C7';
 ```
 
-Aparece un nodo `Aggregate`: la suma se hace en la base de datos. Debajo hay un recorrido secuencial (`Seq Scan`) que lee las 300.000 filas para quedarse con 1.500. Eso sí justifica un índice por comercio.
+An `Aggregate` node appears: the sum happens in the database. Below it there is a sequential scan (`Seq Scan`) that reads all 300,000 rows to keep 1,500. That does justify an index by merchant.
 
-El índice empieza por `merchant_id`, porque es el filtro, e incluye `status` y `amount` para poder responder sin ir a la tabla. PostgreSQL no crea índices por tener una clave ajena, y por eso faltaba.
+The index starts with `merchant_id`, because it is the filter, and includes `status` and `amount` so it can answer without going to the table. PostgreSQL does not create indexes just because there is a foreign key, which is why it was missing.
 
-Crea el índice a mano en `psql`, ejecuta `VACUUM payments;` y repite el `EXPLAIN`. Ahora aparece un `Index Only Scan`. En nuestra prueba pasó de leer 2.806 bloques a 11.
+Create the index by hand in `psql`, run `VACUUM payments;` and repeat the `EXPLAIN`. Now an `Index Only Scan` appears. In our test it went from reading 2,806 blocks to 11.
 
-Sin el `VACUUM`, PostgreSQL aún visita la tabla para comprobar que cada fila es visible, y la mejora es mucho menor: unos 1.510 bloques. En producción lo hace solo, con `autovacuum`.
+Without the `VACUUM`, PostgreSQL still visits the table to check that each row is visible, and the gain is much smaller: about 1,510 blocks. In production `autovacuum` does this on its own.
 
-## Errores habituales
+## Common mistakes
 
-- Hacer tres consultas: más viajes y cifras de momentos distintos.
-- Demostrar la mejora con un cronómetro en tu ordenador.
-- Añadir el índice sin mirar el plan. Cada índice ocupa espacio y hace más lentas las escrituras.
-- Olvidar `coalesce`: un comercio sin pagos devolvería un total nulo.
+- Running three queries: more round trips and figures from different moments.
+- Proving the improvement with a stopwatch on your computer.
+- Adding the index without looking at the plan. Every index takes space and slows writes down.
+- Forgetting `coalesce`: a merchant without payments would return a null total.
 
-## Alternativas
+## Alternatives
 
-Con un volumen muy alto se guardan los totales ya calculados, en una tabla que se actualiza con cada pago o en una vista materializada. A cambio pueden ir con retraso o crear esperas al escribir.
+At very high volume the totals are stored already calculated, in a table updated with each payment or in a materialised view. In exchange they can lag behind or cause waits on write.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cuándo no usaría PostgreSQL el índice?** Cuando un comercio tiene una gran parte de la tabla: leerla entera sale más barato.
-- **¿Cómo lo crearías en producción?** Con `CREATE INDEX CONCURRENTLY`, para no bloquear las escrituras. No puede ir dentro de una transacción, así que esa migración se configura aparte.
-- **¿Cómo lo vigilarías?** Con `pg_stat_statements` y el tiempo del percentil 95 de esta consulta.
+- **When would PostgreSQL not use the index?** When a merchant owns a large part of the table: reading it all is cheaper.
+- **How would you create it in production?** With `CREATE INDEX CONCURRENTLY`, so that writes are not blocked. It cannot run inside a transaction, so that migration is configured separately.
+- **How would you monitor it?** With `pg_stat_statements` and the 95th percentile time of this query.

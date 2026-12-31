@@ -1,33 +1,33 @@
-# Guía: una referencia nula rompe la respuesta
+# Guide: a null reference breaks the response
 
-## Qué te están preguntando
+## What you are being asked
 
-Saber leer una traza y distinguir entre un **dato incorrecto** y un **código que no contempla un dato válido**. Aquí es lo segundo.
+To read a stack trace and tell **wrong data** apart from **code that does not handle valid data**. This is the second.
 
-## Diagnóstico
+## Diagnosis
 
-La excepción es `NullPointerException`, y la primera línea propia de la traza está en `PaymentMapper.toResponse`. Eso descarta el controlador, la consulta y la base de datos: el pago ya se había leído.
+The exception is a `NullPointerException`, and the first line of your own code in the trace is in `PaymentMapper.toResponse`. That rules out the controller, the query and the database: the payment had already been read.
 
-La línea llama a `trim()` sobre `getProviderReference()`. En los pagos cobrados hay texto; en el pendiente hay `null`, y no se puede llamar a un método sobre `null`.
+The line calls `trim()` on `getProviderReference()`. Captured payments hold text; the pending one holds `null`, and you cannot call a method on `null`.
 
-## Paso 1: Aceptar que la referencia puede faltar
+## Step 1: Accept that the reference may be missing
 
-Se guarda la referencia en una variable y solo se limpia si existe. Si es nula, la respuesta también queda sin ella, que es justo lo que ocurre en la realidad.
+The reference is stored in a variable and cleaned only if it exists. If it is null, the response has none either, which is exactly what happens in reality.
 
-La comprobación va en el conversor porque es quien da por hecho que siempre hay texto. Es un cambio pequeño y no afecta a los demás campos.
+The check belongs in the mapper because the mapper assumes there is always text. It is a small change and does not affect the other fields.
 
-## Errores habituales
+## Common mistakes
 
-- Devolver `""` o `"N/A"`: quien consuma la API tendrá que adivinar qué significa.
-- Rellenar la referencia en la base de datos: oculta que el pago está pendiente.
-- Capturar `NullPointerException`: esconde este fallo y cualquier otro parecido.
+- Returning `""` or `"N/A"`: whoever consumes the API has to guess what it means.
+- Filling in the reference in the database: it hides that the payment is pending.
+- Catching `NullPointerException`: it hides this bug and any similar one.
 
-## Alternativas
+## Alternatives
 
-- `Optional.ofNullable(...).map(String::trim).orElse(null)` hace lo mismo. Es cuestión de estilo.
-- Limpiar los espacios al **guardar** el pago evita repetirlo en cada lectura, pero los datos antiguos seguirían sin limpiar.
+- `Optional.ofNullable(...).map(String::trim).orElse(null)` does the same. It is a matter of style.
+- Trimming spaces when the payment is **saved** avoids repeating it on every read, but old data would stay untrimmed.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿`null` u omitir el campo?** Este proyecto omite los nulos en el JSON. Lo importante es que sea igual en toda la API y esté documentado.
-- **¿Cómo evitarías que se repita?** Con anotaciones como `@Nullable` y un análisis estático que avise al compilar.
+- **`null`, or omit the field?** This project omits nulls in the JSON. What matters is that it is the same across the whole API and is documented.
+- **How would you stop it happening again?** With annotations such as `@Nullable` and static analysis that warns at compile time.

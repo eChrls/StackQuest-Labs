@@ -8,7 +8,7 @@
 -        PaymentStatus paymentStatus = status == null ? null : PaymentStatus.valueOf(status);
 -        return paymentService.getPaymentsByMerchant(merchantId, paymentStatus).stream().map(paymentMapper::toResponse).toList();
 +    public List<PaymentResponse> getPaymentsByMerchant(@PathVariable String merchantId, @RequestParam(required = false) PaymentStatus status) {
-+        // Spring convierte el texto en PaymentStatus y responde 400 si no existe.
++        // Spring turns the text into a PaymentStatus and answers 400 if it does not exist.
 +        return paymentService.getPaymentsByMerchant(merchantId, status).stream().map(paymentMapper::toResponse).toList();
      }
  

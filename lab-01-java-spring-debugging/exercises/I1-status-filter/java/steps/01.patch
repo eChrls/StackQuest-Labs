@@ -5,7 +5,7 @@
              return paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId);
          }
 -        return paymentRepository.findByMerchant_IdOrderByCreatedAtDesc(merchantId);
-+        // Filtra PostgreSQL: solo llegan a memoria los pagos pedidos.
++        // PostgreSQL does the filtering: only the requested payments reach memory.
 +        return paymentRepository.findByMerchant_IdAndStatusOrderByCreatedAtDesc(merchantId, status);
      }
  

@@ -1,34 +1,34 @@
-# Resumen de transacciones
+# Transaction summary
 
-Cada noche llega un fichero con las transacciones del día y el equipo financiero necesita saber **cuánto dinero aprobado ha movido cada usuario**.
+Every night a file with the day's transactions arrives, and the finance team needs to know **how much approved money each user has moved**.
 
-Cada línea tiene cuatro campos separados por `|`:
+Each line has four fields separated by `|`:
 
 ```text
-fecha|usuario|importe|ESTADO
+date|user|amount|STATUS
 ```
 
-Implementa la función y devuelve el total aprobado de cada usuario.
+Implement the function and return the approved total for each user.
 
-## Ejemplo
+## Example
 
-| Línea | ¿Cuenta? |
+| Line | Counts? |
 |---|---|
-| `2026-08-20T10:00\|user-1\|25.50\|APPROVED` | sí |
-| `2026-08-20T10:02\|user-2\|40.00\|DECLINED` | no, está rechazada |
-| `2026-08-20T10:05\|user-1\|15.50\|APPROVED` | sí |
+| `2026-08-20T10:00\|user-1\|25.50\|APPROVED` | yes |
+| `2026-08-20T10:02\|user-2\|40.00\|DECLINED` | no, it is declined |
+| `2026-08-20T10:05\|user-1\|15.50\|APPROVED` | yes |
 
-Resultado: `user-1` con `41.00`.
+Result: `user-1` with `41.00`.
 
-## Reglas
+## Rules
 
-- Solo cuentan las líneas con el estado exacto `APPROVED`, en mayúsculas.
-- Un usuario sin transacciones aprobadas no aparece en el resultado.
-- Una línea mal formada, con otro número de campos o un importe que no es un número, se ignora sin detener el resto.
-- El total debe ser exacto: `Decimal` en Python o `BigDecimal` en Java.
+- Only lines with the exact status `APPROVED`, in upper case, count.
+- A user with no approved transactions does not appear in the result.
+- A malformed line, with a different number of fields or an amount that is not a number, is ignored without stopping the rest.
+- The total must be exact: `Decimal` in Python or `BigDecimal` in Java.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- El fichero se recorre una sola vez.
-- Sabes explicar por qué no usas coma flotante para dinero.
+- All the exercise tests are green.
+- The file is traversed only once.
+- You can explain why you do not use floating point for money.

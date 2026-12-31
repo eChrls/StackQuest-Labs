@@ -1,37 +1,37 @@
-# Guía: combinación de recompensas
+# Guide: reward combination
 
-## Qué te están preguntando
+## What you are being asked
 
-Es el *cambio de monedas* con el mínimo de piezas. Se evalúa si detectas que la idea más natural, coger siempre la más grande, da resultados incorrectos.
+This is *coin change* with the fewest pieces. It assesses whether you notice that the most natural idea, always taking the largest, gives wrong results.
 
-Con `1, 3, 4` y 6 puntos, empezar por el 4 obliga a seguir con 1 + 1: tres recompensas. Pero 3 + 3 son dos. Con otros valores, como `1, 5, 10, 25`, la idea sí funciona, y por eso engaña.
+With `1, 3, 4` and 6 points, starting with the 4 forces you to carry on with 1 + 1: three rewards. But 3 + 3 is two. With other values, such as `1, 5, 10, 25`, the idea does work, which is why it deceives.
 
-## Paso 1: Resolver todas las cantidades, de menor a mayor
+## Step 1: Solve every amount, from smallest to largest
 
-`fewest[p]` es el mínimo de recompensas que suman `p` puntos. Para calcularlo se prueba cada recompensa como **última** elegida: si vale `r`, antes había `p - r` puntos, y ese mínimo ya se conoce. Se toma la mejor opción y se suma uno.
+`fewest[p]` is the minimum number of rewards that add up to `p` points. To calculate it, try each reward as the **last** one chosen: if it is worth `r`, there were `p - r` points before, and that minimum is already known. Take the best option and add one.
 
-El punto de partida es `fewest[0] = 0`: para cero puntos no hace falta nada.
+The starting point is `fewest[0] = 0`: nothing is needed for zero points.
 
-El resto empieza en puntos + 1, un valor que ninguna solución real alcanza. Usar `Integer.MAX_VALUE` sería un error: al sumarle uno se desborda y pasa a ser negativo.
+The rest start at points + 1, a value no real solution reaches. Using `Integer.MAX_VALUE` would be a mistake: adding one overflows it and it turns negative.
 
-## Paso 2: Reconocer lo imposible
+## Step 2: Recognise the impossible
 
-Si la cantidad pedida conserva el valor inicial, ninguna combinación llega a ella y se devuelve `-1`. Comprobarlo al final, y no dentro del bucle, mantiene sencillo el cálculo.
+If the requested amount keeps the initial value, no combination reaches it and `-1` is returned. Checking it at the end, and not inside the loop, keeps the calculation simple.
 
-El coste es **O(puntos × recompensas)** en tiempo y **O(puntos)** en memoria.
+The cost is **O(points × rewards)** time and **O(points)** memory.
 
-## Errores habituales
+## Common mistakes
 
-- Elegir siempre la recompensa más grande.
-- Probar todas las combinaciones con recursión sin guardar resultados: repite los mismos cálculos miles de veces.
-- Olvidar que con 0 puntos la respuesta es 0 y no `-1`.
+- Always picking the largest reward.
+- Trying every combination with recursion without storing results: it repeats the same calculations thousands of times.
+- Forgetting that with 0 points the answer is 0 and not `-1`.
 
-## Alternativas
+## Alternatives
 
-La misma idea se puede escribir de forma recursiva guardando los resultados. Es más parecida al razonamiento, pero con muchos puntos puede agotar la pila de llamadas.
+The same idea can be written recursively while storing the results. It is closer to the reasoning, but with many points it can exhaust the call stack.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cómo dirías qué recompensas usar?** Guardando para cada cantidad la última elegida y volviendo hacia atrás.
-- **¿Y si preguntan de cuántas formas se puede sumar?** Se suman las opciones en lugar de tomar la mínima, y el bucle de recompensas pasa a ser el exterior para no contar el mismo grupo en distinto orden.
-- **¿Y si cada recompensa solo se puede usar una vez?** Se recorre la tabla de mayor a menor para cada recompensa.
+- **How would you say which rewards to use?** By storing the last one chosen for each amount and walking back.
+- **What if they ask in how many ways it can be added up?** Add the options instead of taking the minimum, and make the rewards loop the outer one so that the same group is not counted in a different order.
+- **What if each reward can only be used once?** Walk the table from largest to smallest for each reward.

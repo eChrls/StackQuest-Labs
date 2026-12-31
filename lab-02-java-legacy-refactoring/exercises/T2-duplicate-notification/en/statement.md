@@ -1,26 +1,26 @@
-# Notificación duplicada
+# Duplicate notification
 
-Al procesar un pago se avisa al comercio **una vez**.
+When a payment is processed, the merchant is notified **once**.
 
-## Qué pasa
+## What happens
 
-Algunos comercios reciben dos avisos del mismo pago. Solo ocurre con los pagos que tienen referencia del proveedor. El pago y su auditoría son correctos.
+Some merchants receive two notifications for the same payment. It only happens with payments that have a provider reference. The payment and its audit record are correct.
 
-## Qué debería pasar
+## What should happen
 
-Un aviso por pago procesado, con referencia o sin ella.
+One notification per processed payment, with or without a reference.
 
-## Reglas
+## Rules
 
-- No cambies el servicio de avisos: envía lo que se le pide.
-- El resto del proceso se queda igual.
+- Do not change the notification service: it sends what it is asked to.
+- The rest of the process stays the same.
 
-## Cómo investigar
+## How to investigate
 
-1. Pulsa **Probar** y lee el fallo: Mockito dice cuántas llamadas esperaba y dónde se hizo cada una.
-2. Sigue el camino de un pago con referencia y el de uno sin ella.
+1. Press **Test** and read the failure: Mockito says how many calls it expected and where each one was made.
+2. Follow the path of a payment with a reference and that of one without.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Los tests del ejercicio están en verde.
-- Sabes explicar por qué el resultado del método no permitía ver el fallo.
+- The exercise tests are green.
+- You can explain why the method's result did not reveal the bug.

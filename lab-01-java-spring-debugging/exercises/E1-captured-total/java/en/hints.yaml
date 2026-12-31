@@ -1,14 +1,14 @@
 - file: src/main/java/com/lab1/service/PaymentService.java
   anchor: BigDecimal calculateCapturedTotal(
   text: >-
-    Antes de cambiar nada, compara el total que esperabas con el que llega. ¿Es una suma incompleta o
-    parece que nunca se haya sumado nada?
+    Before changing anything, compare the total you expected with the one you get. Is it an incomplete
+    sum, or does it look as if nothing was ever added?
 - file: src/main/java/com/lab1/service/PaymentService.java
   anchor: total.add(payment.getAmount())
   text: >-
-    Detén la ejecución aquí y avanza una línea. ¿Qué vale total antes y después de pasar por ella?
+    Pause execution here and step one line. What is total worth before and after it?
 - file: src/main/java/com/lab1/service/PaymentService.java
   anchor: total.add(payment.getAmount())
   text: >-
-    BigDecimal es inmutable, igual que String. Una operación nunca cambia el objeto: devuelve otro.
-    ¿Dónde acaba aquí ese resultado?
+    BigDecimal is immutable, like String. An operation never changes the object: it returns another one.
+    Where does that result end up here?

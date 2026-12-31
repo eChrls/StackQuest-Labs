@@ -2,8 +2,6 @@
 
 # StackQuest Labs
 
-[Español](README.es.md)
-
 StackQuest Labs is a collection of Docker-first, repository-based technical challenges. Each Lab is an unfamiliar project to run, inspect, debug, test, refactor and explain. The goal is to learn new stacks and technologies, practise production-minded engineering, solve realistic problems and prepare for technical interviews.
 
 The current ten Labs are the initial content set. They deliberately include observable baseline failures: reproduce the symptom, form a hypothesis, use tests and logs, make a small change, and explain the trade-off. See each local README for candidate guidance, acceptance criteria, Hint 1/2/3, guided debugging, mentor spoilers, troubleshooting and validation evidence.
@@ -25,16 +23,16 @@ The current ten Labs are the initial content set. They deliberately include obse
 
 ## Play in the browser
 
-You only need Docker. From the repository folder, open `start.cmd` on Windows or run `./start.sh` on macOS and Linux. You can also run `docker compose up --build` and open <http://localhost:17300>. The interface and the guides are in Spanish for now.
+You only need Docker. From the repository folder, open `start.cmd` on Windows or run `./start.sh` on macOS and Linux. You can also run `docker compose up --build` and open <http://localhost:17300>.
 
 Pick an exercise and a full-screen VS Code without AI opens with the code ready. You do not need VS Code installed, and your settings are not touched.
 
-- **Probar** runs the exercise tests.
-- **Pista** adds a comment next to the code with the next step, from vague to concrete.
-- **Me rindo** opens the solution explained step by step. Your version is kept.
-- **Guardar copia** writes your changes to `intentos/`, which Git ignores. Otherwise your code disappears when you finish the session.
+- **Test** runs the exercise tests.
+- **Hint** adds a comment next to the code with the next step, from vague to concrete.
+- **Give up** opens the solution explained step by step. Your version is kept.
+- **Save copy** writes your changes to `intentos/`, which Git ignores. Otherwise your code disappears when you finish the session.
 
-Lab 01 E1 (Java) and Lab 10 E1 (Python and Java) can be played this way so far. The others are still available from their READMEs.
+The menu shows which exercises can be played this way. The others are available from their Lab READMEs.
 
 The first run downloads a few gigabytes. Java exercises need about 4 GB of memory for Docker. The launcher uses the Docker socket, which gives it control over Docker on your machine, so it only listens on `127.0.0.1` and mounts the repository read-only. If the port is taken, set `STACKQUEST_PORT`. With rootless Docker, set `DOCKER_SOCKET` to your socket path.
 
@@ -48,7 +46,7 @@ Labs that need visual debugging include tracked `.devcontainer/devcontainer.json
 
 ## Contributing
 
-These nine Labs are the initial content, not a closed curriculum. Any contributor can add Easy, Intermediate, Advanced or specialised challenges to any Lab. New work should preserve the canonical directory structure, deterministic local execution, independent observable defects, progressive hints, acceptance criteria, tests, troubleshooting, mentor guidance and Agent Continuity described in [LAB_SPEC](docs/LAB_SPEC.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
+These ten Labs are the initial content, not a closed curriculum. Any contributor can add Easy, Intermediate, Advanced or specialised challenges to any Lab. New work should preserve the canonical directory structure, deterministic local execution, independent observable defects, progressive hints, acceptance criteria, tests, troubleshooting, mentor guidance and Agent Continuity described in [LAB_SPEC](docs/LAB_SPEC.md). See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
 
 The editorial rationale is documented in the [Interview Research & Editorial Guide](docs/INTERVIEW_RESEARCH_AND_EDITORIAL_GUIDE.md). [ROADMAP.md](docs/ROADMAP.md) is reserved for future project ideas, not construction history.
 

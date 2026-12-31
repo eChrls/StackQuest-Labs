@@ -1,33 +1,33 @@
-# Guía: un pago capturado no se reconoce
+# Guide: a captured payment is not recognised
 
-## Qué te están preguntando
+## What you are being asked
 
-La diferencia entre **identidad** e **igualdad** en Java, y si sabes investigar un fallo que solo aparece con datos reales.
+The difference between **identity** and **equality** in Java, and whether you can investigate a bug that only shows up with real data.
 
-## Diagnóstico
+## Diagnosis
 
-El depurador muestra `currentStatus = "CAPTURED"` y aun así `currentStatus == CAPTURED` da `false`. Con objetos, `==` no compara el texto: pregunta si las dos variables apuntan al mismo objeto.
+The debugger shows `currentStatus = "CAPTURED"` and yet `currentStatus == CAPTURED` gives `false`. With objects, `==` does not compare the text: it asks whether both variables point to the same object.
 
-¿Por qué funcionaba en los tests hechos a mano? Java guarda una sola copia de los textos escritos en el código. El `"CAPTURED"` del test y el de la constante son el mismo objeto, y `==` acierta por casualidad. El que llega de PostgreSQL se crea al leer la fila: mismo contenido, otro objeto.
+Why did it work in the hand-made tests? Java keeps a single copy of the strings written in the code. The `"CAPTURED"` in the test and the one in the constant are the same object, and `==` is right by chance. The one coming from PostgreSQL is created when the row is read: same content, different object.
 
-## Paso 1: Comparar el contenido
+## Step 1: Compare the content
 
-Las dos comparaciones pasan a `CAPTURED.equals(currentStatus)`. Con la constante delante, un estado nulo da `false` en lugar de una excepción. Es la misma forma que ya usaban las demás condiciones de la clase.
+Both comparisons become `CAPTURED.equals(currentStatus)`. With the constant first, a null status gives `false` instead of an exception. It is the same form the other conditions in the class already used.
 
-Hay que cambiar **las dos**. Si arreglas solo la segunda, los pagos con referencia se procesan por otra ruta y el comercio no recibe el aviso. Si arreglas solo la primera, se rechazan los que no tienen referencia.
+**Both** have to change. If you fix only the second, payments with a reference are processed by another route and the merchant gets no notification. If you fix only the first, the ones without a reference are rejected.
 
-## Errores habituales
+## Common mistakes
 
-- Cambiar solo la línea que lanza el error.
-- Llamar a `intern()` para que `==` funcione: oculta el problema.
-- Culpar a los datos y añadir `trim()` o `toUpperCase()` sin haber visto que hagan falta.
-- Quitar la comprobación: se procesarían pagos con estados desconocidos.
+- Changing only the line that throws the error.
+- Calling `intern()` so that `==` works: it hides the problem.
+- Blaming the data and adding `trim()` or `toUpperCase()` without having seen that they are needed.
+- Removing the check: payments in unknown statuses would be processed.
 
-## Alternativas
+## Alternatives
 
-- **Un `enum` para el estado:** cada valor es único, así que `==` es correcto y el compilador detecta los errores de escritura. Es la mejor opción a la larga, pero toca la entidad y su conversión, y no cabe en una corrección urgente.
+- **An `enum` for the status:** every value is unique, so `==` is correct and the compiler catches typos. It is the best option in the long run, but it touches the entity and its conversion, and does not fit in an urgent fix.
 
-## Preguntas que pueden seguir
+## Follow-up questions
 
-- **¿Cómo lo habrías detectado antes?** Con un test que lea de la base de datos, o con el aviso que dan herramientas como SpotBugs o el propio editor.
-- **¿Pasa igual con `Integer`?** Sí, y engaña más: Java reutiliza los valores de -128 a 127, así que `==` parece funcionar con números pequeños.
+- **How could you have caught it earlier?** With a test that reads from the database, or with the warning from tools such as SpotBugs or the editor itself.
+- **Does the same happen with `Integer`?** Yes, and it is more deceptive: Java reuses the values from -128 to 127, so `==` seems to work with small numbers.

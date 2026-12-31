@@ -5,12 +5,12 @@
      target, returning any one valid pair is acceptable.
      """
 -    raise NotImplementedError("Implement find_pair for ticket E1")
-+    # El primer bucle elige una transacción; el segundo, todas las que van después.
++    # The first loop picks a transaction; the second, every one that comes after it.
 +    for i in range(len(amounts)):
-+        # Empezar en i + 1 evita usar la misma transacción dos veces
-+        # y deja los índices ordenados de menor a mayor.
++        # Starting at i + 1 avoids using the same transaction twice
++        # and keeps the indices in ascending order.
 +        for j in range(i + 1, len(amounts)):
 +            if amounts[i] + amounts[j] == target:
 +                return i, j
-+    # Hemos probado todas las parejas y ninguna suma el objetivo.
++    # Every pair has been tried and none adds up to the target.
 +    return None

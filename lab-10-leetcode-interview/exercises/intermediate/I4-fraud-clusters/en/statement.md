@@ -1,10 +1,10 @@
-# Grupos de fraude
+# Fraud clusters
 
-El sistema antifraude pinta los pagos en una cuadrícula: `1` es sospechoso y `0` es limpio. Los sospechosos que se tocan suelen venir del mismo ataque, así que el equipo quiere saber **cuántos grupos distintos hay**.
+The anti-fraud system draws payments on a grid: `1` is suspicious and `0` is clean. Suspicious ones that touch each other usually come from the same attack, so the team wants to know **how many distinct clusters there are**.
 
-Implementa la función y devuelve el número de grupos.
+Implement the function and return the number of clusters.
 
-## Ejemplo
+## Example
 
 ```text
 1 1 0 0
@@ -13,16 +13,16 @@ Implementa la función y devuelve el número de grupos.
 0 0 0 1
 ```
 
-Resultado: `3`. El bloque de cuatro es un grupo, y las otras dos celdas solo se tocan en diagonal.
+Result: `3`. The block of four is one cluster, and the other two cells only touch diagonally.
 
-## Reglas
+## Rules
 
-- Dos celdas están unidas si se tocan en horizontal o en vertical, nunca en diagonal.
-- Un grupo puede tener cualquier forma, y una celda suelta también es un grupo.
-- Una cuadrícula vacía tiene `0` grupos.
+- Two cells are connected if they touch horizontally or vertically, never diagonally.
+- A cluster can have any shape, and a single cell is also a cluster.
+- An empty grid has `0` clusters.
 
-## Se considera resuelto cuando
+## Solved when
 
-- Todos los tests del ejercicio están en verde.
-- Cada celda se procesa un número fijo de veces: coste **O(filas × columnas)**.
-- Sabes explicar cuándo marcas una celda como vista y por qué en ese momento.
+- All the exercise tests are green.
+- Each cell is processed a fixed number of times: **O(rows × columns)**.
+- You can explain when you mark a cell as visited and why at that moment.

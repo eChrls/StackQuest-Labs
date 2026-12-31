@@ -21,7 +21,7 @@
 +            if (pairs.containsValue(symbol)) {
 +                opened.push(symbol);
 +            } else if (pairs.containsKey(symbol)) {
-+                // Un cierre solo es válido si corresponde a la última apertura.
++                // A closing event is only valid if it matches the latest opening one.
 +                if (opened.isEmpty() || !opened.pop().equals(pairs.get(symbol))) {
 +                    return false;
 +                }

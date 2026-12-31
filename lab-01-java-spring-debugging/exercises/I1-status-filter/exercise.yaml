@@ -18,7 +18,7 @@ variants:
         aliases: [postgres, postgres-test]
         env: {POSTGRES_DB: lab1, POSTGRES_USER: lab1, POSTGRES_PASSWORD: lab1_dev}
         ready: pg_isready -h 127.0.0.1 -U lab1 -d lab1
-        # Cada prueba parte de una base de datos vacía: los tests insertan siempre los mismos pagos.
+        # Every run starts from an empty database: the tests always insert the same payments.
         reset: >-
           psql -v ON_ERROR_STOP=1 -U lab1 -d postgres
           -c 'DROP DATABASE IF EXISTS lab1_test WITH (FORCE)'

@@ -5,7 +5,7 @@
              }
          }
 -        return true;
-+        // Lo que quede en la pila son bloques sin cerrar.
++        // Whatever is left on the stack is an unclosed block.
 +        return opened.isEmpty();
      }
      public static int growthStreak(int[] values) { throw pending("I1"); }

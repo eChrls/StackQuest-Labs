@@ -16,12 +16,12 @@
 +    public static Map<String, BigDecimal> transactionSummary(List<String> lines) {
 +        Map<String, BigDecimal> totals = new HashMap<>();
 +        for (String line : lines) {
-+            // El separador es una expresión regular: | se escapa. El -1 conserva los campos vacíos del final.
++            // The separator is a regular expression: | is escaped. The -1 keeps trailing empty fields.
 +            String[] fields = line.split("\\|", -1);
 +            if (fields.length != 4 || !"APPROVED".equals(fields[3])) {
 +                continue;
 +            }
-+            // merge guarda el primer importe del usuario o lo suma al que ya había.
++            // merge stores the user's first amount or adds it to the existing one.
 +            totals.merge(fields[1], new BigDecimal(fields[2]), BigDecimal::add);
 +        }
 +        return totals;

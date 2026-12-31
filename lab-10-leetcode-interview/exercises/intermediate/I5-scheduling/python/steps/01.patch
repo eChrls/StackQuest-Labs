@@ -7,7 +7,7 @@
 +    accepted = 0
 +    last_end = None
 +    for start, end in windows:
-+        # El fin no está incluido: empezar justo entonces es compatible.
++        # The end is not included: starting exactly then is compatible.
 +        if last_end is None or start >= last_end:
 +            accepted += 1
 +            last_end = end
