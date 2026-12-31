@@ -106,3 +106,17 @@ def test_a2_partial_sync_failure_recovers_without_duplication_or_stale_data(clie
     assert search["count"] == 1
     assert search["payments"][0]["amount"] == "130.00"
     assert search["payments"][0]["status"] == "REFUNDED"
+
+
+def test_a2_any_difference_makes_a_document_stale(client, db):
+    _delete_document("a2-moved")
+    payment = Payment(source_event_id="a2-moved", merchant_id="M-NEW", amount=Decimal("40.00"), currency="EUR",
+                      status="CAPTURED", created_at=datetime.now(timezone.utc))
+    db.add(payment)
+    db.commit()
+    _index_document("a2-moved", {
+        "source_event_id": "a2-moved", "merchant_id": "M-OLD", "amount": "40.00", "currency": "EUR",
+        "status": "CAPTURED", "created_at": payment.created_at.isoformat(),
+    })
+
+    assert client.post("/api/elasticsearch/reconcile").json() == {"checked": 1, "missing": [], "stale": ["a2-moved"]}

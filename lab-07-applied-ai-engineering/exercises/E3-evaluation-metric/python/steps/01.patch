@@ -1,0 +1,12 @@
+--- a/app/evaluator.py
++++ b/app/evaluator.py
+@@ -3,7 +3,8 @@
+     p, e = set(predicted.skills), set(expected.skills)
+     tp = len(p & e)
+     precision = tp / len(p) if p else 0.0
+-    recall = tp / len(p) if p else 0.0
++    # Recall looks at the ground truth: of everything expected, how much was found?
++    recall = tp / len(e) if e else 0.0
+     return {"precision": precision, "recall": recall, "f1": (2*precision*recall/(precision+recall)) if precision+recall else 0.0}
+ 
+ class ResumeLike: 

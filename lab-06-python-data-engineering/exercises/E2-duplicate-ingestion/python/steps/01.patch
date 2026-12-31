@@ -1,0 +1,23 @@
+--- /dev/null
++++ b/alembic/versions/0002_unique_source_event.py
+@@ -0,0 +1,20 @@
++"""one row per source event
++
++Revision ID: 0002
++Revises: 0001
++"""
++from alembic import op
++
++revision = "0002"
++down_revision = "0001"
++branch_labels = None
++depends_on = None
++
++
++def upgrade() -> None:
++    # The database is the only place that sees every writer.
++    op.create_unique_constraint("uq_payments_source_event_id", "payments", ["source_event_id"])
++
++
++def downgrade() -> None:
++    op.drop_constraint("uq_payments_source_event_id", "payments")

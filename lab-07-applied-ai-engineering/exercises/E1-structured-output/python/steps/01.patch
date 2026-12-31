@@ -1,0 +1,15 @@
+--- a/app/extractor.py
++++ b/app/extractor.py
+@@ -4,5 +4,11 @@
+ class ResumeExtractor:
+     def __init__(self, provider: Provider): self.provider = provider
+     def extract(self, text: str) -> Resume:
+-        raw = self.provider.complete(text)
++        raw = dict(self.provider.complete(text))
++        for field in ("skills", "experience", "education"):
++            # Only repair what has one possible meaning; anything else must still fail validation.
++            if field in raw and raw[field] is None:
++                raw[field] = []
++            elif isinstance(raw.get(field), str):
++                raw[field] = [raw[field]]
+         return Resume.model_validate(raw)

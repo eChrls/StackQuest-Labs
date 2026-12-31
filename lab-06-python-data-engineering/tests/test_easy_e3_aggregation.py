@@ -14,3 +14,5 @@ def test_e3_report_aggregates_only_requested_status(client, db):
     response = client.get("/api/merchants/M-AGG/report?status=CAPTURED")
     assert response.status_code == 200
     assert response.json() == {"merchant_id": "M-AGG", "status": "CAPTURED", "count": 2, "total": "150.00"}
+    failed = client.get("/api/merchants/M-AGG/report?status=FAILED")
+    assert failed.json() == {"merchant_id": "M-AGG", "status": "FAILED", "count": 1, "total": "30.00"}

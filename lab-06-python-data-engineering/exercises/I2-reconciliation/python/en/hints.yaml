@@ -1,0 +1,12 @@
+- file: app/main.py
+  anchor: "def reconcile("
+  text: >-
+    Call the endpoint and compare expected_statuses with persisted_statuses side by side.
+- file: app/main.py
+  anchor: "persisted_statuses: dict"
+  text: >-
+    The two dictionaries are built in different ways. Do both look at the same set of payments?
+- file: app/main.py
+  anchor: ".where(Payment.status == \"CAPTURED\")"
+  text: >-
+    This condition looks copied from a merchant report. Does a reconciliation want it?

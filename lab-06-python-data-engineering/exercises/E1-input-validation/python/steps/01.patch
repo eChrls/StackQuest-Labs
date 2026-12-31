@@ -1,0 +1,12 @@
+--- a/app/schemas.py
++++ b/app/schemas.py
+@@ -10,7 +10,8 @@
+ 
+     source_event_id: str = Field(min_length=1)
+     merchant_id: str = Field(min_length=1)
+-    amount: Decimal | None = None
++    # Required: a payment without an amount is bad data, not a payment of zero.
++    amount: Decimal
+     currency: str = Field(min_length=3, max_length=3)
+     status: Literal["CAPTURED", "FAILED", "PENDING", "REFUNDED"]
+     created_at: datetime

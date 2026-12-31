@@ -1,0 +1,17 @@
+--- a/app/retrieval.py
++++ b/app/retrieval.py
+@@ -12,8 +12,12 @@
+         self.chunks = [Chunk(name, i, part) for name, doc in documents.items() for i, part in enumerate(_chunks(doc, chunk_size))]
+     def search(self, query: str, k: int = 2) -> list[Chunk]:
+         terms=set(re.findall(r"[a-z0-9]+", query.lower()))
+-        ranked=sorted(self.chunks,key=lambda c: len(terms & set(re.findall(r"[a-z0-9]+",c.text.lower()))),reverse=True)
+-        return ranked[:k]
++        def overlap(chunk):
++            return len(terms & set(re.findall(r"[a-z0-9]+", chunk.text.lower())))
++
++        # A chunk that shares no word with the question is not evidence, however it ranks.
++        supported = [chunk for chunk in self.chunks if overlap(chunk) > 0]
++        return sorted(supported, key=overlap, reverse=True)[:k]
+ 
+ def _chunks(text: str, size: int): return [text[i:i+size] for i in range(0,len(text),size)]
+ 

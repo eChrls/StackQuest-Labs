@@ -1,0 +1,20 @@
+id: A1
+level: advanced
+minutes: 60
+variants:
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/track-java
+    open: src/main/java/com/lab10/advanced/TransferService.java
+    test: stackquest-mvn -Dtest=DuplicateTransferTest
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml
+  python:
+    label: Python
+    image: python
+    source: lab-10-leetcode-interview/track-python
+    open: app/transfer_service.py
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_advanced_a1_duplicate_transfer.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml

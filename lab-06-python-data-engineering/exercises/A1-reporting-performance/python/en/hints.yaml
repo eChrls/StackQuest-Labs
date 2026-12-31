@@ -1,0 +1,19 @@
+- file: app/main.py
+  anchor: "def merchant_leaderboard"
+  text: >-
+    Measure before you change anything. Count how many SQL statements one request runs (echo=True on
+    the engine shows them).
+- file: app/main.py
+  anchor: "for merchant_id in merchant_ids:"
+  text: >-
+    A query inside a loop over the result of another query. Can the database group the rows itself?
+- file: app/main.py
+  anchor: "merchant_ids = db.scalars"
+  text: >-
+    One grouped query is not enough on its own: run EXPLAIN ANALYZE on it and see how it finds the
+    rows of the date range.
+- file: app/main.py
+  anchor: "Payment.created_at >= date_from"
+  text: >-
+    Write one GROUP BY query with ORDER BY and LIMIT, and add an index for the filter: the equality
+    column first, the range column second.

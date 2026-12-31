@@ -1,0 +1,18 @@
+- file: app/main.py
+  anchor: "def ingest(records"
+  text: >-
+    Follow one bad row from the file to the database. Which piece decides whether a row is valid?
+- file: app/schemas.py
+  anchor: "class PaymentRecord"
+  text: >-
+    Compare the schema with a row that has no amount. Would Pydantic complain about it?
+- file: app/main.py
+  anchor: "amount=record.amount if record.amount is not None"
+  text: >-
+    Look at what is stored when the amount is missing. A default value and a data quality rule are
+    different things.
+- file: app/schemas.py
+  anchor: "amount: Decimal | None = None"
+  text: >-
+    Make the field required in the schema and remove the fallback value in the code that stores the
+    payment.

@@ -1,0 +1,2 @@
+-- S2: write your MySQL query below.
+-- Run `python run.py queries/delivery_delays.sql` to see what it returns on the sample data.

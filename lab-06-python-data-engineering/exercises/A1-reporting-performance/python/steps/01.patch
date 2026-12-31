@@ -1,0 +1,37 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -267,19 +267,18 @@
+     limit: int = Query(10, ge=1, le=100),
+     db: Session = Depends(get_db),
+ ):
+-    merchant_ids = db.scalars(select(Payment.merchant_id).distinct()).all()
+-    entries = []
+-    for merchant_id in merchant_ids:
+-        count, total = db.execute(
+-            select(func.count(Payment.id), func.coalesce(func.sum(Payment.amount), 0))
+-            .where(
+-                Payment.merchant_id == merchant_id,
+-                Payment.status == status,
+-                Payment.created_at >= date_from,
+-                Payment.created_at < date_to,
+-            )
+-        ).one()
+-        if count > 0:
+-            entries.append(MerchantLeaderboardEntry(merchant_id=merchant_id, count=count, total=total))
+-    entries.sort(key=lambda entry: entry.total, reverse=True)
+-    return MerchantLeaderboardReport(status=status, entries=entries[:limit])
++    total = func.sum(Payment.amount)
++    # One statement: filter, group, sort and cut in the database.
++    rows = db.execute(
++        select(Payment.merchant_id, func.count(Payment.id), total)
++        .where(
++            Payment.status == status,
++            Payment.created_at >= date_from,
++            Payment.created_at < date_to,
++        )
++        .group_by(Payment.merchant_id)
++        .order_by(total.desc())
++        .limit(limit)
++    ).all()
++    entries = [MerchantLeaderboardEntry(merchant_id=merchant, count=count, total=amount) for merchant, count, amount in rows]
++    return MerchantLeaderboardReport(status=status, entries=entries)

@@ -1,0 +1,12 @@
+id: E1
+level: easy
+minutes: 30
+variants:
+  python:
+    label: Python
+    image: python
+    source: lab-07-applied-ai-engineering
+    open: app/extractor.py
+    test: /opt/venv-lab07/bin/python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_easy_e1_structured_output.py
+    suite: /opt/venv-lab07/bin/python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml

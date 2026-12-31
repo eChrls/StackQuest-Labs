@@ -7,12 +7,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.resttestclient.TestRestTemplate;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -26,6 +28,7 @@ import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
@@ -91,6 +94,15 @@ class DuplicateTransferTest {
             }
         }
         assertEquals(1, matching);
+    }
+
+    @Test
+    @Tag("hidden")
+    void theDatabaseRefusesASecondRowWithTheSameKey() {
+        // Several service instances share the database, so it has to hold the guarantee.
+        repository.saveAndFlush(new Transfer("idem-shared", "user-1", new BigDecimal("100.00"), Instant.now()));
+        assertThrows(DataIntegrityViolationException.class, () -> repository
+                .saveAndFlush(new Transfer("idem-shared", "user-1", new BigDecimal("100.00"), Instant.now())));
     }
 
     @Test

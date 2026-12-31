@@ -1,0 +1,12 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -120,7 +120,8 @@
+         accepted=accepted,
+         rejected=rejected,
+         duplicated=duplicated,
+-        inserted=len(valid_records),
++        # The counter follows the same decision as the insert itself.
++        inserted=inserted,
+     )
+ 
+ 

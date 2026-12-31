@@ -1,0 +1,14 @@
+--- a/src/main/java/com/lab10/advanced/TransferService.java
++++ b/src/main/java/com/lab10/advanced/TransferService.java
+@@ -40,6 +40,11 @@
+             throw new InvalidTransferStateException("Unknown transfer status: " + nextStatus);
+         }
+         Transfer transfer = getTransfer(id);
++        // COMPLETED and FAILED are final: only a pending transfer can move.
++        if (!"PENDING".equals(transfer.getStatus())) {
++            throw new InvalidTransferStateException(
++                    "A " + transfer.getStatus() + " transfer cannot change to " + nextStatus);
++        }
+         transfer.setStatus(nextStatus);
+         return repository.save(transfer);
+     }

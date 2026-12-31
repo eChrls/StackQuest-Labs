@@ -7,3 +7,19 @@ database: mysql
 expected_complexity: {time: database-dependent, space: database-dependent}
 rotation: {enabled: false}
 evaluation: {hints: true, verbalization: true, evaluator_tests: false, reference_solution: true}
+minutes: 35
+variants:
+  sql:
+    label: SQL (MySQL)
+    image: python
+    source: lab-10-leetcode-interview/sql-track
+    open: queries/delivery_delays.sql
+    test: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests/test_sql_s2_delivery_delays.py
+    suite: python -m pytest -q -p no:cacheprovider --junitxml=/tmp/stackquest/report.xml tests
+    report: /tmp/stackquest/*.xml
+    services:
+      - name: mysql
+        image: mysql:8.4
+        memory: 1g
+        env: {MYSQL_ALLOW_EMPTY_PASSWORD: "yes", MYSQL_ROOT_HOST: "%"}
+        ready: mysqladmin ping -h 127.0.0.1 --protocol=tcp --silent

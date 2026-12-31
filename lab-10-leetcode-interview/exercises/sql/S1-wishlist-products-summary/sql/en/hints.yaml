@@ -1,0 +1,13 @@
+- file: queries/wishlist_summary.sql
+  anchor: "-- S1:"
+  text: >-
+    Start by relating every wishlist row to its product.
+- file: queries/wishlist_summary.sql
+  anchor: "-- S1:"
+  text: >-
+    You need two different counts: products and rows. After the join, how many times does each
+    product appear?
+- file: queries/wishlist_summary.sql
+  anchor: "-- S1:"
+  text: >-
+    Use CASE for the label, GROUP BY the stock flag and COUNT(DISTINCT ...) for the products.

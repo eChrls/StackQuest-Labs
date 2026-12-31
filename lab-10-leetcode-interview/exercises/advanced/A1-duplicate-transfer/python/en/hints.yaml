@@ -1,0 +1,12 @@
+- file: app/transfer_service.py
+  anchor: "def create_transfer"
+  text: >-
+    Where is the Idempotency-Key used on the way from the endpoint to the database?
+- file: app/db.py
+  anchor: "idempotency_key TEXT NOT NULL"
+  text: >-
+    Looking the key up before inserting would still race. What can the table itself guarantee?
+- file: app/transfer_service.py
+  anchor: "cursor = conn.execute("
+  text: >-
+    Make the column UNIQUE, catch sqlite3.IntegrityError and return the existing row as not created.

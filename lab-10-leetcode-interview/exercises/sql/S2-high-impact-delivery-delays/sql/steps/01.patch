@@ -1,0 +1,15 @@
+--- a/queries/delivery_delays.sql
++++ b/queries/delivery_delays.sql
+@@ -1,2 +1,12 @@
+ -- S2: write your MySQL query below.
+ -- Run `python run.py queries/delivery_delays.sql` to see what it returns on the sample data.
++WITH monthly AS (
++    -- One row per year and month of the order, over all of its orders.
++    SELECT
++        YEAR(order_date) AS order_year,
++        MONTH(order_date) AS order_month,
++        ROUND(AVG(DATEDIFF(actual_delivery_date, expected_delivery_date)), 2) AS average_delay
++    FROM orders
++    GROUP BY YEAR(order_date), MONTH(order_date)
++)
++SELECT * FROM monthly;

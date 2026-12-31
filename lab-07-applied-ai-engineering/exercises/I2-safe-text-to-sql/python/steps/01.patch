@@ -1,0 +1,13 @@
+--- a/app/tools.py
++++ b/app/tools.py
+@@ -14,6 +14,7 @@
+ 
+ def safe_query(connection: Connection, request: str, generate: Callable[[str], str] = generate_sql) -> list[dict]:
+     """Answer a natural language request with rows from the candidates table."""
+-    cursor = connection.execute(generate(request))
+-    connection.commit()
+-    return [dict(row) for row in cursor]
++    sql = generate(request)
++    if not sql.lstrip().upper().startswith("SELECT"):
++        raise ValueError("Only SELECT statements are allowed")
++    return [dict(row) for row in connection.execute(sql)]

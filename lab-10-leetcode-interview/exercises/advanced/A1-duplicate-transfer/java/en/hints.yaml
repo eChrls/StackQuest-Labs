@@ -1,0 +1,17 @@
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "createTransfer(String userId"
+  text: >-
+    Where is the Idempotency-Key used on the way from the controller to the database?
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "public synchronized TransferCreation"
+  text: >-
+    synchronized only queues threads of one process, and queueing alone does not stop a repeat.
+- file: src/main/java/com/lab10/advanced/Transfer.java
+  anchor: "@Column(name = \"idempotency_key\", nullable = false)"
+  text: >-
+    Make the database reject a repeated key. JPA can declare that on the column.
+- file: src/main/java/com/lab10/advanced/TransferService.java
+  anchor: "return new TransferCreation(repository.save(transfer), true);"
+  text: >-
+    Catch DataIntegrityViolationException, look the transfer up by its key and return it as not
+    created.

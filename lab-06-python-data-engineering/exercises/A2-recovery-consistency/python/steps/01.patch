@@ -1,0 +1,12 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -203,6 +203,9 @@
+         doc = elasticsearch_document(payment.source_event_id)
+         if doc is None:
+             missing.append(payment.source_event_id)
++        # Compared with the same function that writes documents, so any changed field counts.
++        elif doc != payment_document(payment):
++            stale.append(payment.source_event_id)
+     return RecoveryReconcileReport(checked=len(payments), missing=missing, stale=stale)
+ 
+ 

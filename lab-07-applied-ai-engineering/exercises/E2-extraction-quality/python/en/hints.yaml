@@ -1,0 +1,12 @@
+- file: app/provider.py
+  anchor: "def complete"
+  text: >-
+    Run the extraction on each case of data/eval.json and compare the two sets of skills.
+- file: app/provider.py
+  anchor: "skills = ["
+  text: >-
+    For every extra skill, find the words of the text that supposedly prove it.
+- file: app/provider.py
+  anchor: "if \"developer\" in text.lower()"
+  text: >-
+    A job title is context, not evidence.

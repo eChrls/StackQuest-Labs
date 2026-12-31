@@ -1,0 +1,18 @@
+- file: app/main.py
+  anchor: "def sync_to_elasticsearch"
+  text: >-
+    Which payments does the sync pick up? Compare that with what the search is expected to find.
+- file: app/main.py
+  anchor: "select(Payment).where(Payment.status == \"CAPTURED\")"
+  text: >-
+    The copy only gets some of the rows.
+- file: app/main.py
+  anchor: "response.raise_for_status()"
+  text: >-
+    Elasticsearch accepts a document before search can see it. Look up the refresh parameter of the
+    index API.
+- file: app/main.py
+  anchor: "response = httpx.put("
+  text: >-
+    Send all payments, keep source_event_id as the document id so a repeat overwrites, and ask for
+    refresh=wait_for.

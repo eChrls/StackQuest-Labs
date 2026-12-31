@@ -42,3 +42,16 @@ def test_i2_reconciliation_reports_status_and_total_mismatch(client, db):
         "FAILED": {"count": 1, "total": "10.00"},
     }
     assert body["discrepancies"] == ["total mismatch", "status mismatch"]
+
+
+def test_i2_rows_the_source_never_sent_are_reported_too(client, db, valid_payload):
+    for number, status in enumerate(["CAPTURED", "PENDING", "REFUNDED"]):
+        db.add(Payment(source_event_id=f"focused-{number + 1}", merchant_id="M-I2", amount=Decimal("12.50"),
+                       currency="EUR", status=status, created_at=datetime.now(timezone.utc)))
+    db.commit()
+
+    body = client.post("/api/reconcile", json=[valid_payload]).json()
+
+    assert set(body["persisted_statuses"]) == {"CAPTURED", "PENDING", "REFUNDED"}
+    assert body["persisted_count"] == 3
+    assert "count mismatch" in body["discrepancies"]

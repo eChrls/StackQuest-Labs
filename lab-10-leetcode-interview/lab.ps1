@@ -39,7 +39,6 @@ try {
     }
   } else {
     $test=if($selected -eq 'A1'){'DuplicateTransferTest'}else{'InvalidStateTransitionTest'}
-    $extra=if($Reference){@('-e','LAB_REFERENCE_MODE=true')}else{@()}
-    docker compose run --rm @extra backend mvn test "-Dtest=$test" --no-transfer-progress
+    docker compose run --rm backend mvn test "-Dtest=$test" --no-transfer-progress
   }
 } finally {Pop-Location}

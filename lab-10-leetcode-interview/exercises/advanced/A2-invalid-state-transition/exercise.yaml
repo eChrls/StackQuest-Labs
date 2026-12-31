@@ -1,0 +1,12 @@
+id: A2
+level: advanced
+minutes: 45
+variants:
+  java:
+    label: Java
+    image: java
+    source: lab-10-leetcode-interview/track-java
+    open: src/main/java/com/lab10/advanced/TransferService.java
+    test: stackquest-mvn -Dtest=InvalidStateTransitionTest
+    suite: stackquest-mvn
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml

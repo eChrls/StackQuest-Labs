@@ -1,0 +1,12 @@
+- file: app/safety.py
+  anchor: "def authorize_tool"
+  text: >-
+    List every input of this decision and say who controls each one.
+- file: app/safety.py
+  anchor: "if \"ignore previous instructions\""
+  text: >-
+    One of the inputs is written by whoever sends the résumé.
+- file: app/safety.py
+  anchor: "return user =="
+  text: >-
+    The decision needs the user and the tool. What does the document have to do with it?

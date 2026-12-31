@@ -1,0 +1,12 @@
+--- a/app/main.py
++++ b/app/main.py
+@@ -141,8 +141,8 @@
+ 
+     persisted_statuses: dict[str, dict[str, int | Decimal]] = {}
+     for status, count, total in db.execute(
++        # No filter: a reconciliation must see everything that is stored.
+         select(Payment.status, func.count(Payment.id), func.sum(Payment.amount))
+-        .where(Payment.status == "CAPTURED")
+         .group_by(Payment.status)
+     ).all():
+         persisted_statuses[status] = {"count": count, "total": total}
