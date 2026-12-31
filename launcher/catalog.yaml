@@ -157,3 +157,6 @@ labs:
     title: Code review
     exercises:
       - { id: E1, level: easy, title: Photos in the garden journal, path: exercises/E1-journal-photos }
+      - { id: I1, level: intermediate, title: Sign-ups for the food bank shifts, path: exercises/I1-shift-signups }
+      - { id: I2, level: intermediate, title: "Teachers' pay at the music school", path: exercises/I2-teacher-pay }
+      - { id: A1, level: advanced, title: Deliveries in the parcel lockers, path: exercises/A1-parcel-lockers }

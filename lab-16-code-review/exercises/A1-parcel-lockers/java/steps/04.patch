@@ -1,0 +1,70 @@
+diff --git a/src/main/java/com/example/lockers/DeliveryService.java b/src/main/java/com/example/lockers/DeliveryService.java
+index dad0740..2803bf8 100644
+--- a/src/main/java/com/example/lockers/DeliveryService.java
++++ b/src/main/java/com/example/lockers/DeliveryService.java
+@@ -4,6 +4,7 @@ import java.security.SecureRandom;
+ import java.time.Clock;
+ import java.util.List;
+ 
++import org.springframework.context.ApplicationEventPublisher;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.stereotype.Service;
+ import org.springframework.transaction.annotation.Transactional;
+@@ -17,14 +18,14 @@ public class DeliveryService {
+     private final StationRepository stations;
+     private final LockerRepository lockers;
+     private final ParcelRepository parcels;
+-    private final SmsSender sms;
++    private final ApplicationEventPublisher events;
+     private final Clock clock;
+ 
+-    public DeliveryService(StationRepository stations, LockerRepository lockers, ParcelRepository parcels, SmsSender sms, Clock clock) {
++    public DeliveryService(StationRepository stations, LockerRepository lockers, ParcelRepository parcels, ApplicationEventPublisher events, Clock clock) {
+         this.stations = stations;
+         this.lockers = lockers;
+         this.parcels = parcels;
+-        this.sms = sms;
++        this.events = events;
+         this.clock = clock;
+     }
+ 
+@@ -38,7 +39,8 @@ public class DeliveryService {
+         String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
+         Parcel parcel = parcels.save(new Parcel(tracking, phone, locker, code, clock.instant()));
+ 
+-        sms.send(phone, "Your parcel is in locker %d. Your code is %s".formatted(locker.getNumber(), code));
++        // PickupMessages sends the message after the commit.
++        events.publishEvent(new PickupMessages.Delivered(phone, locker.getNumber(), code));
+         return parcel;
+     }
+ 
+diff --git a/src/main/java/com/example/lockers/PickupMessages.java b/src/main/java/com/example/lockers/PickupMessages.java
+new file mode 100644
+index 0000000..833e9f5
+--- /dev/null
++++ b/src/main/java/com/example/lockers/PickupMessages.java
+@@ -0,0 +1,24 @@
++package com.example.lockers;
++
++import org.springframework.stereotype.Component;
++import org.springframework.transaction.event.TransactionPhase;
++import org.springframework.transaction.event.TransactionalEventListener;
++
++/** Writes to the recipient once the delivery is saved for certain. */
++@Component
++public class PickupMessages {
++
++    public record Delivered(String phone, int locker, String code) {
++    }
++
++    private final SmsSender sms;
++
++    public PickupMessages(SmsSender sms) {
++        this.sms = sms;
++    }
++
++    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
++    public void send(Delivered delivered) {
++        sms.send(delivered.phone(), "Your parcel is in locker %d. Your code is %s".formatted(delivered.locker(), delivered.code()));
++    }
++}

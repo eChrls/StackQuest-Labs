@@ -1,0 +1,39 @@
+diff --git a/src/main/java/com/example/lockers/DeliveryService.java b/src/main/java/com/example/lockers/DeliveryService.java
+index cd35032..dad0740 100644
+--- a/src/main/java/com/example/lockers/DeliveryService.java
++++ b/src/main/java/com/example/lockers/DeliveryService.java
+@@ -31,7 +31,7 @@ public class DeliveryService {
+     /** Puts a parcel in the first free locker of the station and sends the code to its recipient. */
+     @Transactional
+     public Parcel deliver(long stationId, String tracking, String phone) {
+-        Locker locker = lockers.findFirstByStationIdAndOccupiedFalseOrderByNumber(stationId)
++        Locker locker = lockers.takeFree(stationId)
+                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "No free lockers in this station"));
+         locker.occupy();
+ 
+diff --git a/src/main/java/com/example/lockers/LockerRepository.java b/src/main/java/com/example/lockers/LockerRepository.java
+index 6e74473..ab42151 100644
+--- a/src/main/java/com/example/lockers/LockerRepository.java
++++ b/src/main/java/com/example/lockers/LockerRepository.java
+@@ -4,12 +4,20 @@ import java.util.List;
+ import java.util.Optional;
+ 
+ import org.springframework.data.jpa.repository.JpaRepository;
++import org.springframework.data.jpa.repository.Query;
+ 
+ public interface LockerRepository extends JpaRepository<Locker, Long> {
+ 
+     List<Locker> findByStationIdOrderByNumber(long stationId);
+ 
+-    Optional<Locker> findFirstByStationIdAndOccupiedFalseOrderByNumber(long stationId);
++    /**
++     * The first free locker, locked until the end of the transaction. SKIP LOCKED: whoever comes at the same
++     * moment takes the next one, without waiting.
++     */
++    @Query(value = """
++            SELECT * FROM lockers WHERE station_id = :stationId AND NOT occupied
++            ORDER BY number LIMIT 1 FOR UPDATE SKIP LOCKED""", nativeQuery = true)
++    Optional<Locker> takeFree(long stationId);
+ 
+     long countByStationId(long stationId);
+ 

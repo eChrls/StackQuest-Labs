@@ -1,0 +1,94 @@
+diff --git a/src/test/java/com/example/lockers/DeliveryTest.java b/src/test/java/com/example/lockers/DeliveryTest.java
+index 05d31ee..f839911 100644
+--- a/src/test/java/com/example/lockers/DeliveryTest.java
++++ b/src/test/java/com/example/lockers/DeliveryTest.java
+@@ -1,19 +1,23 @@
+ package com.example.lockers;
+ 
+ import static org.assertj.core.api.Assertions.assertThat;
++import static org.mockito.ArgumentMatchers.contains;
++import static org.mockito.ArgumentMatchers.eq;
++import static org.mockito.Mockito.verify;
+ 
+ import java.time.Clock;
+ import java.time.Duration;
++import java.util.stream.IntStream;
+ 
++import org.junit.jupiter.api.AfterEach;
+ import org.junit.jupiter.api.Test;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.test.context.bean.override.mockito.MockitoBean;
+-import org.springframework.transaction.annotation.Transactional;
+ import org.springframework.transaction.support.TransactionTemplate;
+ 
++/** Without a transaction around each test: the ones of the service have to work on their own. */
+ @SpringBootTest
+-@Transactional
+ class DeliveryTest {
+ 
+     @Autowired DeliveryService deliveries;
+@@ -23,25 +27,52 @@ class DeliveryTest {
+     @Autowired TransactionTemplate transaction;
+     @MockitoBean SmsSender sms;
+ 
+-    @Test
+-    void aParcelTakesALocker() {
++    @AfterEach
++    void clean() {
++        parcels.deleteAll();
++        lockers.deleteAll();
++        stations.deleteAll();
++    }
++
++    private Station station(int size) {
+         Station station = stations.save(new Station("Harbour"));
+-        lockers.save(new Locker(station, 1));
++        IntStream.rangeClosed(1, size).forEach(n -> lockers.save(new Locker(station, n)));
++        return station;
++    }
+ 
+-        Parcel parcel = deliveries.deliver(station.getId(), "TRACK-1", "600000001");
++    private long occupied() {
++        return lockers.findAll().stream().filter(Locker::isOccupied).count();
++    }
++
++    @Test
++    void aParcelTakesALockerAndItsRecipientGetsTheCode() {
++        Parcel parcel = deliveries.deliver(station(1).getId(), "TRACK-1", "600000001");
+ 
+-        assertThat(parcel.getLocker().isOccupied()).isTrue();
+-        assertThat(parcel.getPickupCode()).hasSize(6);
++        assertThat(occupied()).isEqualTo(1);
++        verify(sms).send(eq("600000001"), contains(parcel.getPickupCode()));
++    }
++
++    @Test
++    void parcelsThatArriveAtTheSameMomentTakeDifferentLockers() {
++        long id = station(4).getId();
++
++        IntStream.rangeClosed(1, 4).parallel().forEach(n -> deliveries.deliver(id, "TRACK-" + n, "60000000" + n));
++
++        assertThat(occupied()).isEqualTo(4);
+     }
+ 
+     @Test
+     void aForgottenParcelLeavesItsLocker() {
+-        Station station = stations.save(new Station("Harbour"));
+-        Locker locker = lockers.save(new Locker(station, 1));
+-        deliveries.deliver(station.getId(), "TRACK-1", "600000001");
++        deliveries.deliver(station(1).getId(), "TRACK-1", "600000001");
++
++        after(Duration.ofDays(3).minusMinutes(1)).giveBackExpired();
++        assertThat(occupied()).isEqualTo(1);
+ 
+-        new ExpiryJob(parcels, transaction, Clock.offset(Clock.systemUTC(), Duration.ofDays(5))).giveBackExpired();
++        after(Duration.ofDays(3).plusMinutes(1)).giveBackExpired();
++        assertThat(occupied()).isZero();
++    }
+ 
+-        assertThat(locker.isOccupied()).isFalse();
++    private ExpiryJob after(Duration time) {
++        return new ExpiryJob(parcels, transaction, Clock.offset(Clock.systemUTC(), time));
+     }
+ }

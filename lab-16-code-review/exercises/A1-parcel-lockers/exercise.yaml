@@ -1,0 +1,21 @@
+id: A1
+level: advanced
+family: code-review/java
+format: review
+minutes: 60
+variants:
+  java:
+    label: Java (Spring)
+    image: java
+    source: lab-16-code-review/locker-network
+    open: src/main/java/com/example/lockers/DeliveryService.java
+    test: stackquest-mvn
+    proof: stackquest-mvn -Dtest=ProofTest
+    report: /tmp/stackquest/build/target/surefire-reports/*.xml
+    env: {DB_USERNAME: lockers, DB_PASSWORD: lockers_dev}
+    services:
+      - name: postgres
+        image: postgres:17-alpine
+        memory: 512m
+        env: {POSTGRES_DB: lockers, POSTGRES_USER: lockers, POSTGRES_PASSWORD: lockers_dev}
+        ready: pg_isready -h 127.0.0.1 -U lockers -d lockers

@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://postgres:5432/lockers}
+    username: ${DB_USERNAME:lockers}
+    password: ${DB_PASSWORD:lockers_dev}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate

@@ -1,0 +1,76 @@
+diff --git a/src/main/java/com/example/lockers/ExpiryJob.java b/src/main/java/com/example/lockers/ExpiryJob.java
+index 6786151..f802b10 100644
+--- a/src/main/java/com/example/lockers/ExpiryJob.java
++++ b/src/main/java/com/example/lockers/ExpiryJob.java
+@@ -7,7 +7,7 @@ import org.slf4j.Logger;
+ import org.slf4j.LoggerFactory;
+ import org.springframework.scheduling.annotation.Scheduled;
+ import org.springframework.stereotype.Component;
+-import org.springframework.transaction.annotation.Transactional;
++import org.springframework.transaction.support.TransactionTemplate;
+ 
+ /** Every night, sends back the parcels that nobody has picked up. */
+ @Component
+@@ -17,10 +17,12 @@ public class ExpiryJob {
+     private static final int MAX_DAYS = 3;
+ 
+     private final ParcelRepository parcels;
++    private final TransactionTemplate transaction;
+     private final Clock clock;
+ 
+-    public ExpiryJob(ParcelRepository parcels, Clock clock) {
++    public ExpiryJob(ParcelRepository parcels, TransactionTemplate transaction, Clock clock) {
+         this.parcels = parcels;
++        this.transaction = transaction;
+         this.clock = clock;
+     }
+ 
+@@ -29,17 +31,12 @@ public class ExpiryJob {
+         for (Parcel parcel : parcels.findByReturnedAtIsNull()) {
+             if (Duration.between(parcel.getDeliveredAt(), clock.instant()).toDays() > MAX_DAYS) {
+                 try {
+-                    giveBack(parcel.getId());
++                    // Each parcel in its own transaction.
++                    transaction.executeWithoutResult(tx -> parcels.findById(parcel.getId()).orElseThrow().giveBack(clock.instant()));
+                 } catch (RuntimeException e) {
+                     log.error("Parcel {} could not be given back", parcel.getId(), e);
+                 }
+             }
+         }
+     }
+-
+-    /** Each parcel in its own transaction. */
+-    @Transactional
+-    public void giveBack(long id) {
+-        parcels.findById(id).orElseThrow().giveBack(clock.instant());
+-    }
+ }
+diff --git a/src/test/java/com/example/lockers/DeliveryTest.java b/src/test/java/com/example/lockers/DeliveryTest.java
+index c496342..05d31ee 100644
+--- a/src/test/java/com/example/lockers/DeliveryTest.java
++++ b/src/test/java/com/example/lockers/DeliveryTest.java
+@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.boot.test.context.SpringBootTest;
+ import org.springframework.test.context.bean.override.mockito.MockitoBean;
+ import org.springframework.transaction.annotation.Transactional;
++import org.springframework.transaction.support.TransactionTemplate;
+ 
+ @SpringBootTest
+ @Transactional
+@@ -19,6 +20,7 @@ class DeliveryTest {
+     @Autowired StationRepository stations;
+     @Autowired LockerRepository lockers;
+     @Autowired ParcelRepository parcels;
++    @Autowired TransactionTemplate transaction;
+     @MockitoBean SmsSender sms;
+ 
+     @Test
+@@ -38,7 +40,7 @@ class DeliveryTest {
+         Locker locker = lockers.save(new Locker(station, 1));
+         deliveries.deliver(station.getId(), "TRACK-1", "600000001");
+ 
+-        new ExpiryJob(parcels, Clock.offset(Clock.systemUTC(), Duration.ofDays(5))).giveBackExpired();
++        new ExpiryJob(parcels, transaction, Clock.offset(Clock.systemUTC(), Duration.ofDays(5))).giveBackExpired();
+ 
+         assertThat(locker.isOccupied()).isFalse();
+     }

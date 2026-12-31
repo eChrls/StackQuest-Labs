@@ -1,0 +1,50 @@
+# Problem n is explained in "Step n" of walkthrough.md. This list never reaches a session before its end.
+problems:
+  - severity: blocking
+    kind: concurrency
+    at:
+      - { file: src/main/java/com/example/lockers/DeliveryService.java, from: Locker locker = lockers.findFirst, to: locker.occupy(); }
+      - { file: src/main/java/com/example/lockers/LockerRepository.java, from: 'Optional<Locker> findFirst' }
+  - severity: blocking
+    kind: concurrency
+    at:
+      - { file: src/main/java/com/example/lockers/ExpiryJob.java, from: Each parcel in its own transaction, to: parcels.findById(id) }
+      - { file: src/main/java/com/example/lockers/ExpiryJob.java, from: giveBack(parcel.getId()); }
+  - severity: blocking
+    kind: security
+    at:
+      - { file: src/main/java/com/example/lockers/DeliveryController.java, from: public record ParcelView }
+      - { file: src/main/java/com/example/lockers/DeliveryController.java, from: return new ParcelView }
+  - severity: important
+    kind: concurrency
+    at:
+      - { file: src/main/java/com/example/lockers/DeliveryService.java, from: 'sms.send(phone' }
+  - severity: important
+    kind: correctness
+    at:
+      - { file: src/main/java/com/example/lockers/ExpiryJob.java, from: 'if (Duration.between(' }
+      - { file: src/main/java/com/example/lockers/ExpiryJob.java, from: int MAX_DAYS = 3 }
+  - severity: important
+    kind: performance
+    at:
+      - { file: src/main/java/com/example/lockers/DeliveryService.java, from: 'public List<StationStatus> stations()', to: .toList(); }
+      - { file: src/main/java/com/example/lockers/LockerRepository.java, from: long countByStationId(, to: long countByStationIdAndOccupiedFalse }
+  - severity: important
+    kind: tests
+    at:
+      - { file: src/test/java/com/example/lockers/DeliveryTest.java }
+fine:
+  - title: Catching RuntimeException in the job
+    text: >-
+      A wide `catch` usually hides errors. Here it is the edge of the job: the description asks that one
+      parcel does not stop the rest, and the error goes to the log with its parcel and its whole trace. The
+      next night tries again.
+    at:
+      - { file: src/main/java/com/example/lockers/ExpiryJob.java, from: 'catch (RuntimeException e)', to: log.error( }
+  - title: One SecureRandom for all the requests
+    text: >-
+      `SecureRandom` can be shared between threads, and creating one for each code would bring nothing. It is
+      also the right class: the codes of `Random` can be predicted from a few of them.
+    at:
+      - { file: src/main/java/com/example/lockers/DeliveryService.java, from: SecureRandom RANDOM = }
+      - { file: src/main/java/com/example/lockers/DeliveryService.java, from: String code = }

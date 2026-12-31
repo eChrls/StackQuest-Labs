@@ -1,0 +1,223 @@
+diff --git a/src/main/java/com/example/lockers/DeliveryController.java b/src/main/java/com/example/lockers/DeliveryController.java
+new file mode 100644
+index 0000000..3d7f2ac
+--- /dev/null
++++ b/src/main/java/com/example/lockers/DeliveryController.java
+@@ -0,0 +1,34 @@
++package com.example.lockers;
++
++import java.util.List;
++
++import jakarta.validation.Valid;
++import jakarta.validation.constraints.NotBlank;
++import org.springframework.http.HttpStatus;
++import org.springframework.web.bind.annotation.*;
++
++@RestController
++public class DeliveryController {
++
++    private final DeliveryService deliveries;
++
++    public DeliveryController(DeliveryService deliveries) {
++        this.deliveries = deliveries;
++    }
++
++    public record NewDelivery(@NotBlank String tracking, @NotBlank String phone) { }
++
++    public record ParcelView(long id, String tracking, int locker, String pickupCode) { }
++
++    @PostMapping("/stations/{id}/parcels")
++    @ResponseStatus(HttpStatus.CREATED)
++    public ParcelView deliver(@PathVariable long id, @Valid @RequestBody NewDelivery delivery) {
++        Parcel parcel = deliveries.deliver(id, delivery.tracking(), delivery.phone());
++        return new ParcelView(parcel.getId(), parcel.getTracking(), parcel.getLocker().getNumber(), parcel.getPickupCode());
++    }
++
++    @GetMapping("/stations")
++    public List<DeliveryService.StationStatus> stations() {
++        return deliveries.stations();
++    }
++}
+diff --git a/src/main/java/com/example/lockers/DeliveryService.java b/src/main/java/com/example/lockers/DeliveryService.java
+new file mode 100644
+index 0000000..cd35032
+--- /dev/null
++++ b/src/main/java/com/example/lockers/DeliveryService.java
+@@ -0,0 +1,53 @@
++package com.example.lockers;
++
++import java.security.SecureRandom;
++import java.time.Clock;
++import java.util.List;
++
++import org.springframework.http.HttpStatus;
++import org.springframework.stereotype.Service;
++import org.springframework.transaction.annotation.Transactional;
++import org.springframework.web.server.ResponseStatusException;
++
++@Service
++public class DeliveryService {
++
++    private static final SecureRandom RANDOM = new SecureRandom();
++
++    private final StationRepository stations;
++    private final LockerRepository lockers;
++    private final ParcelRepository parcels;
++    private final SmsSender sms;
++    private final Clock clock;
++
++    public DeliveryService(StationRepository stations, LockerRepository lockers, ParcelRepository parcels, SmsSender sms, Clock clock) {
++        this.stations = stations;
++        this.lockers = lockers;
++        this.parcels = parcels;
++        this.sms = sms;
++        this.clock = clock;
++    }
++
++    /** Puts a parcel in the first free locker of the station and sends the code to its recipient. */
++    @Transactional
++    public Parcel deliver(long stationId, String tracking, String phone) {
++        Locker locker = lockers.findFirstByStationIdAndOccupiedFalseOrderByNumber(stationId)
++                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "No free lockers in this station"));
++        locker.occupy();
++
++        String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
++        Parcel parcel = parcels.save(new Parcel(tracking, phone, locker, code, clock.instant()));
++
++        sms.send(phone, "Your parcel is in locker %d. Your code is %s".formatted(locker.getNumber(), code));
++        return parcel;
++    }
++
++    public record StationStatus(long id, String name, long lockers, long free) { }
++
++    /** For the map of the control room. */
++    public List<StationStatus> stations() {
++        return stations.findAll().stream()
++                .map(s -> new StationStatus(s.getId(), s.getName(), lockers.countByStationId(s.getId()), lockers.countByStationIdAndOccupiedFalse(s.getId())))
++                .toList();
++    }
++}
+diff --git a/src/main/java/com/example/lockers/ExpiryJob.java b/src/main/java/com/example/lockers/ExpiryJob.java
+new file mode 100644
+index 0000000..6786151
+--- /dev/null
++++ b/src/main/java/com/example/lockers/ExpiryJob.java
+@@ -0,0 +1,45 @@
++package com.example.lockers;
++
++import java.time.Clock;
++import java.time.Duration;
++
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++import org.springframework.scheduling.annotation.Scheduled;
++import org.springframework.stereotype.Component;
++import org.springframework.transaction.annotation.Transactional;
++
++/** Every night, sends back the parcels that nobody has picked up. */
++@Component
++public class ExpiryJob {
++
++    private static final Logger log = LoggerFactory.getLogger(ExpiryJob.class);
++    private static final int MAX_DAYS = 3;
++
++    private final ParcelRepository parcels;
++    private final Clock clock;
++
++    public ExpiryJob(ParcelRepository parcels, Clock clock) {
++        this.parcels = parcels;
++        this.clock = clock;
++    }
++
++    @Scheduled(cron = "0 0 3 * * *")
++    public void giveBackExpired() {
++        for (Parcel parcel : parcels.findByReturnedAtIsNull()) {
++            if (Duration.between(parcel.getDeliveredAt(), clock.instant()).toDays() > MAX_DAYS) {
++                try {
++                    giveBack(parcel.getId());
++                } catch (RuntimeException e) {
++                    log.error("Parcel {} could not be given back", parcel.getId(), e);
++                }
++            }
++        }
++    }
++
++    /** Each parcel in its own transaction. */
++    @Transactional
++    public void giveBack(long id) {
++        parcels.findById(id).orElseThrow().giveBack(clock.instant());
++    }
++}
+diff --git a/src/main/java/com/example/lockers/LockerRepository.java b/src/main/java/com/example/lockers/LockerRepository.java
+index 5896dbe..6e74473 100644
+--- a/src/main/java/com/example/lockers/LockerRepository.java
++++ b/src/main/java/com/example/lockers/LockerRepository.java
+@@ -1,10 +1,17 @@
+ package com.example.lockers;
+ 
+ import java.util.List;
++import java.util.Optional;
+ 
+ import org.springframework.data.jpa.repository.JpaRepository;
+ 
+ public interface LockerRepository extends JpaRepository<Locker, Long> {
+ 
+     List<Locker> findByStationIdOrderByNumber(long stationId);
++
++    Optional<Locker> findFirstByStationIdAndOccupiedFalseOrderByNumber(long stationId);
++
++    long countByStationId(long stationId);
++
++    long countByStationIdAndOccupiedFalse(long stationId);
+ }
+diff --git a/src/test/java/com/example/lockers/DeliveryTest.java b/src/test/java/com/example/lockers/DeliveryTest.java
+new file mode 100644
+index 0000000..c496342
+--- /dev/null
++++ b/src/test/java/com/example/lockers/DeliveryTest.java
+@@ -0,0 +1,45 @@
++package com.example.lockers;
++
++import static org.assertj.core.api.Assertions.assertThat;
++
++import java.time.Clock;
++import java.time.Duration;
++
++import org.junit.jupiter.api.Test;
++import org.springframework.beans.factory.annotation.Autowired;
++import org.springframework.boot.test.context.SpringBootTest;
++import org.springframework.test.context.bean.override.mockito.MockitoBean;
++import org.springframework.transaction.annotation.Transactional;
++
++@SpringBootTest
++@Transactional
++class DeliveryTest {
++
++    @Autowired DeliveryService deliveries;
++    @Autowired StationRepository stations;
++    @Autowired LockerRepository lockers;
++    @Autowired ParcelRepository parcels;
++    @MockitoBean SmsSender sms;
++
++    @Test
++    void aParcelTakesALocker() {
++        Station station = stations.save(new Station("Harbour"));
++        lockers.save(new Locker(station, 1));
++
++        Parcel parcel = deliveries.deliver(station.getId(), "TRACK-1", "600000001");
++
++        assertThat(parcel.getLocker().isOccupied()).isTrue();
++        assertThat(parcel.getPickupCode()).hasSize(6);
++    }
++
++    @Test
++    void aForgottenParcelLeavesItsLocker() {
++        Station station = stations.save(new Station("Harbour"));
++        Locker locker = lockers.save(new Locker(station, 1));
++        deliveries.deliver(station.getId(), "TRACK-1", "600000001");
++
++        new ExpiryJob(parcels, Clock.offset(Clock.systemUTC(), Duration.ofDays(5))).giveBackExpired();
++
++        assertThat(locker.isOccupied()).isFalse();
++    }
++}
